@@ -777,18 +777,6 @@ button.directory-main:hover:not(:disabled) {
   }
 }
 
-.success-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: #e9f1e2;
-  color: #355432;
-  padding: 12px 16px;
-  border: 1px solid #d2e0c9;
-  border-radius: 12px;
-  margin-bottom: 14px;
-}
 .internal-note {
   padding: 10px;
   background: #f3f4ee;

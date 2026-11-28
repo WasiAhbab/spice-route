@@ -64,7 +64,7 @@ export function ManagerPanel({
     setDialog({
       title: remove ? "Remove branch access?" : "Assign another branch",
       description: remove
-        ? "This manager will lose access to the selected branch. Assign another branch first if this is their only assignment, or suspend the account."
+        ? "This manager will lose access to this branch. If it is their last assignment, their account will be suspended. You can then create a replacement manager."
         : "This grants the manager access to an additional active branch in your workspace.",
       destructive: remove,
       submitLabel: remove ? "Remove access" : "Assign branch",
@@ -99,7 +99,7 @@ export function ManagerPanel({
           <h3>Branch managers</h3>
           <p className="muted">Manage your team's access and assigned branches.</p>
         </div>
-        <span className="tag">{managers.length}</span>
+        <span className="tag">{managers.length} / 1 assigned</span>
       </div>
       {!managers.length && (
         <div className="directory-empty">
@@ -144,7 +144,7 @@ export function ManagerPanel({
           </div>
         </article>
       ))}
-      <form className="directory-add" onSubmit={add("managers", { branchId: branch })}>
+      {managers.length===0 && <form className="directory-add" onSubmit={add("managers", { branchId: branch })}>
         <label>
           Name
           <input name="name" required maxLength={120} />
@@ -167,7 +167,7 @@ export function ManagerPanel({
         <button disabled={busy || !branch}>
           <UserPlus size={16} /> Create manager
         </button>
-      </form>
+      </form>}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </section>
   );

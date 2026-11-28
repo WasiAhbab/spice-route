@@ -56,6 +56,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                 .requestMatchers("/api/public/feedback/**", "/actuator/health", "/error").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/billing/callback/*").permitAll()
+                .requestMatchers("/api/billing/admin").hasRole("ADMIN")
+                .requestMatchers("/api/billing/**").hasRole("OWNER")
                 .requestMatchers("/api/manage/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/manage/**", "/api/analytics/**", "/api/qr/**").hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/api/auth/me", "/api/auth/logout", "/api/auth/profile", "/api/auth/password").authenticated()
@@ -73,6 +76,12 @@ public class SecurityConfig {
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        CorsConfiguration callback = new CorsConfiguration();
+        callback.setAllowedOrigins(List.of("https://sandbox.sslcommerz.com"));
+        callback.setAllowedMethods(List.of("POST", "OPTIONS"));
+        callback.setAllowedHeaders(List.of("Content-Type"));
+        callback.setAllowCredentials(false);
+        source.registerCorsConfiguration("/api/billing/callback/**", callback);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }

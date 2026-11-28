@@ -33,3 +33,6 @@ app:
   ai-fallback-model: ${AI_FALLBACK_MODEL:gemini-3.5-flash}
   admin-email: ${ADMIN_EMAIL:}
   admin-password: ${ADMIN_PASSWORD:}
+  ssl-store-id: ${SSLCOMMERZ_STORE_ID:}
+  ssl-store-password: ${SSLCOMMERZ_STORE_PASSWORD:}
+  ssl-callback-base: ${SSLCOMMERZ_CALLBACK_BASE:}

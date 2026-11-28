@@ -22,7 +22,7 @@ export function AiInsightsPanel({
       </p>
       <button disabled={busy || !branch} onClick={onGenerate}>
         <Sparkles size={18} />
-        {busy ? "Analyzing…" : "Generate AI summary"}
+        {busy ? "Analyzing…" : "Generate new report"}
       </button>
       {report && (
         <div className="ai-report">

@@ -1,4 +1,2 @@
-import Auth from "@/features/auth/components/auth";
-export default function Page() {
-  return <Auth />;
-}
+import LandingPage from "@/features/marketing/components/landing-page";
+export default function Page(){return <LandingPage/>;}

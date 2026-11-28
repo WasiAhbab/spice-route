@@ -1,0 +1,121 @@
+.auth-plan-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #dce2cf;
+  border-radius: 10px;
+  background: #eef1e7;
+}
+
+.auth-plan-selection strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--olive);
+}
+
+.auth-plan-selection a {
+  color: var(--olive);
+  font-size: 12px;
+}
+
+.plan-card.active-plan {
+  border: 2px solid #718461;
+}
+
+.subscription-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #e4ecda;
+  color: #39562e;
+}
+
+.subscription-summary-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.subscription-renewal {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f4f5ee;
+  color: var(--olive);
+}
+
+.subscription-renewal > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.subscription-renewal p {
+  margin: 6px 0;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.checkout-plan-details {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f6f7f1;
+}
+
+.checkout-plan-price {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.checkout-plan-price strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.checkout-plan-price .plan-price {
+  font-size: clamp(24px, 5vw, 32px);
+}
+
+.checkout-feature-list {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkout-feature-list li,
+.checkout-sandbox-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.checkout-feature-list svg,
+.checkout-sandbox-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--olive);
+}
+
+.checkout-sandbox-note {
+  color: var(--muted);
+  font-size: 12px;
+}

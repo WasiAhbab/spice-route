@@ -26,11 +26,14 @@ public class SummaryService {
     private final SummaryValidator validator;
     private final GeminiClient gemini;
     private final RateLimiter rateLimiter;
+    private final com.spiceroute.subscription.EntitlementService limits;
+    private final AiReportWriter writer;
     private final Semaphore providerSlots = new Semaphore(4, true);
     private final java.util.Set<String> inFlight = ConcurrentHashMap.newKeySet();
 
     public SummaryService(AnalyticsService analytics, AiSummaryRepository summaries, ObjectMapper json,
-                          CommentRedactor redactor, SummaryValidator validator, GeminiClient gemini, RateLimiter rateLimiter) {
+                          CommentRedactor redactor, SummaryValidator validator, GeminiClient gemini, RateLimiter rateLimiter,
+                          com.spiceroute.subscription.EntitlementService limits, AiReportWriter writer) {
         this.analytics = analytics;
         this.summaries = summaries;
         this.json = json;
@@ -38,6 +41,30 @@ public class SummaryService {
         this.validator = validator;
         this.gemini = gemini;
         this.rateLimiter = rateLimiter;
+        this.limits=limits;
+        this.writer=writer;
+    }
+
+    public record SavedReport(UUID id, Instant createdAt, LocalDate from, LocalDate to, SummaryReport report) {}
+
+    public List<SavedReport> history(AuthService.Actor actor, UUID branch) {
+        analytics.checkBranch(actor, branch);
+        return summaries.findTop50ByBranchIdOrderByCreatedAtDesc(branch).stream().map(this::view).toList();
+    }
+
+    public Object latest(AuthService.Actor actor, UUID branch, LocalDate from, LocalDate to) {
+        analytics.checkBranch(actor, branch);
+        return java.util.Map.of("reports", summaries.findFirstByBranchIdAndDateFromAndDateToOrderByCreatedAtDesc(branch, from, to)
+            .map(this::view).stream().toList());
+    }
+
+    private SavedReport view(AiSummary summary) {
+        try {
+            return new SavedReport(summary.getId(), summary.getCreatedAt(), summary.getDateFrom(),
+                summary.getDateTo(), json.readValue(summary.getResult(), SummaryReport.class));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Saved report could not be read", e);
+        }
     }
 
     public SummaryReport generate(AuthService.Actor actor, UUID branch, LocalDate from, LocalDate to)
@@ -48,7 +75,14 @@ public class SummaryService {
         if (comments.size() > 500) throw new IllegalArgumentException("Choose a shorter date range (maximum 500 comments)");
         String hash = AuthService.hash(json.writeValueAsString(List.of("report-v2", from, to, comments)));
         var cached = summaries.findByBranchIdAndInputHash(branch, hash);
-        if (cached.isPresent()) return json.readValue(cached.get().getResult(), SummaryReport.class);
+        if (cached.isPresent()) {
+            AiSummary existing = cached.get();
+            if (existing.getDateFrom() == null) {
+                existing.setRange(from, to);
+                summaries.save(existing);
+            }
+            return json.readValue(existing.getResult(), SummaryReport.class);
+        }
 
         String requestKey = branch + ":" + hash;
         if (!inFlight.add(requestKey)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This report is already being generated");
@@ -56,16 +90,26 @@ public class SummaryService {
             if (!providerSlots.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "AI is busy. Try again shortly.");
             try {
                 rateLimiter.enforce("ai-user", actor.id().toString(), 5, Duration.ofMinutes(1));
-                SummaryReport report = gemini.analyze(comments, validator);
+                if (comments.stream().mapToInt(String::length).sum()>100_000)
+                    throw new IllegalArgumentException("Choose a shorter date range (maximum 100,000 characters)");
+                UUID reservation=limits.reserve(branch);
                 try {
-                    summaries.saveAndFlush(new AiSummary(UUID.randomUUID(), branch, hash,
-                        json.writeValueAsString(report), Instant.now()));
+                    SummaryReport report = gemini.analyze(comments, validator);
+                    try {
+                    AiSummary saved = new AiSummary(UUID.randomUUID(), branch, hash,
+                        json.writeValueAsString(report), Instant.now());
+                    saved.setRange(from,to);
+                    writer.save(saved,reservation);
                 } catch (DataIntegrityViolationException exception) {
                     var winner = summaries.findByBranchIdAndInputHash(branch, hash);
                     if (winner.isPresent()) return json.readValue(winner.get().getResult(), SummaryReport.class);
                     throw exception;
                 }
-                return report;
+                    return report;
+                } finally {
+                    // Completed reservations remain; failed calls release quota.
+                    limits.release(reservation);
+                }
             } finally {
                 providerSlots.release();
             }

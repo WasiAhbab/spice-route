@@ -1,4 +1,2 @@
-import Dashboard from "@/features/dashboard/components/dashboard";
-export default function Page() {
-  return <Dashboard />;
-}
+import { OverviewSection } from "@/features/dashboard/components/workspace-sections";
+export default function Page(){return <OverviewSection/>;}

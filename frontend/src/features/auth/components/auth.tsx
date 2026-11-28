@@ -1,13 +1,54 @@
 "use client";
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { request, Session } from "@/lib/api";
+import { request, type Session } from "@/lib/api";
+import { formatPrice, planPath, plans, type PlanName } from "@/features/billing/plan-catalog";
 import { ArrowUpRight, Leaf } from "lucide-react";
-export default function Auth() {
-  const [register, setRegister] = useState(false),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+
+type AuthProps = { initialRegister?: boolean; selectedPlan?: PlanName };
+
+function authDestination(session: Session, selectedPlan?: PlanName): string {
+  if (session.role === "ADMIN") return "/admin";
+  if (session.role === "OWNER" && selectedPlan) {
+    return planPath("/dashboard/billing", selectedPlan);
+  }
+
+  return "/dashboard";
+}
+
+export default function Auth({ initialRegister = false, selectedPlan }: AuthProps) {
+  const register = initialRegister;
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(Boolean(selectedPlan));
   const router = useRouter();
+  const selection = plans.find((plan) => plan.id === selectedPlan);
+
+  // A signed-in owner can continue directly to checkout without creating another account.
+  useEffect(() => {
+    if (!selectedPlan) {
+      setChecking(false);
+      return;
+    }
+
+    let active = true;
+    setChecking(true);
+    request<Session>("/auth/me")
+      .then((session) => {
+        if (!active) return;
+        router.replace(authDestination(session, selectedPlan));
+      })
+      .catch(() => {
+        if (active) setChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [router, selectedPlan]);
+
   return (
     <main className="auth-layout">
       <section className="auth-form">
@@ -22,20 +63,34 @@ export default function Auth() {
               ? "Start listening to your guests today."
               : "Sign in to see what your guests are saying."}
           </p>
+          {selection && (
+            <div className="auth-plan-selection">
+              <div>
+                <small>Your selected plan</small>
+                <strong>
+                  {selection.name} · ৳{formatPrice(selection.price)}
+                  {selection.price ? "/month" : " forever"}
+                </strong>
+              </div>
+              <Link href="/#pricing">Change plan</Link>
+            </div>
+          )}
+          {checking && <p role="status" className="muted">Checking your workspace…</p>}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              if (checking || busy) return;
               setBusy(true);
               setError("");
               const data = Object.fromEntries(new FormData(e.currentTarget));
               try {
-                await request<Session>(
+                const session = await request<Session>(
                   `/auth/${register ? "register" : "login"}`,
                   undefined,
                   "POST",
                   data,
                 );
-                router.push("/dashboard");
+                router.replace(authDestination(session, selectedPlan));
               } catch (e) {
                 setError((e as Error).message);
               } finally {
@@ -74,22 +129,16 @@ export default function Auth() {
                 {error}
               </p>
             )}
-            <button disabled={busy}>
+            <button disabled={busy || checking}>
               {busy ? "Please wait…" : register ? "Create account" : "Sign in"}{" "}
               <ArrowUpRight size={18} />
             </button>
           </form>
           <p className="muted">
             {register ? "Already registered?" : "New to Spice Route?"}{" "}
-            <button
-              className="link"
-              onClick={() => {
-                setRegister(!register);
-                setError("");
-              }}
-            >
+            <Link className="link" href={planPath(register ? "/login" : "/register", selectedPlan)}>
               {register ? "Sign in" : "Create an account"}
-            </button>
+            </Link>
           </p>
         </div>
         <small>Built for hospitality. Designed for people.</small>

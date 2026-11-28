@@ -27,6 +27,12 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
+        // Gateway callbacks carry no session privileges; the billing service verifies them independently.
+        if ("POST".equals(request.getMethod()) &&
+                request.getRequestURI().matches("/api/billing/callback/(success|fail|cancel|ipn)")) {
+            chain.doFilter(request,response);
+            return;
+        }
         String authorization = request.getHeader("Authorization");
         String cookieToken = cookieToken(request);
         boolean mutation = !List.of("GET", "HEAD", "OPTIONS").contains(request.getMethod());

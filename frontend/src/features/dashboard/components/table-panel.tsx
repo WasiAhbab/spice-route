@@ -12,7 +12,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-import { request, download } from "@/lib/api";
+import { request } from "@/lib/api";
+import { QrPreviewDialog } from "@/features/qr-studio/components/qr-preview-dialog";
 import type { Row } from "../types";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
 
@@ -41,11 +42,11 @@ export function TablePanel({
   token,
   busy,
   add,
-  action,
   refresh,
 }: TablePanelProps) {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
+  const [qr,setQr]=useState<{table?:Row}|null>(null);
 
   const searchQuery = search.trim().toLowerCase();
 
@@ -158,18 +159,9 @@ export function TablePanel({
           type="button"
           className="secondary"
           disabled={!branch || busy || !hasActiveTables}
-          onClick={() =>
-            action(() =>
-              download(
-                `/qr/branch/${branch}`,
-                token,
-                "table-codes.pdf",
-              ),
-            )
-          }
+          onClick={()=>setQr({})}
         >
-          <Download size={16} />
-          Bulk PDF
+          <Download size={16} /> View bulk PDF
         </button>
       </div>
 
@@ -290,19 +282,10 @@ export function TablePanel({
               type="button"
               className="secondary"
               disabled={busy || !table.active}
-              title="Download table QR code"
-              onClick={() =>
-                action(() =>
-                  download(
-                    `/qr/table/${table.id}`,
-                    token,
-                    `table-${table.label}.png`,
-                  ),
-                )
-              }
+              title="Preview table QR code"
+              onClick={()=>setQr({table})}
             >
-              <Download size={15} />
-              PNG
+              <QrCode size={15} /> View QR
             </button>
 
             <button
@@ -338,6 +321,7 @@ export function TablePanel({
         </article>
       ))}
 
+      {qr && <QrPreviewDialog table={qr.table} branch={branch} close={()=>setQr(null)}/>}
       {dialog && (
         <ResourceDialog
           spec={dialog}
