@@ -22,10 +22,12 @@ public class ManagementService {
     private final UserRepository users;
     private final AccessService access;
     private final AuthService auth;
+    private final com.spiceroute.subscription.EntitlementService limits;
 
     public ManagementService(RestaurantRepository restaurants, BranchRepository branches,
                              DiningTableRepository tables, BranchAssignmentRepository assignments,
-                             UserRepository users, AccessService access, AuthService auth) {
+                             UserRepository users, AccessService access, AuthService auth,
+                             com.spiceroute.subscription.EntitlementService limits) {
         this.restaurants = restaurants;
         this.branches = branches;
         this.tables = tables;
@@ -33,6 +35,7 @@ public class ManagementService {
         this.users = users;
         this.access = access;
         this.auth = auth;
+        this.limits = limits;
     }
 
     public record Entry(String name, String address, UUID restaurantId, UUID branchId,
@@ -66,6 +69,7 @@ public class ManagementService {
     public void updateRestaurant(AuthService.Actor actor, UUID id, Update update) {
         Restaurant restaurant = ownedRestaurant(actor, id);
         if (update.name() != null) restaurant.rename(name(update.name()));
+        if (Boolean.FALSE.equals(update.archived()) && restaurant.isArchived()) limits.restaurant(actor.id());
         if (update.archived() != null) restaurant.setArchived(update.archived());
     }
 
@@ -92,6 +96,7 @@ public class ManagementService {
             branch.update(update.name() == null ? branch.getName() : name(update.name()),
                 update.address() == null ? branch.getAddress() : address(update.address()));
         }
+        if (Boolean.FALSE.equals(update.archived()) && branch.isArchived()) limits.branch(actor.id(),branch.getRestaurant().getId());
         if (update.archived() != null) branch.setArchived(update.archived());
     }
 
@@ -130,12 +135,17 @@ public class ManagementService {
 
     @Transactional
     public void removeAssignment(AuthService.Actor actor, UUID managerId, UUID branchId) {
+        access.owner(actor);
+        users.lockById(actor.id()).orElseThrow(this::notFound);
         ownedManager(actor, managerId);
         ownedBranch(actor, branchId);
         var assigned = assignments.findBranchIds(managerId);
         if (!assigned.contains(branchId)) throw notFound();
-        if (assigned.size() == 1) throw new IllegalArgumentException(
-            "Assign another branch first, or suspend this manager instead.");
+        if (assigned.size() == 1) {
+            // The account is retained, but it has no active workspace access after removal.
+            users.findById(managerId).orElseThrow(this::notFound).setOwnerSuspended(true);
+            auth.revokeSessions(managerId);
+        }
         assignments.deleteById(new BranchAssignment.Key(managerId, branchId));
     }
 
@@ -149,6 +159,7 @@ public class ManagementService {
     @Transactional
     public Object restaurant(AuthService.Actor actor, Entry entry) {
         access.owner(actor);
+        limits.restaurant(actor.id());
         Restaurant restaurant = new Restaurant(UUID.randomUUID(), name(entry.name()), actor.id());
         return Map.of("id", restaurants.save(restaurant).getId());
     }
@@ -156,6 +167,7 @@ public class ManagementService {
     @Transactional
     public Object branch(AuthService.Actor actor, Entry entry) {
         access.restaurant(actor, entry.restaurantId());
+        limits.branch(actor.id(),entry.restaurantId());
         Restaurant restaurant = restaurants.getReferenceById(entry.restaurantId());
         Branch branch = new Branch(UUID.randomUUID(), restaurant, name(entry.name()), address(entry.address()));
         return Map.of("id", branches.save(branch).getId());
@@ -164,6 +176,7 @@ public class ManagementService {
     @Transactional
     public Object table(AuthService.Actor actor, Entry entry) {
         access.branch(actor, entry.branchId());
+        limits.table(limits.ownerForBranch(entry.branchId()),entry.branchId());
         DiningTable table = new DiningTable(UUID.randomUUID(), branches.getReferenceById(entry.branchId()),
             name(entry.name()), UUID.randomUUID());
         return Map.of("id", tables.save(table).getId());
@@ -184,6 +197,7 @@ public class ManagementService {
     public Object manager(AuthService.Actor actor, Entry entry) {
         access.owner(actor);
         access.branch(actor, entry.branchId());
+        ensureManagerSlot(actor, entry.branchId());
         UUID userId = auth.createUser(new AuthService.Credentials(entry.email(), entry.password(), entry.name()), "MANAGER");
         assignments.save(new BranchAssignment(userId, entry.branchId()));
         return Map.of("id", userId);
@@ -199,8 +213,16 @@ public class ManagementService {
     public void assignManager(AuthService.Actor actor, UUID managerId, UUID branchId) {
         access.owner(actor);
         access.branch(actor, branchId);
+        ensureManagerSlot(actor, branchId);
         ownedManager(actor, managerId);
         assignments.save(new BranchAssignment(managerId, branchId));
+    }
+
+    private void ensureManagerSlot(AuthService.Actor actor, UUID branchId) {
+        // Serialize assignments by owner; the unique database constraint is the final guard.
+        users.lockById(actor.id()).orElseThrow(this::notFound);
+        if (!users.findBranchManagers(branchId).isEmpty())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This branch already has a manager");
     }
 
     public Object admin(AuthService.Actor actor) {
@@ -223,10 +245,24 @@ public class ManagementService {
         if ("restaurants".equals(type)) {
             restaurants.findById(id).orElseThrow(this::notFound).toggleActive();
         } else if ("users".equals(type) && !id.equals(actor.id())) {
-            users.findById(id).orElseThrow(this::notFound).toggleActive();
+            UserAccount target=users.findById(id).orElseThrow(this::notFound);
+            if ("ADMIN".equals(target.getRole())) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Administrator accounts cannot be suspended here");
+            target.toggleActive();
+            if(!target.isActive()) auth.revokeSessions(id);
         } else {
             throw new IllegalArgumentException("Invalid target");
         }
+    }
+
+    @Transactional
+    public void adminRename(AuthService.Actor actor,String type,UUID id,String name) {
+        access.admin(actor);
+        if ("restaurants".equals(type)) restaurants.findById(id).orElseThrow(this::notFound).rename(name(name));
+        else if ("users".equals(type)) {
+            UserAccount target=users.findById(id).orElseThrow(this::notFound);
+            if ("ADMIN".equals(target.getRole())) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Administrator accounts cannot be edited here");
+            target.rename(name(name));
+        } else throw new IllegalArgumentException("Invalid target");
     }
 
     private Map<String, Object> restaurantView(Restaurant restaurant) {

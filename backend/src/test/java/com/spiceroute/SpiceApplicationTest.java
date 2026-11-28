@@ -34,6 +34,11 @@ class SpiceApplicationTest {
     @Autowired ManagementService management;
     @Autowired DiningTableRepository tables;
     @Autowired FeedbackService feedback;
+    @Autowired com.spiceroute.feedback.FeedbackPageService pages;
+    @Autowired com.spiceroute.subscription.EntitlementService limits;
+    @Autowired com.spiceroute.billing.PaymentStore payments;
+    @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @Test
     void migrationsAndRepositoriesLoad() {}
@@ -64,6 +69,118 @@ class SpiceApplicationTest {
         management.rotateQr(owner, table);
         assertThrows(ResponseStatusException.class, () -> feedback.lookup(token));
         assertEquals(table, feedback.lookup(tables.findById(table).orElseThrow().getToken()).get("id"));
+    }
+
+
+    @Test
+    void freeLimitsAndSingleManagerAreEnforced() {
+        var owner = createOwner();
+        UUID restaurant=id(management.restaurant(owner,entry("First",null,null)));
+        management.restaurant(owner,entry("Second",null,null));
+        assertThrows(ResponseStatusException.class,()->management.restaurant(owner,entry("Third",null,null)));
+        UUID branch=id(management.branch(owner,entry("Branch A",restaurant,null)));
+        management.branch(owner,entry("Branch B",restaurant,null));
+        assertThrows(ResponseStatusException.class,()->management.branch(owner,entry("Branch C",restaurant,null)));
+        for(int i=0;i<15;i++) management.table(owner,entry("T-"+i,null,branch));
+        assertThrows(ResponseStatusException.class,()->management.table(owner,entry("T-16",null,branch)));
+        management.manager(owner,new ManagementService.Entry("Manager",null,null,branch,UUID.randomUUID()+"@example.test","ExamplePass123!"));
+        assertThrows(ResponseStatusException.class,()->management.manager(owner,new ManagementService.Entry("Second manager",null,null,branch,UUID.randomUUID()+"@example.test","ExamplePass123!")));
+    }
+
+    @Test
+    void feedbackPaginationIsTenantScopedAndDefaultsToAllTime() {
+        var owner=createOwner();
+        UUID restaurant=id(management.restaurant(owner,entry("First",null,null)));
+        UUID branch=id(management.branch(owner,entry("Branch A",restaurant,null)));
+        UUID table=id(management.table(owner,entry("T-1",null,branch)));
+        UUID token=tables.findById(table).orElseThrow().getToken();
+        for(int i=0;i<16;i++) feedback.submit(token,new FeedbackService.Submission(5,"Good service",null,null,"en"));
+        var all=new com.spiceroute.feedback.FeedbackPageService.Filter(null,null,null,null,null,null,null,null,null);
+        var first=pages.page(owner,all,0);
+        assertEquals(16,first.totalElements());
+        assertEquals(15,first.content().size());
+        assertEquals(1,pages.page(owner,all,1).content().size());
+        assertEquals(0,pages.page(createOwner(),all,0).totalElements());
+        var admin=new AuthService.Actor(UUID.randomUUID(),"ADMIN","Admin");
+        assertThrows(ResponseStatusException.class,()->pages.page(admin,all,0));
+    }
+
+    @Test
+    void aiReservationLimitsAreReleasedWhenGenerationFails() {
+        var owner=createOwner();
+        UUID restaurant=id(management.restaurant(owner,entry("First",null,null)));
+        UUID branch=id(management.branch(owner,entry("Branch A",restaurant,null)));
+        UUID first=limits.reserve(branch);
+        for(int i=0;i<4;i++) limits.complete(limits.reserve(branch));
+        assertThrows(ResponseStatusException.class,()->limits.reserve(branch));
+        limits.release(first);
+        limits.complete(limits.reserve(branch));
+        assertThrows(ResponseStatusException.class,()->limits.reserve(branch));
+    }
+
+    @Test
+    void verifiedSandboxCallbackIsIdempotentAndRejectsWrongAmount() {
+        var owner=createOwner();
+        String id=payments.create(owner.id(),com.spiceroute.subscription.Plan.PRO);
+        var verified=json.createObjectNode().put("status","VALID").put("tran_id",id)
+            .put("val_id","sandbox-test-validation-"+id).put("currency_type","BDT")
+            .put("risk_level","0").put("currency_amount","1.00");
+        assertThrows(IllegalArgumentException.class,()->payments.activate(id,verified.path("val_id").asText(),verified));
+        assertEquals(com.spiceroute.subscription.Plan.FREE,limits.plan(owner.id()));
+        verified.put("currency_amount","1490.00");
+        payments.activate(id,verified.path("val_id").asText(),verified);
+        Object expiry=limits.overview(owner).get("expiresAt");
+        payments.activate(id,verified.path("val_id").asText(),verified);
+        assertEquals(expiry,limits.overview(owner).get("expiresAt"));
+        assertEquals(com.spiceroute.subscription.Plan.PRO,limits.plan(owner.id()));
+    }
+
+    @Test
+    void renewalWindowAndLatePaymentsAreEnforcedByDatabaseService() {
+        var owner = createOwner();
+        var plan = com.spiceroute.subscription.Plan.PRO;
+        var zone = java.time.ZoneId.of("Asia/Dhaka");
+        var expiry = java.time.OffsetDateTime.now(zone).plusDays(10).withNano(0);
+        jdbc.update("INSERT INTO subscriptions(owner_id,plan,expires_at) VALUES (?,?,?) ON CONFLICT(owner_id) DO UPDATE SET plan=EXCLUDED.plan,expires_at=EXCLUDED.expires_at", owner.id(), plan.name(), expiry);
+
+        assertEquals(false, limits.overview(owner).get("renewalAvailable"));
+        assertThrows(ResponseStatusException.class, () -> payments.create(owner.id(), plan));
+
+        var renewalExpiry = expiry.minusDays(7);
+        jdbc.update("UPDATE subscriptions SET expires_at=? WHERE owner_id=?", renewalExpiry, owner.id());
+        assertEquals(true, limits.overview(owner).get("renewalAvailable"));
+
+        String first = payments.create(owner.id(), plan);
+        // Simulate an abandoned session that later returns a valid gateway callback.
+        jdbc.update("UPDATE payment_transactions SET created_at=now()-interval '31 minutes' WHERE id=?", first);
+        String second = payments.create(owner.id(), plan);
+        activatePro(second);
+        var renewed = limits.window(owner.id());
+        assertEquals(renewalExpiry.plusMonths(1).toInstant(), renewed.expiresAt().toInstant());
+        assertFalse(renewed.renewalAvailable());
+        assertThrows(ResponseStatusException.class, () -> payments.create(owner.id(), plan));
+
+        activatePro(first);
+        activatePro(first);
+        assertEquals("REVIEW_REQUIRED", payments.find(first).orElseThrow().status());
+        assertEquals("PAID", payments.find(second).orElseThrow().status());
+        assertEquals(renewed.expiresAt(), limits.window(owner.id()).expiresAt());
+    }
+
+    private void activatePro(String id) {
+        var verified = json.createObjectNode().put("status", "VALID").put("tran_id", id)
+            .put("val_id", "sandbox-test-validation-" + id).put("currency_type", "BDT")
+            .put("risk_level", "0").put("currency_amount", "1490.00");
+        payments.activate(id, verified.path("val_id").asText(), verified);
+    }
+
+    private AuthService.Actor createOwner() {
+        UUID id=auth.createUser(new AuthService.Credentials(UUID.randomUUID()+"@example.test","ExamplePass123!","Owner"),"OWNER");
+        return new AuthService.Actor(id,"OWNER","Owner");
+    }
+
+    private ManagementService.Entry entry(String name,UUID restaurant,UUID branch) {
+        return new ManagementService.Entry(name,null,restaurant,branch,null,null);
     }
 
     private UUID id(Object response) {

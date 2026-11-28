@@ -1,13 +1,20 @@
 import "@/styles/globals.css";
+import "@/styles/week4.css";
+import "@/features/billing/styles/subscription.css";
+import { ToastProvider } from "@/components/ui/toast";
 import type { Metadata } from "next";
+
 export const metadata: Metadata = {
   title: "Spice Route | Guest experience",
   description: "Make every guest experience count.",
 };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

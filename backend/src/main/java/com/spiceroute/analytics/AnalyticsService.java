@@ -37,6 +37,8 @@ public class AnalyticsService {
             to.plusDays(1).atStartOfDay(REPORT_ZONE).toInstant(), rating, table);
     }
 
+    public void checkBranch(AuthService.Actor actor, UUID branch) { access.branch(actor, branch); }
+
     public record Review(String status, String note, Long version) {}
 
     @Transactional

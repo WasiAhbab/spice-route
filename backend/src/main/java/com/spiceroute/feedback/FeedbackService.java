@@ -105,7 +105,7 @@ public class FeedbackService {
         feedback.save(customerFeedback);
 
         return Map.of("ok", true);
-    }
+    } 
 
     private void validateSubmission(Submission submission) {
         if (submission.rating() < 1 || submission.rating() > 5) {
@@ -123,7 +123,10 @@ public class FeedbackService {
     }
 
     private String validateName(String value) {
-        String name = clean(value, 120);
+        String name = clean(value, 120); 
+
+    
+
 
         if (name == null) {
             return null;
@@ -173,15 +176,18 @@ public class FeedbackService {
                 "Invalid phone number."
             );
         }
-    }
+    } 
 
+    
     private DiningTable availableTable(UUID token) {
         return tables.findAvailableByToken(token)
             .orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "Feedback link unavailable"
             ));
-    }
+    } 
+    
+
 
     private String clean(String value, int maximumLength) {
         if (value == null || value.isBlank()) {

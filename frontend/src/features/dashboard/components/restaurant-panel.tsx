@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Archive, Building2, MapPin, Pencil, Plus, RotateCcw, Search } from "lucide-react";
 import { request } from "@/lib/api";
 import type { Overview, Row } from "../types";
@@ -18,6 +19,7 @@ export function RestaurantPanel({
   busy,
   add,
   refresh,
+  onOpenBranch,
 }: {
   overview: Overview;
   restaurant: string;
@@ -25,6 +27,7 @@ export function RestaurantPanel({
   busy: boolean;
   add: AddHandler;
   refresh: () => Promise<void>;
+  onOpenBranch?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState("");
   const [search, setSearch] = useState("");
@@ -257,6 +260,10 @@ export function RestaurantPanel({
                   </small>
                 </span>
               </div>
+              {!b.archived && chosen?.active !== false && !chosen?.archived && <div className="directory-actions">
+                <Link className="table-preview-link" href="/dashboard/tables" onClick={()=>onOpenBranch?.(b.id)}>Tables &amp; QR</Link>
+                {owner && <Link className="table-preview-link" href="/dashboard/managers" onClick={()=>onOpenBranch?.(b.id)}>Manager</Link>}
+              </div>}
               {owner && (
                 <div className="directory-actions">
                   <button className="secondary" disabled={busy} onClick={() => edit(b, "branches")}>

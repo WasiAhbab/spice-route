@@ -28,6 +28,7 @@ public class BranchAssignment {
         this.userId = userId;
         this.branchId = branchId;
     }
+    
 
     public static class Key implements Serializable {
         private UUID userId;
@@ -46,10 +47,11 @@ public class BranchAssignment {
             if (!(other instanceof Key key)) return false;
             return Objects.equals(userId, key.userId) && Objects.equals(branchId, key.branchId);
         }
-
+ 
         @Override
         public int hashCode() {
             return Objects.hash(userId, branchId);
         }
     }
 }
+          

@@ -93,6 +93,13 @@ public class ManagementController {
     service.adminToggle(actor, type, id);
     return Map.of("ok", true);
   }
+  @PatchMapping("/admin/{type}/{id}/name")
+  Object adminRename(@AuthenticationPrincipal AuthService.Actor actor,@PathVariable String type,@PathVariable UUID id,
+                     @RequestBody ManagementService.Update entry) {
+    service.adminRename(actor,type,id,entry.name());
+    return Map.of("ok",true);
+  }
+
   @PatchMapping("/restaurants/{id}")
   Object renameRestaurant(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID id,
                           @RequestBody ManagementService.Update entry) {

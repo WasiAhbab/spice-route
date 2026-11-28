@@ -45,6 +45,17 @@ public class AnalyticsController {
     return analytics.comparison(actor);
   }
 
+  @GetMapping("/summary/latest")
+  Object latest(@AuthenticationPrincipal AuthService.Actor actor, @RequestParam UUID branch,
+      @RequestParam LocalDate from, @RequestParam LocalDate to) {
+    return summaries.latest(actor,branch,from,to);
+  }
+
+  @GetMapping("/summary/history")
+  Object history(@AuthenticationPrincipal AuthService.Actor actor, @RequestParam UUID branch) {
+    return summaries.history(actor,branch);
+  }
+
   @PostMapping("/summary")
   Object summary(
     @AuthenticationPrincipal AuthService.Actor actor,
