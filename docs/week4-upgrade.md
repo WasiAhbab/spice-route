@@ -52,7 +52,7 @@ npm run build
 ```
 Review the Testcontainers test report for skips. For local runtime use `DATABASE_URL=jdbc:postgresql://localhost:5433/spice`, `DATABASE_USER=spice`, `DATABASE_PASSWORD=spice_local`, `PUBLIC_URL=http://localhost:3000`, `ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000`, `SECURE_COOKIES=false`. Do not load production database variables into the local test backend. In another terminal run `npm run dev` inside frontend. Keep actual Gemini key server-side only.
 
-Admin: existing bootstrap uses `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Create a unique admin email; it will not promote an existing owner account. Admin login redirects to `/admin`.
+Admin: existing bootstrap uses `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Create a unique admin email; it will not promote an existing owner account. Use the dedicated `/admin/login` page; ordinary workspace login rejects admin credentials.
 
 ## Manual smoke checks
 - New owner registration and old login; owner/manager/admin route guards.

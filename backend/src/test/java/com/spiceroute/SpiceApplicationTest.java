@@ -18,6 +18,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
+@org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class SpiceApplicationTest {
     @Container
@@ -31,6 +32,9 @@ class SpiceApplicationTest {
     }
 
     @Autowired AuthService auth;
+    @Autowired com.spiceroute.security.UserRepository users;
+    @Autowired org.springframework.test.web.servlet.MockMvc mvc;
+    @Autowired com.spiceroute.subscription.RenewalNoticeJob notices;
     @Autowired ManagementService management;
     @Autowired DiningTableRepository tables;
     @Autowired FeedbackService feedback;
@@ -165,6 +169,123 @@ class SpiceApplicationTest {
         assertEquals("REVIEW_REQUIRED", payments.find(first).orElseThrow().status());
         assertEquals("PAID", payments.find(second).orElseThrow().status());
         assertEquals(renewed.expiresAt(), limits.window(owner.id()).expiresAt());
+    }
+
+    @Test
+    void quotaLocksAreReversibleAndPaymentResultsAreOwnerScoped() {
+        var owner = createOwner();
+        jdbc.update("INSERT INTO subscriptions(owner_id,plan,expires_at) VALUES (?,'PRO',now()+interval '1 day')", owner.id());
+        UUID first = id(management.restaurant(owner, entry("First", null, null)));
+        UUID second = id(management.restaurant(owner, entry("Second", null, null)));
+        UUID third = id(management.restaurant(owner, entry("Third", null, null)));
+        jdbc.update("UPDATE restaurants SET created_at=now()-interval '3 days' WHERE id=?", first);
+        jdbc.update("UPDATE restaurants SET created_at=now()-interval '2 days' WHERE id=?", second);
+        jdbc.update("UPDATE restaurants SET created_at=now()-interval '1 day' WHERE id=?", third);
+        UUID branch = id(management.branch(owner, entry("Branch", third, null)));
+        UUID table = id(management.table(owner, entry("Table", null, branch)));
+        UUID token = tables.findById(table).orElseThrow().getToken();
+        jdbc.update("UPDATE subscriptions SET expires_at=now()-interval '1 day' WHERE owner_id=?", owner.id());
+        assertEquals("GRACE", limits.overview(owner).get("lifecycle"));
+        assertDoesNotThrow(() -> feedback.lookup(token));
+        jdbc.update("UPDATE subscriptions SET expires_at=now()-interval '8 days' WHERE owner_id=?", owner.id());
+        assertEquals("EXPIRED", limits.overview(owner).get("lifecycle"));
+        assertEquals(1L, limits.overview(owner).get("lockedRestaurants"));
+        assertThrows(ResponseStatusException.class, () -> feedback.lookup(token));
+        String payment = payments.create(owner.id(), com.spiceroute.subscription.Plan.PRO);
+        assertThrows(ResponseStatusException.class, () -> payments.result(createOwner().id(), payment));
+        activatePro(payment);
+        assertDoesNotThrow(() -> feedback.lookup(token));
+        assertEquals(0L, limits.overview(owner).get("lockedRestaurants"));
+    }
+
+    @Test
+    void adminBootstrapDoesNotPromoteAnOwner() {
+        var owner = createOwner();
+        String email = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, owner.id());
+        var bootstrap = new com.spiceroute.security.AdminBootstrap(auth, users, email, "ExamplePass123!");
+        assertThrows(IllegalStateException.class, () -> bootstrap.run(null));
+        assertEquals("OWNER", users.findById(owner.id()).orElseThrow().getRole());
+    }
+
+    @Test
+    void administratorAndWorkspaceSignInAreSeparated() throws Exception {
+        String adminEmail = UUID.randomUUID() + "@example.test";
+        String ownerEmail = UUID.randomUUID() + "@example.test";
+        String password = "ExamplePass123!";
+        auth.createUser(new AuthService.Credentials(adminEmail, password, "Admin"), "ADMIN");
+        auth.createUser(new AuthService.Credentials(ownerEmail, password, "Owner"), "OWNER");
+
+        var post = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/admin/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        var ownerCredentials = json.writeValueAsString(new AuthService.Credentials(ownerEmail, password, null));
+        var adminCredentials = json.writeValueAsString(new AuthService.Credentials(adminEmail, password, null));
+        var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+
+        mvc.perform(post.content(ownerCredentials)).andExpect(status.isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(adminCredentials))
+            .andExpect(status.isUnauthorized());
+
+        // An existing owner cookie must not interfere with the separate administrator sign-in.
+        String ownerToken = auth.login(new AuthService.Credentials(ownerEmail, password, null)).token();
+        var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/admin/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("Origin", "http://localhost:3000")
+            .cookie(new jakarta.servlet.http.Cookie("spice_session", ownerToken))
+            .content(adminCredentials))
+            .andExpect(status.isOk()).andReturn();
+        assertEquals("ADMIN", json.readTree(result.getResponse().getContentAsString()).path("role").asText());
+        String cookie = result.getResponse().getHeader("Set-Cookie");
+        assertNotNull(cookie);
+        assertTrue(cookie.startsWith("spice_session="));
+        String token = cookie.substring("spice_session=".length(), cookie.indexOf(';'));
+        assertEquals("ADMIN", auth.require("Bearer " + token).role());
+    }
+
+    @Test
+    void adminCannotReadGuestContentAndOwnerCannotOpenPlatformDirectory() throws Exception {
+        var owner = createOwner();
+        UUID restaurant = id(management.restaurant(owner, entry("Privacy test restaurant", null, null)));
+        UUID branch = id(management.branch(owner, entry("Privacy test branch", restaurant, null)));
+        UUID table = id(management.table(owner, entry("Privacy test table", null, branch)));
+        feedback.submit(tables.findById(table).orElseThrow().getToken(),
+            new FeedbackService.Submission(5, "private-guest-secret-marker", null, null, "en"));
+        String ownerEmail = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, owner.id());
+        String ownerToken = auth.login(new AuthService.Credentials(ownerEmail, "ExamplePass123!", null)).token();
+        String adminEmail = UUID.randomUUID() + "@example.test";
+        auth.createUser(new AuthService.Credentials(adminEmail, "ExamplePass123!", "Admin"), "ADMIN");
+        String adminToken = auth.loginAdmin(new AuthService.Credentials(adminEmail, "ExamplePass123!", null)).token();
+        var platform = "/api/manage/admin/platform/directory?section=restaurants";
+        var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(platform);
+        mvc.perform(get.header("Authorization", "Bearer " + ownerToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        String directory = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(platform)
+            .header("Authorization", "Bearer " + adminToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn().getResponse().getContentAsString();
+        assertFalse(directory.contains("private-guest-secret-marker"));
+        assertFalse(directory.contains("customer_name"));
+        assertFalse(directory.contains("welcome_message"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/analytics/feedback/page")
+            .header("Authorization", "Bearer " + adminToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/manage/subscription/backup")
+            .header("Authorization", "Bearer " + adminToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
+        String backup = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/manage/subscription/backup")
+            .header("Authorization", "Bearer " + ownerToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(backup.contains("private-guest-secret-marker"));
+        assertFalse(backup.contains("password_hash"));
+    }
+
+    @Test
+    void renewalNoticesAreUniqueAndSupersededAfterRenewal() {
+        var owner = createOwner();
+        jdbc.update("INSERT INTO subscriptions(owner_id,plan,expires_at) VALUES (?,'PRO',now()+interval '2 days')", owner.id());
+        notices.tick();
+        notices.tick();
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM renewal_notices WHERE owner_id=? AND milestone=-3", Long.class, owner.id()));
+        jdbc.update("UPDATE subscriptions SET expires_at=now()-interval '6 days 1 hour' WHERE owner_id=?", owner.id());
+        notices.tick();
+        assertEquals(1L, jdbc.queryForObject("SELECT count(*) FROM renewal_notices WHERE owner_id=? AND milestone=7 AND status='PENDING'", Long.class, owner.id()));
+        jdbc.update("UPDATE subscriptions SET expires_at=now()+interval '1 month' WHERE owner_id=?", owner.id());
+        notices.tick();
+        assertEquals(0L, jdbc.queryForObject("SELECT count(*) FROM renewal_notices WHERE owner_id=? AND status='PENDING'", Long.class, owner.id()));
     }
 
     private void activatePro(String id) {

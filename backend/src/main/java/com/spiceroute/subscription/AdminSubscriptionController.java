@@ -21,9 +21,10 @@ public class AdminSubscriptionController {
         if(!"ADMIN".equals(actor.role())) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if(page<0) throw new IllegalArgumentException("Invalid page");
         return jdbc.queryForList("""
-            SELECT u.id,u.name,CASE WHEN s.expires_at>now() THEN s.plan ELSE 'FREE' END AS plan,
+            SELECT u.id,u.name,e.plan,e.lifecycle,
                 s.expires_at,u.active
             FROM users u LEFT JOIN subscriptions s ON s.owner_id=u.id
+            JOIN workspace_entitlements e ON e.owner_id=u.id
             WHERE u.role='OWNER' ORDER BY u.name,u.id LIMIT 50 OFFSET ?
             """,(long)page*50);
     }

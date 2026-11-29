@@ -47,6 +47,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         // A stale session must not prevent signing in again or using a public feedback link.
         boolean publicRoute = request.getRequestURI().startsWith("/api/public/feedback/")
             || request.getRequestURI().equals("/api/auth/login")
+            || request.getRequestURI().equals("/api/auth/admin/login")
             || request.getRequestURI().equals("/api/auth/register");
         if (authorization != null && !publicRoute) {
             try {

@@ -52,6 +52,7 @@ public class FeedbackPageService {
         StringBuilder sql = new StringBuilder("""
             FROM feedback f JOIN restaurant_tables t ON t.id=f.table_id
             JOIN branches b ON b.id=t.branch_id JOIN restaurants r ON r.id=b.restaurant_id
+            JOIN usable_tables q ON q.id=t.id
             WHERE r.active AND NOT r.archived AND NOT b.archived AND
             """);
         sql.append("OWNER".equals(actor.role()) ? " r.owner_id=:actor " :

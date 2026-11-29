@@ -86,12 +86,25 @@ public class AuthService {
 
     @Transactional
     public Session login(Credentials credentials) {
+        return authenticate(credentials, false);
+    }
+
+    @Transactional
+    public Session loginAdmin(Credentials credentials) {
+        return authenticate(credentials, true);
+    }
+
+    private Session authenticate(Credentials credentials, boolean administrator) {
         if (credentials == null || credentials.email() == null || !validPassword(credentials.password())) {
             throw invalidCredentials();
         }
         UserAccount user = users.findByEmailAndActiveTrue(normalizeEmail(credentials.email()))
             .orElseThrow(this::invalidCredentials);
         if (user.isOwnerSuspended() || !passwordEncoder.matches(credentials.password(), user.getPasswordHash())) {
+            throw invalidCredentials();
+        }
+        // Enforce the sign-in boundary before issuing a session token.
+        if (administrator != "ADMIN".equals(user.getRole())) {
             throw invalidCredentials();
         }
         byte[] bytes = new byte[32];

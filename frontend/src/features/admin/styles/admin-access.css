@@ -1,0 +1,180 @@
+.admin-access {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #f7f7f1;
+  color: #233329;
+}
+
+.admin-access-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(24px, 5vw, 72px);
+  gap: 48px;
+}
+
+.admin-access-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-access-brand span {
+  color: #6d796f;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.admin-access-card {
+  width: 100%;
+  max-width: 420px;
+  align-self: center;
+}
+
+.admin-access-card h1 {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.12;
+  margin: 0 0 12px;
+}
+
+.admin-access-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #e4ecdf;
+  color: #456344;
+  margin-bottom: 24px;
+}
+
+.admin-access-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 28px 0 22px;
+}
+
+.admin-access-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-access-card input {
+  width: 100%;
+  min-height: 48px;
+  background: #fff;
+}
+
+.admin-access-password {
+  position: relative;
+}
+
+.admin-access-password input {
+  padding-right: 50px;
+}
+
+.admin-access-reveal {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  background: transparent;
+  color: #415747;
+  padding: 9px;
+  border: 0;
+  min-height: 0;
+}
+
+.admin-access-reveal:hover:not(:disabled) {
+  background: #edf2e9;
+  transform: translateY(-50%);
+}
+
+.admin-access-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  background: #294638;
+  color: #fff;
+}
+
+.admin-access-notice {
+  padding: 14px;
+  margin-top: 20px;
+  border: 1px solid #d5dfd1;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  background: #eef3e9;
+}
+
+.admin-access-aside {
+  display: grid;
+  place-items: center;
+  margin: 16px 16px 16px 0;
+  padding: clamp(24px, 6vw, 84px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 85% 12%, #486452, transparent 68%), #182e24;
+  color: #edf2e9;
+}
+
+.admin-access-aside-content {
+  max-width: 500px;
+}
+
+.admin-access-aside .eyebrow {
+  color: #a7baa8;
+  margin-top: 30px;
+}
+
+.admin-access-aside h2 {
+  font-size: clamp(34px, 4.4vw, 64px);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  margin: 12px 0 24px;
+}
+
+.admin-access-aside p {
+  color: #c9d7c9;
+  line-height: 1.6;
+}
+
+.admin-access-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 32px;
+  padding: 18px;
+  border-radius: 14px;
+  border: 1px solid #ffffff30;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-access-privacy svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .admin-access {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-access-aside {
+    display: none;
+  }
+
+  .admin-access-main {
+    min-height: 100dvh;
+  }
+}

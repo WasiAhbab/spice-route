@@ -45,6 +45,12 @@ public class BillingController {
         return Map.of("sandbox", true, "configured", gateway.configured(), "transactions", store.history(actor.id()));
     }
 
+    @GetMapping("/result/{id}")
+    Object result(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable String id) {
+        owner(actor);
+        return store.result(actor.id(), id);
+    }
+
     @GetMapping("/admin")
     Object admin(@AuthenticationPrincipal AuthService.Actor actor) {
         if (!"ADMIN".equals(actor.role())) {
@@ -103,7 +109,13 @@ public class BillingController {
         if ("success".equals(kind) || ("ipn".equals(kind) && validation != null && !validation.isBlank())) {
             // Callback fields are untrusted until the gateway validates the transaction.
             if (!payment.settled()) {
-                store.activate(id, validation, gateway.validate(validation));
+                try {
+                    store.activate(id, validation, gateway.validate(validation));
+                } catch (RuntimeException failure) {
+                    // Browser returns must show the persisted state, never assume success.
+                    // Let IPN return an error so the gateway can retry verification.
+                    if ("ipn".equals(kind)) throw failure;
+                }
             }
         } else if ("fail".equals(kind) || "cancel".equals(kind)) {
             // A tentative failure must not overwrite a verified payment.
@@ -115,6 +127,6 @@ public class BillingController {
         }
 
         return ResponseEntity.status(HttpStatus.SEE_OTHER)
-            .location(URI.create(publicUrl + "/dashboard/billing")).build();
+            .location(URI.create(publicUrl + "/dashboard/billing?transaction=" + id)).build();
     }
 }

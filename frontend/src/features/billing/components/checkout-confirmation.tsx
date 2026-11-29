@@ -34,14 +34,16 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
     submitLabel = "Start using Spice Route";
   } else if (downgrade) {
     title = `Keep your active ${current.plan === "PRO" ? "Pro" : "Enterprise"} plan`;
-    description = "Your existing paid subscription remains active until it expires. You can choose a lower plan after expiry.";
+    description =
+      "Your existing paid subscription remains active until it expires. You can choose a lower plan after the grace period.";
   } else if (locked) {
     title = `${plan.name} is already active`;
     description = current.renewalOpensAt
       ? `You can renew from ${formatSubscriptionDate(current.renewalOpensAt)} (Dhaka time), during the final five days of your subscription.`
       : "Renewal is available only during the final five days.";
   } else if (!configured) {
-    description = "Sandbox checkout is temporarily unavailable. Your current plan remains unchanged.";
+    description =
+      "Sandbox checkout is temporarily unavailable. Your current plan remains unchanged.";
   } else if (canPay) {
     title = renewal ? `Renew ${plan.name}` : `Choose ${plan.name}`;
     description = renewal
@@ -59,16 +61,27 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
     fields: (
       <div className="checkout-plan-details">
         <div className="checkout-plan-price">
-          <div><small>Selected plan</small><strong>{plan.name}</strong></div>
-          <div className="plan-price">৳{formatPrice(plan.price)} <small>{plan.price ? "/ month" : "forever"}</small></div>
+          <div>
+            <small>Selected plan</small>
+            <strong>{plan.name}</strong>
+          </div>
+          <div className="plan-price">
+            ৳{formatPrice(plan.price)} <small>{plan.price ? "/ month" : "forever"}</small>
+          </div>
         </div>
         <ul className="checkout-feature-list">
           {planFeatures(plan).map((feature) => (
-            <li key={feature}><Check size={15} aria-hidden="true" />{feature}</li>
+            <li key={feature}>
+              <Check size={15} aria-hidden="true" />
+              {feature}
+            </li>
           ))}
         </ul>
         {canPay && (
-          <p className="checkout-sandbox-note"><ShieldCheck size={18} aria-hidden="true" />Sandbox payment. No real money is charged.</p>
+          <p className="checkout-sandbox-note">
+            <ShieldCheck size={18} aria-hidden="true" />
+            Sandbox payment. No real money is charged.
+          </p>
         )}
       </div>
     ),
@@ -79,11 +92,19 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
       }
       if (!canPay) return;
 
-      const result = await request<{ url: string }>("/billing/checkout", undefined, "POST", { plan: selected });
+      const result = await request<{ url: string }>("/billing/checkout", undefined, "POST", {
+        plan: selected,
+      });
       const url = new URL(result.url);
 
       // Never redirect to a payment URL outside the trusted sandbox gateway.
-      if (url.protocol !== "https:" || url.hostname !== "sandbox.sslcommerz.com" || url.username || url.password || (url.port && url.port !== "443")) {
+      if (
+        url.protocol !== "https:" ||
+        url.hostname !== "sandbox.sslcommerz.com" ||
+        url.username ||
+        url.password ||
+        (url.port && url.port !== "443")
+      ) {
         throw new Error("Unexpected checkout URL.");
       }
 

@@ -14,6 +14,11 @@ export type Subscription = {
   renewalAvailable: boolean;
   renewalOpensAt: string;
   daysRemaining: number;
+  lifecycle: "FREE" | "ACTIVE" | "GRACE" | "EXPIRED";
+  graceEndsAt: string;
+  lockedRestaurants: number;
+  lockedBranches: number;
+  lockedTables: number;
 };
 
 export type Payment = {

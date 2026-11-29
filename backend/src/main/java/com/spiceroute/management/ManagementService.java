@@ -23,11 +23,13 @@ public class ManagementService {
     private final AccessService access;
     private final AuthService auth;
     private final com.spiceroute.subscription.EntitlementService limits;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public ManagementService(RestaurantRepository restaurants, BranchRepository branches,
                              DiningTableRepository tables, BranchAssignmentRepository assignments,
                              UserRepository users, AccessService access, AuthService auth,
-                             com.spiceroute.subscription.EntitlementService limits) {
+                             com.spiceroute.subscription.EntitlementService limits,
+                             org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.restaurants = restaurants;
         this.branches = branches;
         this.tables = tables;
@@ -36,6 +38,7 @@ public class ManagementService {
         this.access = access;
         this.auth = auth;
         this.limits = limits;
+        this.jdbc = jdbc;
     }
 
     public record Entry(String name, String address, UUID restaurantId, UUID branchId,
@@ -45,10 +48,22 @@ public class ManagementService {
 
     public Object directory(AuthService.Actor actor) {
         access.owner(actor);
+        var usableRestaurants = new java.util.HashSet<>(jdbc.queryForList(
+            "SELECT id FROM usable_restaurants WHERE owner_id=?", UUID.class, actor.id()));
+        var usableBranches = new java.util.HashSet<>(jdbc.queryForList("""
+            SELECT q.id FROM usable_branches q JOIN branches b ON b.id=q.id
+            JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+            """, UUID.class, actor.id()));
         return Map.of("restaurants", restaurants.findByOwnerIdOrderByNameAsc(actor.id()).stream()
-                .map(this::restaurantView).toList(),
+                .map(r -> withUsability(restaurantView(r), usableRestaurants.contains(r.getId()))).toList(),
             "branches", branches.findByRestaurant_OwnerIdOrderByNameAsc(actor.id()).stream()
-                .map(this::branchView).toList());
+                .map(b -> withUsability(branchView(b), usableBranches.contains(b.getId()))).toList());
+    }
+
+    private Map<String, Object> withUsability(Map<String, Object> row, boolean usable) {
+        var result = new java.util.LinkedHashMap<>(row);
+        result.put("usable", usable);
+        return result;
     }
 
     private Restaurant ownedRestaurant(AuthService.Actor actor, UUID id) {
@@ -240,18 +255,20 @@ public class ManagementService {
     }
 
     @Transactional
-    public void adminToggle(AuthService.Actor actor, String type, UUID id) {
+    public void adminToggle(AuthService.Actor actor, String type, UUID id, Boolean desiredActive) {
         access.admin(actor);
         if ("restaurants".equals(type)) {
-            restaurants.findById(id).orElseThrow(this::notFound).toggleActive();
+            Restaurant restaurant = restaurants.findById(id).orElseThrow(this::notFound);
+            if (desiredActive == null || restaurant.isActive() != desiredActive) restaurant.toggleActive();
         } else if ("users".equals(type) && !id.equals(actor.id())) {
-            UserAccount target=users.findById(id).orElseThrow(this::notFound);
+            UserAccount target=users.lockById(id).orElseThrow(this::notFound);
             if ("ADMIN".equals(target.getRole())) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Administrator accounts cannot be suspended here");
-            target.toggleActive();
+            if (desiredActive == null || target.isActive() != desiredActive) target.toggleActive();
             if(!target.isActive()) auth.revokeSessions(id);
         } else {
             throw new IllegalArgumentException("Invalid target");
         }
+        audit(actor, "TOGGLE_ACCESS", type, id);
     }
 
     @Transactional
@@ -263,6 +280,12 @@ public class ManagementService {
             if ("ADMIN".equals(target.getRole())) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Administrator accounts cannot be edited here");
             target.rename(name(name));
         } else throw new IllegalArgumentException("Invalid target");
+        audit(actor, "RENAME", type, id);
+    }
+
+    private void audit(AuthService.Actor actor, String action, String type, UUID id) {
+        jdbc.update("INSERT INTO platform_audit(actor_id,action,target_type,target_id) VALUES (?,?,?,?)",
+            actor.id(), action, type, id.toString());
     }
 
     private Map<String, Object> restaurantView(Restaurant restaurant) {

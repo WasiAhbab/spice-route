@@ -40,11 +40,24 @@ public class AuthController {
     @PostMapping("/login")
     ResponseEntity<?> login(@RequestBody AuthService.Credentials credentials,
                             @RequestHeader(value = "X-Session-Mode", required = false) String mode, HttpServletRequest request) {
+        limitLogin(credentials, request);
+        return respond(auth.login(credentials), mode);
+    }
+
+    @PostMapping("/admin/login")
+    ResponseEntity<?> adminLogin(@RequestBody AuthService.Credentials credentials,
+                                 @RequestHeader(value = "X-Session-Mode", required = false) String mode,
+                                 HttpServletRequest request) {
+        limitLogin(credentials, request);
+        return respond(auth.loginAdmin(credentials), mode);
+    }
+
+    private void limitLogin(AuthService.Credentials credentials, HttpServletRequest request) {
+        // Share the rate-limit buckets so switching sign-in routes cannot bypass them.
         rateLimiter.enforce("login-network", request.getRemoteAddr(), 100, Duration.ofMinutes(15));
-        if (credentials.email() != null) {
+        if (credentials != null && credentials.email() != null) {
             rateLimiter.enforce("login-account", credentials.email().trim().toLowerCase(java.util.Locale.ROOT), 10, Duration.ofMinutes(15));
         }
-        return respond(auth.login(credentials), mode);
     }
 
     @GetMapping("/me")

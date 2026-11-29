@@ -36,3 +36,5 @@ app:
   ssl-store-id: ${SSLCOMMERZ_STORE_ID:}
   ssl-store-password: ${SSLCOMMERZ_STORE_PASSWORD:}
   ssl-callback-base: ${SSLCOMMERZ_CALLBACK_BASE:}
+  renewal-email-key: ${RENEWAL_EMAIL_API_KEY:}
+  renewal-email-from: ${RENEWAL_EMAIL_FROM:}
