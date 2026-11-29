@@ -54,7 +54,7 @@ public class SecurityConfig {
                 }))
             .authorizeHttpRequests(rules -> rules
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/admin/login").permitAll()
                 .requestMatchers("/api/public/feedback/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/billing/callback/*").permitAll()
                 .requestMatchers("/api/billing/admin").hasRole("ADMIN")

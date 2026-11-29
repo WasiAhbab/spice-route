@@ -140,6 +140,9 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
               {register ? "Sign in" : "Create an account"}
             </Link>
           </p>
+          <p className="muted">
+            <Link className="link" href="/admin/login">Platform administrator sign-in</Link>
+          </p>
         </div>
         <small>Built for hospitality. Designed for people.</small>
       </section>

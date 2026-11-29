@@ -29,8 +29,15 @@ public class AdminBootstrap implements ApplicationRunner {
             throw new IllegalStateException("Both admin environment variables must be set");
         }
         String normalizedEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
-        if (!users.existsByEmail(normalizedEmail)) {
+        var existing = users.findByEmail(normalizedEmail);
+        if (existing.isEmpty()) {
             auth.createUser(new AuthService.Credentials(normalizedEmail, password, "Platform admin"), "ADMIN");
+            return;
+        }
+
+        // Never promote a restaurant account or silently reset an existing administrator.
+        if (!"ADMIN".equals(existing.get().getRole())) {
+            throw new IllegalStateException("ADMIN_EMAIL must belong to a dedicated administrator account");
         }
     }
 }

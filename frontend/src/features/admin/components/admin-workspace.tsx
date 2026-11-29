@@ -61,7 +61,7 @@ export function AdminWorkspace() {
       setOverview(data);
       setError("");
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 401) router.replace("/login");
+      if (failure instanceof ApiError && failure.status === 401) router.replace("/admin/login");
       else setError(failure instanceof Error ? failure.message : "Unable to load platform metrics");
     }
   }, [router]);
@@ -72,7 +72,7 @@ export function AdminWorkspace() {
       .then((account) => {
         if (!active) return;
         if (account.role !== "ADMIN") {
-          router.replace("/dashboard");
+          router.replace("/admin/login");
           return;
         }
         setSession(account);
@@ -80,7 +80,7 @@ export function AdminWorkspace() {
       })
       .catch((failure) => {
         if (!active) return;
-        if (failure instanceof ApiError && failure.status === 401) router.replace("/login");
+        if (failure instanceof ApiError && failure.status === 401) router.replace("/admin/login");
         else setError("Unable to verify administrator session.");
       });
     return () => {
@@ -186,7 +186,7 @@ export function AdminWorkspace() {
           onClick={async () => {
             try {
               await request("/auth/logout", undefined, "POST");
-              router.replace("/login");
+              router.replace("/admin/login");
             } catch (failure) {
               toast(failure instanceof Error ? failure.message : "Sign out failed", "error");
             }
@@ -305,7 +305,7 @@ export function AdminWorkspace() {
             <SettingsPanel
               session={session}
               onProfile={setSession}
-              onSignedOut={() => router.replace("/login")}
+              onSignedOut={() => router.replace("/admin/login")}
             />
           )}
         </div>

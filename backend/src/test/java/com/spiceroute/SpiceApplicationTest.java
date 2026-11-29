@@ -32,6 +32,7 @@ class SpiceApplicationTest {
     }
 
     @Autowired AuthService auth;
+    @Autowired com.spiceroute.security.UserRepository users;
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired com.spiceroute.subscription.RenewalNoticeJob notices;
     @Autowired ManagementService management;
@@ -198,6 +199,50 @@ class SpiceApplicationTest {
     }
 
     @Test
+    void adminBootstrapDoesNotPromoteAnOwner() {
+        var owner = createOwner();
+        String email = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, owner.id());
+        var bootstrap = new com.spiceroute.security.AdminBootstrap(auth, users, email, "ExamplePass123!");
+        assertThrows(IllegalStateException.class, () -> bootstrap.run(null));
+        assertEquals("OWNER", users.findById(owner.id()).orElseThrow().getRole());
+    }
+
+    @Test
+    void administratorAndWorkspaceSignInAreSeparated() throws Exception {
+        String adminEmail = UUID.randomUUID() + "@example.test";
+        String ownerEmail = UUID.randomUUID() + "@example.test";
+        String password = "ExamplePass123!";
+        auth.createUser(new AuthService.Credentials(adminEmail, password, "Admin"), "ADMIN");
+        auth.createUser(new AuthService.Credentials(ownerEmail, password, "Owner"), "OWNER");
+
+        var post = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/admin/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON);
+        var ownerCredentials = json.writeValueAsString(new AuthService.Credentials(ownerEmail, password, null));
+        var adminCredentials = json.writeValueAsString(new AuthService.Credentials(adminEmail, password, null));
+        var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+
+        mvc.perform(post.content(ownerCredentials)).andExpect(status.isUnauthorized());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(adminCredentials))
+            .andExpect(status.isUnauthorized());
+
+        // An existing owner cookie must not interfere with the separate administrator sign-in.
+        String ownerToken = auth.login(new AuthService.Credentials(ownerEmail, password, null)).token();
+        var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/admin/login")
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .header("Origin", "http://localhost:3000")
+            .cookie(new jakarta.servlet.http.Cookie("spice_session", ownerToken))
+            .content(adminCredentials))
+            .andExpect(status.isOk()).andReturn();
+        assertEquals("ADMIN", json.readTree(result.getResponse().getContentAsString()).path("role").asText());
+        String cookie = result.getResponse().getHeader("Set-Cookie");
+        assertNotNull(cookie);
+        assertTrue(cookie.startsWith("spice_session="));
+        String token = cookie.substring("spice_session=".length(), cookie.indexOf(';'));
+        assertEquals("ADMIN", auth.require("Bearer " + token).role());
+    }
+
+    @Test
     void adminCannotReadGuestContentAndOwnerCannotOpenPlatformDirectory() throws Exception {
         var owner = createOwner();
         UUID restaurant = id(management.restaurant(owner, entry("Privacy test restaurant", null, null)));
@@ -209,7 +254,7 @@ class SpiceApplicationTest {
         String ownerToken = auth.login(new AuthService.Credentials(ownerEmail, "ExamplePass123!", null)).token();
         String adminEmail = UUID.randomUUID() + "@example.test";
         auth.createUser(new AuthService.Credentials(adminEmail, "ExamplePass123!", "Admin"), "ADMIN");
-        String adminToken = auth.login(new AuthService.Credentials(adminEmail, "ExamplePass123!", null)).token();
+        String adminToken = auth.loginAdmin(new AuthService.Credentials(adminEmail, "ExamplePass123!", null)).token();
         var platform = "/api/manage/admin/platform/directory?section=restaurants";
         var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(platform);
         mvc.perform(get.header("Authorization", "Bearer " + ownerToken)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isForbidden());
