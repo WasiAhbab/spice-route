@@ -48,17 +48,24 @@ public class SslCommerzSandbox {
         fields.put("ipn_url",callbackBase+"/api/billing/callback/ipn");
         fields.put("cus_name",name); fields.put("cus_email",email); fields.put("cus_phone",phone);
         fields.put("cus_add1","Dhaka"); fields.put("cus_city","Dhaka");
-        fields.put("cus_country","Bangladesh");
-        fields.put("shipping_method","NO"); fields.put("product_name","Spice Route sandbox subscription");
+        fields.put("cus_state", "Dhaka");
+        fields.put("cus_postcode", "1229");
+        fields.put("cus_country", "Bangladesh");
+        fields.put("num_of_item", "1");
+        fields.put("shipping_method", "NO"); fields.put("product_name","Spice Route sandbox subscription");
         fields.put("product_category","Software"); fields.put("product_profile","non-physical-goods");
         JsonNode response=send(HttpRequest.newBuilder(URI.create(BASE+"/gwprocess/v4/api.php"))
             .timeout(Duration.ofSeconds(30)).header("Content-Type","application/x-www-form-urlencoded")
             .POST(HttpRequest.BodyPublishers.ofString(form(fields))).build());
-        if(!"SUCCESS".equals(response.path("status").asText())) throw unavailable();
+        if (!"SUCCESS".equals(response.path("status").asText())) {
+            throw unavailable();
+        }
         try {
             URI url=URI.create(response.path("GatewayPageURL").asText());
             if(!"https".equals(url.getScheme()) || !"sandbox.sslcommerz.com".equalsIgnoreCase(url.getHost())
-                || url.getUserInfo()!=null || (url.getPort()!=-1 && url.getPort()!=443)) throw unavailable();
+                || url.getUserInfo()!=null || (url.getPort()!=-1 && url.getPort()!=443)) {
+                throw unavailable();
+            }
             return url.toString();
         } catch(IllegalArgumentException e) { throw unavailable(); }
     }
@@ -78,11 +85,15 @@ public class SslCommerzSandbox {
     private JsonNode send(HttpRequest request) {
         try {
             var response=http.send(request,HttpResponse.BodyHandlers.ofString());
-            if(response.statusCode()!=200) throw unavailable();
+            if (response.statusCode() != 200) {
+            throw unavailable();
+        }
             return json.readTree(response.body());
         } catch(InterruptedException e) {
             Thread.currentThread().interrupt(); throw unavailable();
-        } catch(java.io.IOException e) { throw unavailable(); }
+        } catch (java.io.IOException e) {
+            throw unavailable();
+        }
     }
     private ResponseStatusException unavailable() {
         return new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Sandbox payment provider unavailable");

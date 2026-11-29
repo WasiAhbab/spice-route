@@ -88,9 +88,10 @@ public class ManagementController {
   Object adminToggle(
     @AuthenticationPrincipal AuthService.Actor actor,
     @PathVariable String type,
-    @PathVariable UUID id
+    @PathVariable UUID id,
+    @RequestBody(required = false) ManagementService.Update update
   ) {
-    service.adminToggle(actor, type, id);
+    service.adminToggle(actor, type, id, update == null ? null : update.active());
     return Map.of("ok", true);
   }
   @PatchMapping("/admin/{type}/{id}/name")

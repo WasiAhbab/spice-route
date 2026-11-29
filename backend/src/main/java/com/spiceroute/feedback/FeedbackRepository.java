@@ -15,7 +15,7 @@ public interface FeedbackRepository extends JpaRepository<CustomerFeedback, UUID
             f.id, f.rating, f.comment, f.customerName, f.phone,
             f.language, f.createdAt, t.label, f.reviewStatus, f.internalNote, f.version
         ) FROM CustomerFeedback f JOIN f.diningTable t
-        WHERE t.branch.id = :branchId AND f.createdAt >= :from AND f.createdAt < :to
+        WHERE t.branch.id = :branchId AND t.id IN (SELECT q.id FROM UsableTable q) AND f.createdAt >= :from AND f.createdAt < :to
             AND (:rating IS NULL OR f.rating = :rating)
             AND (:tableId IS NULL OR t.id = :tableId)
         ORDER BY f.createdAt DESC, f.id
@@ -31,9 +31,9 @@ public interface FeedbackRepository extends JpaRepository<CustomerFeedback, UUID
     @Query("""
         SELECT new com.spiceroute.analytics.BranchPerformance(b.id, b.name, COUNT(f.id), AVG(f.rating))
         FROM Branch b JOIN b.restaurant r
-        LEFT JOIN DiningTable t ON t.branch = b
+        LEFT JOIN DiningTable t ON t.branch = b AND t.id IN (SELECT q.id FROM UsableTable q)
         LEFT JOIN CustomerFeedback f ON f.diningTable = t
-        WHERE r.active = true AND r.archived = false AND b.archived = false AND (r.ownerId = :userId OR EXISTS (
+        WHERE b.id IN (SELECT q.id FROM UsableBranch q) AND r.active = true AND r.archived = false AND b.archived = false AND (r.ownerId = :userId OR EXISTS (
             SELECT a FROM BranchAssignment a WHERE a.branchId = b.id AND a.userId = :userId
         )) GROUP BY b.id, b.name ORDER BY b.name
         """)

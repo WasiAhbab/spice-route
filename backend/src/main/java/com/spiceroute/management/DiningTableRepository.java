@@ -8,15 +8,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface DiningTableRepository extends JpaRepository<DiningTable, UUID> {
-    List<DiningTable> findByBranch_IdOrderByLabelAsc(UUID branchId);
-    List<DiningTable> findByBranch_IdAndActiveTrueOrderByLabelAsc(UUID branchId);
+    @Query(value = "SELECT t.* FROM restaurant_tables t JOIN usable_tables q ON q.id=t.id WHERE t.branch_id=:id ORDER BY t.label", nativeQuery = true)
+    List<DiningTable> findByBranch_IdOrderByLabelAsc(@Param("id") UUID branchId);
 
-    @Query("SELECT t.branch.id FROM DiningTable t WHERE t.id = :id")
+    @Query(value = "SELECT t.* FROM restaurant_tables t JOIN usable_tables q ON q.id=t.id WHERE t.branch_id=:id AND t.active ORDER BY t.label", nativeQuery = true)
+    List<DiningTable> findByBranch_IdAndActiveTrueOrderByLabelAsc(@Param("id") UUID branchId);
+
+    @Query(value = "SELECT t.branch_id FROM restaurant_tables t JOIN usable_tables q ON q.id=t.id WHERE t.id=:id", nativeQuery = true)
     Optional<UUID> findBranchId(@Param("id") UUID id);
 
-    @Query("""
-        SELECT t FROM DiningTable t JOIN FETCH t.branch b JOIN FETCH b.restaurant r
-        WHERE t.token = :token AND t.active = true AND b.archived = false AND r.active = true AND r.archived = false
-        """)
+    @Query(value = "SELECT t.* FROM restaurant_tables t JOIN usable_tables q ON q.id=t.id WHERE t.token=:token AND t.active", nativeQuery = true)
     Optional<DiningTable> findAvailableByToken(@Param("token") UUID token);
 }

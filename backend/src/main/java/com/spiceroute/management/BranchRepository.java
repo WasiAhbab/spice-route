@@ -7,22 +7,21 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface BranchRepository extends JpaRepository<Branch, UUID> {
-    @Query("""
-        SELECT b FROM Branch b JOIN FETCH b.restaurant r
-        WHERE r.active = true AND r.archived = false AND b.archived = false AND (r.ownerId = :userId OR EXISTS (
-            SELECT a FROM BranchAssignment a
-            WHERE a.branchId = b.id AND a.userId = :userId
-        )) ORDER BY b.name
-        """)
+    @Query(value = """
+        SELECT b.* FROM branches b JOIN usable_branches q ON q.id=b.id
+        JOIN restaurants r ON r.id=b.restaurant_id
+        WHERE r.owner_id=:userId OR EXISTS (
+            SELECT 1 FROM branch_assignments a WHERE a.branch_id=b.id AND a.user_id=:userId
+        ) ORDER BY b.name
+        """, nativeQuery = true)
     List<Branch> findAccessible(@Param("userId") UUID userId);
 
-    @Query("""
-        SELECT COUNT(b) FROM Branch b JOIN b.restaurant r
-        WHERE b.id = :branchId AND r.active = true AND r.archived = false AND b.archived = false AND (r.ownerId = :userId OR EXISTS (
-            SELECT a FROM BranchAssignment a
-            WHERE a.branchId = b.id AND a.userId = :userId
-        ))
-        """)
+    @Query(value = """
+        SELECT count(*) FROM branches b JOIN usable_branches q ON q.id=b.id
+        JOIN restaurants r ON r.id=b.restaurant_id WHERE b.id=:branchId AND (
+            r.owner_id=:userId OR EXISTS (SELECT 1 FROM branch_assignments a
+                WHERE a.branch_id=b.id AND a.user_id=:userId))
+        """, nativeQuery = true)
     long countAccessible(@Param("branchId") UUID branchId, @Param("userId") UUID userId);
 
     List<Branch> findByRestaurant_OwnerIdOrderByNameAsc(UUID ownerId);

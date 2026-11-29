@@ -6,6 +6,7 @@ export type Row = {
   label?: string;
   active?: boolean;
   archived?: boolean;
+  usable?: boolean;
 
   welcome_message?: string;
   thank_you_message?: string;

@@ -184,7 +184,13 @@ export function RestaurantPanel({
                         .length
                     }{" "}
                     branches ·{" "}
-                    {r.archived ? "Archived" : r.active === false ? "Suspended" : "Active"}
+                    {r.archived
+                      ? "Archived"
+                      : r.active === false
+                        ? "Suspended"
+                        : r.usable === false
+                          ? "Unavailable / quota locked"
+                          : "Active"}
                   </small>
                 </span>
               </button>
@@ -255,15 +261,38 @@ export function RestaurantPanel({
                 <span>
                   <strong>{b.name}</strong>
                   <small>
-                    {b.archived ? "Archived · " : ""}
+                    {b.archived
+                      ? "Archived · "
+                      : b.usable === false
+                        ? "Unavailable / quota locked · "
+                        : ""}
                     {b.address || "Address not added"}
                   </small>
                 </span>
               </div>
-              {!b.archived && chosen?.active !== false && !chosen?.archived && <div className="directory-actions">
-                <Link className="table-preview-link" href="/dashboard/tables" onClick={()=>onOpenBranch?.(b.id)}>Tables &amp; QR</Link>
-                {owner && <Link className="table-preview-link" href="/dashboard/managers" onClick={()=>onOpenBranch?.(b.id)}>Manager</Link>}
-              </div>}
+              {!b.archived &&
+                b.usable !== false &&
+                chosen?.active !== false &&
+                !chosen?.archived && (
+                  <div className="directory-actions">
+                    <Link
+                      className="table-preview-link"
+                      href="/dashboard/tables"
+                      onClick={() => onOpenBranch?.(b.id)}
+                    >
+                      Tables &amp; QR
+                    </Link>
+                    {owner && (
+                      <Link
+                        className="table-preview-link"
+                        href="/dashboard/managers"
+                        onClick={() => onOpenBranch?.(b.id)}
+                      >
+                        Manager
+                      </Link>
+                    )}
+                  </div>
+                )}
               {owner && (
                 <div className="directory-actions">
                   <button className="secondary" disabled={busy} onClick={() => edit(b, "branches")}>
@@ -281,25 +310,29 @@ export function RestaurantPanel({
               )}
             </article>
           ))}
-          {owner && chosen && !chosen.archived && chosen.active !== false && (
-            <form
-              key={chosen.id}
-              className="directory-add"
-              onSubmit={add("branches", { restaurantId: chosen.id })}
-            >
-              <label>
-                Branch name
-                <input name="name" required maxLength={120} />
-              </label>
-              <label>
-                Address
-                <input name="address" maxLength={300} />
-              </label>
-              <button disabled={busy}>
-                <Plus size={16} /> Add branch
-              </button>
-            </form>
-          )}
+          {owner &&
+            chosen &&
+            !chosen.archived &&
+            chosen.active !== false &&
+            chosen.usable !== false && (
+              <form
+                key={chosen.id}
+                className="directory-add"
+                onSubmit={add("branches", { restaurantId: chosen.id })}
+              >
+                <label>
+                  Branch name
+                  <input name="name" required maxLength={120} />
+                </label>
+                <label>
+                  Address
+                  <input name="address" maxLength={300} />
+                </label>
+                <button disabled={busy}>
+                  <Plus size={16} /> Add branch
+                </button>
+              </form>
+            )}
         </section>
       </div>
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}

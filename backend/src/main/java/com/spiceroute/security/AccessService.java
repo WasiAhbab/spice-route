@@ -32,7 +32,7 @@ public class AccessService {
 
     public void restaurant(AuthService.Actor actor, UUID id) {
         owner(actor);
-        if (id == null || !restaurants.existsByIdAndOwnerIdAndActiveTrueAndArchivedFalse(id, actor.id())) {
+        if (id == null || !restaurants.isUsable(id, actor.id())) {
             throw forbidden();
         }
     }

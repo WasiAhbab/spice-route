@@ -39,6 +39,7 @@ public class CustomerFeedback {
     @Version
     private long version;
 
+    public UUID getTableId() { return diningTable.getId(); }
     public UUID getBranchId() { return diningTable.getBranch().getId(); }
     public long getVersion() { return version; }
     public void review(String status, String note) {

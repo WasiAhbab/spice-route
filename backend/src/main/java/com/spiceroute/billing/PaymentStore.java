@@ -71,6 +71,17 @@ public class PaymentStore {
             """, owner);
     }
 
+    @Transactional(readOnly = true)
+    public Map<String, Object> result(UUID owner, String id) {
+        var rows = jdbc.queryForList("""
+            SELECT id,plan,amount,status,created_at,paid_at FROM payment_transactions
+            WHERE id=? AND owner_id=?
+            """, id, owner);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found");
+        return Map.of("payment", rows.getFirst(), "subscription",
+            limits.overview(new com.spiceroute.security.AuthService.Actor(owner, "OWNER", "")));
+    }
+
     public List<Map<String, Object>> platformHistory() {
         return jdbc.queryForList("""
             SELECT id,owner_id,plan,amount,status,created_at,paid_at FROM payment_transactions

@@ -59,6 +59,12 @@ public class EntitlementService {
         return jdbc.queryForObject(sql, Long.class, args);
     }
 
+    private void requireUsable(String sql, Object... args) {
+        if (count(sql, args) == 0) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This location is unavailable under the current workspace access or plan.");
+        }
+    }
+
     private void require(long used, int limit, String resource) {
         if (used >= limit) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -75,12 +81,14 @@ public class EntitlementService {
     @Transactional
     public void branch(UUID owner, UUID restaurant) {
         lock(owner);
+        requireUsable("SELECT count(*) FROM usable_restaurants WHERE id=? AND owner_id=?", restaurant, owner);
         require(count("SELECT count(*) FROM branches WHERE restaurant_id=? AND NOT archived", restaurant), plan(owner).branches, "Branch");
     }
 
     @Transactional
     public void table(UUID owner, UUID branch) {
         lock(owner);
+        requireUsable("SELECT count(*) FROM usable_branches WHERE id=?", branch);
         // Disabled tables still occupy capacity; toggling must not bypass the limit.
         require(count("SELECT count(*) FROM restaurant_tables WHERE branch_id=?", branch), plan(owner).tables, "Table");
     }
@@ -113,6 +121,24 @@ public class EntitlementService {
         response.put("renewalAvailable", subscription.renewalAvailable());
         response.put("renewalOpensAt", subscription.renewalOpensAt() == null ? "" : subscription.renewalOpensAt().toString());
         response.put("daysRemaining", subscription.daysRemaining());
+        response.put("lifecycle", jdbc.queryForObject(
+            "SELECT lifecycle FROM workspace_entitlements WHERE owner_id=?", String.class, owner));
+        response.put("graceEndsAt", subscription.graceEndsAt() == null ? "" : subscription.graceEndsAt().toString());
+        response.put("lockedRestaurants", count("""
+            SELECT count(*) FROM restaurants r WHERE r.owner_id=? AND r.active AND NOT r.archived
+            AND NOT EXISTS (SELECT 1 FROM usable_restaurants x WHERE x.id=r.id)
+            """, owner));
+        response.put("lockedBranches", count("""
+            SELECT count(*) FROM branches b JOIN restaurants r ON r.id=b.restaurant_id
+            WHERE r.owner_id=? AND r.active AND NOT r.archived AND NOT b.archived
+            AND NOT EXISTS (SELECT 1 FROM usable_branches x WHERE x.id=b.id)
+            """, owner));
+        response.put("lockedTables", count("""
+            SELECT count(*) FROM restaurant_tables t JOIN branches b ON b.id=t.branch_id
+            JOIN restaurants r ON r.id=b.restaurant_id
+            WHERE r.owner_id=? AND r.active AND NOT r.archived AND NOT b.archived
+            AND NOT EXISTS (SELECT 1 FROM usable_tables x WHERE x.id=t.id)
+            """, owner));
         return response;
     }
 
@@ -120,6 +146,7 @@ public class EntitlementService {
     public UUID reserve(UUID branch) {
         UUID owner = ownerForBranch(branch);
         lock(owner);
+        requireUsable("SELECT count(*) FROM usable_branches WHERE id=?", branch);
         jdbc.update("DELETE FROM ai_usage_reservations WHERE owner_id=? AND NOT completed AND reserved_at<now()-interval '15 minutes'", owner);
         require(used(owner), plan(owner).ai, "Monthly AI report");
 

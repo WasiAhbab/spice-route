@@ -60,6 +60,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/billing/admin").hasRole("ADMIN")
                 .requestMatchers("/api/billing/**").hasRole("OWNER")
                 .requestMatchers("/api/manage/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/manage/subscription/**").hasRole("OWNER")
                 .requestMatchers("/api/manage/**", "/api/analytics/**", "/api/qr/**").hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/api/auth/me", "/api/auth/logout", "/api/auth/profile", "/api/auth/password").authenticated()
                 .anyRequest().denyAll())
