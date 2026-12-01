@@ -4,21 +4,28 @@ import { useState } from "react";
 import { Leaf, Minus, Plus, Search, Soup, Sparkles } from "lucide-react";
 import type { MenuOrder } from "../hooks/use-menu-order";
 import { money, type MenuItem } from "../order-model";
+import { ItemChoices } from "./item-choices";
+import { MenuPhoto } from "./menu-photo";
+import { MenuItemCard } from "./menu-item-card";
+import "../styles/menu-item-detail.css";
 
 export function Quantity({
   item,
   count,
   change,
+  disabled = false,
 }: {
   item: MenuItem;
   count: number;
   change: (delta: number) => void;
+  disabled?: boolean;
 }) {
   if (count === 0)
     return (
       <button
         className="menu-add"
         type="button"
+        disabled={disabled}
         onClick={() => change(1)}
         aria-label={`Add ${item.name}`}
       >
@@ -27,7 +34,12 @@ export function Quantity({
     );
   return (
     <div className="menu-quantity" role="group" aria-label={`Quantity for ${item.name}`}>
-      <button aria-label={`Remove one ${item.name}`} type="button" onClick={() => change(-1)}>
+      <button
+        aria-label={`Remove one ${item.name}`}
+        type="button"
+        disabled={disabled}
+        onClick={() => change(-1)}
+      >
         <Minus size={17} />
       </button>
       <output key={count} className="motion-tally">
@@ -36,7 +48,7 @@ export function Quantity({
       <button
         aria-label={`Add one ${item.name}`}
         type="button"
-        disabled={count >= 50}
+        disabled={disabled || count >= 50}
         onClick={() => change(1)}
       >
         <Plus size={17} />
@@ -50,6 +62,7 @@ const preferences = ["vegetarian", "vegan", "halal", "gluten-free", "dairy-free"
 export function MenuBrowser({ order }: { order: MenuOrder }) {
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
+  const [customizing, setCustomizing] = useState<{ item: MenuItem; suggested: boolean }>();
   const { items, amounts, dietary, setDietary, suggestions } = order;
   const categories = [...new Set(items.map((item) => item.category))];
   const needle = query.trim().toLocaleLowerCase();
@@ -60,6 +73,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
         text?.toLocaleLowerCase().includes(needle),
       ),
   );
+  const detail = customizing && items.find((item) => item.id === customizing.item.id);
 
   if (order.loading && !items.length)
     return (
@@ -154,30 +168,35 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
         <p className="order-panel">No matching items. Try another category or search.</p>
       )}
       <div className="order-grid">
-        {visible.map((item) => (
-          <article className="menu-item" key={item.id}>
-            <div>
-              <small className="menu-category">{item.category}</small>
-              <h2>{item.name}</h2>
-              {item.description && <p>{item.description}</p>}
-              {!!item.dietary_tags?.length && (
-                <div className="menu-tags">
-                  {item.dietary_tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="menu-item-actions">
-              <strong>{money(item.price)}</strong>
-              <Quantity
-                item={item}
-                count={amounts[item.id] ?? 0}
-                change={(delta) => order.changeQuantity(item.id, delta)}
-              />
-            </div>
-          </article>
-        ))}
+        {visible.map((item) => {
+          const open = () => setCustomizing({ item, suggested: false });
+          return (
+            <MenuItemCard
+              key={item.id}
+              item={item}
+              open={open}
+              actions={
+                item.modifier_groups?.length ? (
+                  <button
+                    type="button"
+                    className="menu-add"
+                    disabled={order.pending}
+                    onClick={open}
+                  >
+                    <Plus size={17} aria-hidden="true" /> Choose options
+                  </button>
+                ) : (
+                  <Quantity
+                    item={item}
+                    disabled={order.pending}
+                    count={amounts[item.id] ?? 0}
+                    change={(delta) => order.changeQuantity(item.id, delta)}
+                  />
+                )
+              }
+            />
+          );
+        })}
       </div>
       {!!suggestions.length && (
         <section className="order-suggestions" data-motion="enter">
@@ -186,6 +205,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           </h2>
           {suggestions.map((item) => (
             <div className="menu-suggestion" key={item.id}>
+              <MenuPhoto version={item.photo_version} size="thumbnail" />
               <div>
                 <strong>{item.name}</strong>
                 <small>
@@ -194,7 +214,14 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
               </div>
               <button
                 className="menu-add"
-                onClick={() => order.accept(item)}
+                disabled={order.pending}
+                onClick={() => {
+                  const current = items.find((candidate) => candidate.id === item.id);
+                  if (!current) return;
+                  if (current.modifier_groups?.length)
+                    setCustomizing({ item: current, suggested: true });
+                  else order.add(current, [], "", true);
+                }}
                 aria-label={`Add suggested ${item.name}`}
               >
                 <Plus size={17} /> Add
@@ -202,6 +229,17 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
             </div>
           ))}
         </section>
+      )}
+      {customizing && (
+        <ItemChoices
+          key={customizing.item.id}
+          item={detail ?? customizing.item}
+          canAdd={!!detail && !order.pending && (amounts[detail.id] ?? 0) < 50}
+          close={() => setCustomizing(undefined)}
+          add={(choices, note) => {
+            if (detail) order.add(detail, choices, note, customizing.suggested);
+          }}
+        />
       )}
     </div>
   );

@@ -70,7 +70,7 @@ public class AuthController {
 
     @GetMapping("/me")
     Object me(@AuthenticationPrincipal AuthService.Actor actor) {
-        return Map.of("name", actor.name(), "role", actor.role());
+        return Map.of("id", actor.id(), "name", actor.name(), "role", actor.role());
     }
 
     @PostMapping("/logout")

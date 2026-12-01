@@ -8,6 +8,7 @@ import {
   Settings,
   Sparkles,
   Store,
+  Table2,
   Users,
   Utensils,
   type LucideIcon,
@@ -25,6 +26,12 @@ export const workspaceNavigation: Group[] = [
         path: "/dashboard",
         Icon: LayoutDashboard,
         description: "Guest feedback and activity across your branches.",
+      },
+      {
+        label: "Table service",
+        path: "/dashboard/service",
+        Icon: Table2,
+        description: "Manage table visits, shared checks, and guest requests.",
       },
       {
         label: "Kitchen",

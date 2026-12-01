@@ -2,24 +2,35 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChefHat, ClipboardList, LogOut, Utensils } from "lucide-react";
+import { ChefHat, ClipboardList, LogOut, Table2, Utensils } from "lucide-react";
 import { ApiError, request, type Session } from "@/lib/api";
 import { MenuBrowser } from "./components/menu-browser";
 import { OrderReview } from "./components/order-review";
 import { TicketBoard } from "./components/ticket-board";
 import { useMenuOrder } from "./hooks/use-menu-order";
+import { TableFloor } from "./components/table-floor";
 import "./order.css";
+import "./styles/service-flow.css";
 import "./styles/menu-browse.css";
 
 type Branch = { id: string; name: string; restaurant: string };
-type View = "order" | "kitchen" | "history";
+type View = "order" | "kitchen" | "history" | "floor";
 const views = [
   { id: "order", label: "New order", Icon: Utensils },
+  { id: "floor", label: "Tables", Icon: Table2 },
   { id: "kitchen", label: "Kitchen", Icon: ChefHat },
   { id: "history", label: "Recent", Icon: ClipboardList },
 ] as const;
 
-function StaffMenu({ branch, onPlaced }: { branch: string; onPlaced: (token: string) => void }) {
+function StaffMenu({
+  branch,
+  staffId,
+  onPlaced,
+}: {
+  branch: string;
+  staffId?: string;
+  onPlaced: (token: string) => void;
+}) {
   const path = `/orders/branches/${branch}`;
   const [tables, setTables] = useState<{ id: string; label: string }[]>([]);
   useEffect(() => {
@@ -39,6 +50,7 @@ function StaffMenu({ branch, onPlaced }: { branch: string; onPlaced: (token: str
     suggestions: path + "/suggestions",
     event: path + "/recommendation-event",
     topic: `orders:${branch}`,
+    draftKey: staffId ? `spice:staff-draft:${staffId}:${branch}` : undefined,
   });
   return (
     <>
@@ -165,13 +177,15 @@ export function WaiterWorkspace() {
                   <StaffMenu
                     key={branch}
                     branch={branch}
+                    staffId={workspace.session.id}
                     onPlaced={(token) => {
                       setNotice(`Order ${token} sent to the kitchen.`);
                       setView("kitchen");
                     }}
                   />
                 </div>
-                {view !== "order" && (
+                {view === "floor" && <TableFloor key={branch} branch={branch} />}
+                {(view === "kitchen" || view === "history") && (
                   <TicketBoard key={`${branch}:${view}`} branch={branch} view={view} />
                 )}
               </>

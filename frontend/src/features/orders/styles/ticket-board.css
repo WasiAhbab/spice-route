@@ -149,3 +149,30 @@
 .ticket-card {
   position: relative;
 }
+
+.ticket-line-detail {
+  display: block;
+  margin-top: 3px;
+  color: #536358;
+}
+
+.ticket-card li[data-voided="true"] {
+  opacity: 0.65;
+}
+.ticket-age[data-late="true"] {
+  color: #98512d;
+  font-weight: 700;
+}
+.ticket-void {
+  align-self: flex-start;
+  min-height: 34px;
+}
+.ticket-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ticket-secondary-actions button {
+  min-height: 44px;
+}

@@ -49,6 +49,18 @@ export function catalogDialog(
             placeholder="vegetarian, halal"
           />
         </label>
+        <label>
+          Usual prep time (minutes)
+          <input
+            name="prepMinutes"
+            type="number"
+            min="1"
+            max="180"
+            step="1"
+            required
+            defaultValue={item?.prep_minutes ?? 15}
+          />
+        </label>
         <label className="catalog-wide">
           Description
           <textarea name="description" maxLength={500} rows={3} defaultValue={item?.description} />
@@ -65,6 +77,7 @@ export function catalogDialog(
           category: data.get("category"),
           description: data.get("description"),
           price: Number(data.get("price")),
+          prepMinutes: Number(data.get("prepMinutes")),
           dietaryTags: [
             ...new Set(
               String(data.get("dietaryTags") ?? "")

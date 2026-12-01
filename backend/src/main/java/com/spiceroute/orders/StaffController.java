@@ -82,7 +82,8 @@ select u.id,u.name,u.email,u.active,
 from branch_assignments a join users u on u.id=a.user_id and u.role='WAITER'
 left join lateral (
   select count(*) filter(where status='SERVED') served_orders,
-         coalesce(sum((select sum(oi.quantity) from order_items oi where oi.order_id=ro.id)) filter(where status='SERVED'),0) items_served
+         coalesce(sum((select sum(oi.quantity) from order_items oi where oi.order_id=ro.id and oi.voided_at is null))
+                  filter(where status='SERVED'),0) items_served
   from restaurant_orders ro where ro.waiter_id=u.id and ro.branch_id=a.branch_id\
 """
                         + startOrders
@@ -90,9 +91,9 @@ left join lateral (
                         + """
 ) o on true
 left join lateral (
-  select round(avg(f.overall_rating),2) average_rating,count(*) feedback_count
+  select round(avg(f.waiter_rating),2) average_rating,count(f.waiter_rating) feedback_count
   from feedback f join restaurant_orders ro on ro.id=f.order_id
-  where ro.waiter_id=u.id and ro.branch_id=a.branch_id\
+  where ro.waiter_id=u.id and ro.branch_id=a.branch_id and f.waiter_user_id=u.id\
 """
                         + startFeedback
                         + endFeedback

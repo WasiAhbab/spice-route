@@ -13,14 +13,17 @@ import java.util.UUID;
 public class MenuController {
     private final MenuService menus;
     private final RecommendationService recommendations;
+    private final MenuModifiers modifiers;
     private final com.spiceroute.common.RateLimiter limiter;
 
     public MenuController(
             MenuService menus,
             RecommendationService recommendations,
+            MenuModifiers modifiers,
             com.spiceroute.common.RateLimiter limiter) {
         this.menus = menus;
         this.recommendations = recommendations;
+        this.modifiers = modifiers;
         this.limiter = limiter;
     }
 
@@ -60,6 +63,13 @@ public class MenuController {
     @DeleteMapping("/api/menu/items/{itemId}")
     Object remove(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID itemId) {
         menus.removeItem(actor, itemId);
+        return Map.of("ok", true);
+    }
+
+    @PatchMapping("/api/menu/items/{itemId}/modifiers")
+    Object modifiers(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID itemId,
+                     @RequestBody MenuModifiers.Settings settings) {
+        modifiers.save(actor, itemId, settings);
         return Map.of("ok", true);
     }
 

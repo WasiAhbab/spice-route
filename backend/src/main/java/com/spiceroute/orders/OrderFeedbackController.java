@@ -69,7 +69,7 @@ left join restaurant_tables t on t.id=o.table_id left join users u on u.id=o.wai
                 "items",
                 db.queryForList(
                         "select item_name name,quantity,unit_price price from order_items where"
-                            + " order_id=? order by item_name",
+                            + " order_id=? and voided_at is null order by item_name",
                         result.get("id")));
         return result;
     }

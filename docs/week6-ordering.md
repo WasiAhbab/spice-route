@@ -21,13 +21,13 @@ Requirements are the same as the main README: Java 21, Maven, Node.js 22, and Do
 2. Start Spring Boot with `mvn -f backend/pom.xml spring-boot:run`, or use `node scripts/local-sandbox.mjs` for [hosted subscription checkout](week5-lifecycle.md#sslcommerz-sandbox-checkout). Flyway applies pending migrations to the configured database at startup.
 3. In another terminal, start the web app with `cd frontend && npm ci && npm run dev`.
 4. Create an owner and restaurant, add a branch and tables, add menu items from **Dashboard → Menu**, then download a table QR. Create a waiter under **Dashboard → Staff & service** and sign in at `/waiter/login`.
-5. Open a guest QR on a phone or visit `/menu/{table-token}`. Place an order, move it through the kitchen board, print the slip, and submit feedback after it is ready or served.
+5. Open a visit in **Dashboard → Table service**. Scan the guest QR on a phone or visit `/menu/{table-token}`, then use the visit's six-digit code to place an order. Move it through the kitchen board, print the slip, and submit feedback after it is ready or served.
 
 Use a disposable local database for testing. No migration was run against Neon or another production database as part of this change.
 
 ## Production migration
 
-V12 adds the ordering schema, V13 adds the checkout channel and resumable sandbox URL, and V14 updates the entitlement views. Before a production rollout, back up Neon, apply the pending migrations to a staging clone, inspect the schema and test with distinct owner, manager, waiter, and platform-admin identities. Include a workspace with existing locations above the V14 limits. Keep secrets in deployment secret storage. Roll out the backend and frontend together.
+V12 adds the ordering schema, V13 adds resumable sandbox checkout, V14 updates entitlement views, V15 adds table visits and ticket details, and V16 adds menu photos and order timing. Before a production rollout, back up Neon and start the new backend against a staging clone so Flyway can apply pending migrations. Verify existing orders and old feedback QR links, then test new visits with distinct owner, manager, waiter, and platform-admin identities. Include a workspace with existing locations above the V14 limits. Keep secrets in deployment secret storage and roll out the backend and frontend together.
 
 ## Plan capacity
 
@@ -44,3 +44,18 @@ Tables in available branches share the workspace allowance, including disabled t
 - Human tokens are unique per branch. Public order lookup and feedback use random opaque UUIDs; do not expose them in platform-admin tools or logs.
 - New QR codes link to menus. Reprint codes after migrating if tables already have QR cards that point to the old feedback flow.
 - Recommendation acceptance events are stored by tenant and branch. The suggestion logic is local, explainable association and curated rules, not an online learning model.
+
+## Shift workflow
+
+1. Open **Table service** in the owner or manager dashboard, or **Tables** in the waiter workspace. Open the table and give its current six-digit code to guests. A waiter can also open a visit by placing the first staff ticket at the table.
+2. Guests can scan the same QR, enter the code when ordering, add another round, view the shared check, or request a waiter or the bill. If an order’s response is lost, **Check submission** uses the same reference in the same browser tab, including after a reload. The check never confirms receipt until the server returns the ticket.
+3. In **Menu**, use **Choices & allergens** to set minimum and maximum selections, prices, and restaurant-provided allergen information. Orders snapshot the selections, notes, and final price. In **Kitchen**, owners and managers can void a line with a reason. The original line and correction remain in staff history.
+4. Managers can pause QR orders during a rush, while staff orders can continue. Close the shared check after all its tickets are served or canceled. The shift summary shows closed checks and the value of served tickets, separate from money collected.
+
+V15 is additive. The subscription sandbox remains independent of restaurant checks. Workspace export format 2 includes menus, assignments, visits, orders, corrections, and order-linked feedback. Restore service from a database backup when operational IDs and existing QR links must be preserved.
+
+## Menu photos and guest estimates
+
+- In **Menu**, choose **Add photo** or **Edit photo** next to an item. The preview shows the entire photo in the same frame used on guest and waiter menus. Re-upload the original file to replace a photo cropped by an earlier version. A compact JPEG is stored in Postgres with the catalog. Database backups include photo files. The workspace JSON export includes catalog data.
+- Set **Usual prep time** when editing an item. Existing dishes start at 15 minutes. Guests see an estimated range on the order receipt. It uses the longest item preparation time, larger quantities, earlier active orders, and recent ready-to-served times at that branch when enough completed tickets are available.
+- Staff should mark **Start preparing**, **Mark ready**, and **Mark served** as these events happen. Use **Update guest wait** for a specific delay. A kitchen status change restores the automatic estimate. When the range passes, the receipt shows a delay until a new estimate or kitchen status arrives.

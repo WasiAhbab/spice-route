@@ -1,0 +1,382 @@
+.review-emoji-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(29px, 9vw, 45px);
+  aspect-ratio: 1;
+}
+
+.review-emoji {
+  position: relative;
+  display: block;
+  width: 81%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #ffefab, #ffd667 54%, #f3aa38 100%);
+  box-shadow:
+    inset 0 -2px 3px #bb691650,
+    0 1px 2px #70482125;
+  transform: rotate(var(--rest-angle));
+}
+
+.review-emoji-brow,
+.review-emoji-eye,
+.review-emoji-mouth,
+.review-emoji-tear {
+  position: absolute;
+  display: block;
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease,
+    height 180ms ease,
+    width 180ms ease;
+}
+
+.review-emoji-brow {
+  top: 29%;
+  width: 15%;
+  height: 1.5px;
+  border-radius: 5px;
+  background: #8b5626;
+  opacity: 0.48;
+}
+
+.review-emoji-eye {
+  top: 40%;
+  width: 10%;
+  height: 16%;
+  border-radius: 50%;
+  background: #593718;
+}
+
+.review-emoji .left {
+  left: 24%;
+}
+.review-emoji .right {
+  right: 24%;
+}
+.review-emoji-eye.left {
+  left: 26%;
+}
+.review-emoji-eye.right {
+  right: 26%;
+}
+.review-emoji-brow.left {
+  transform: rotate(var(--left-brow));
+}
+.review-emoji-brow.right {
+  transform: rotate(var(--right-brow));
+}
+
+.review-emoji-mouth {
+  top: 66%;
+  left: 50%;
+  width: 26%;
+  height: 2px;
+  border-radius: 99px;
+  background: #623718;
+  transform: translateX(-50%);
+}
+
+.review-emoji-tear {
+  top: 52%;
+  right: 18%;
+  width: 14%;
+  height: 20%;
+  border-radius: 0 60% 60%;
+  background: linear-gradient(145deg, #bdeeff, #479dd2);
+  opacity: 0;
+  transform: translateY(-3px) rotate(45deg) scale(0.3);
+}
+
+.review-rating-option[data-mood="upset"] {
+  --reaction-ink: #793f30;
+  --reaction-surface: #f7eae3;
+  --reaction-border: #b77866;
+  --left-brow: -26deg;
+  --right-brow: 26deg;
+  --rest-angle: -5deg;
+  --lean: -14deg;
+  --lift: 3px;
+}
+
+.review-rating-option[data-mood="upset"] .review-emoji-mouth,
+.review-rating-option[data-mood="disappointed"] .review-emoji-mouth {
+  top: 64%;
+  width: 33%;
+  height: 17%;
+  border-top: 2px solid #623718;
+  border-radius: 100% 100% 0 0;
+  background: transparent;
+}
+
+.review-rating-option[data-mood="disappointed"] {
+  --left-brow: -16deg;
+  --right-brow: 12deg;
+  --lean: 9deg;
+  --lift: 1px;
+  --eye-shift: -1px;
+}
+
+.review-rating-option[data-mood="disappointed"] .review-emoji-mouth {
+  width: 24%;
+  transform: translateX(-42%) rotate(-9deg);
+}
+
+.review-rating-option[data-mood="neutral"] {
+  --reaction-ink: #536039;
+  --reaction-surface: #f0f0e4;
+  --reaction-border: #90976f;
+  --left-brow: -5deg;
+  --right-brow: 8deg;
+  --eye-shift: 1px;
+  --lean: 8deg;
+}
+
+.review-rating-option[data-mood="happy"],
+.review-rating-option[data-mood="delighted"] {
+  --reaction-ink: #31563b;
+  --reaction-surface: #eef2e5;
+  --reaction-border: #789478;
+  --rest-angle: 4deg;
+  --lean: 10deg;
+  --lift: -5px;
+}
+
+.review-rating-option[data-mood="happy"] .review-emoji-mouth,
+.review-rating-option[data-mood="delighted"] .review-emoji-mouth {
+  top: 56%;
+  width: 34%;
+  height: 20%;
+  border-bottom: 2px solid #623718;
+  border-radius: 0 0 100% 100%;
+  background: transparent;
+}
+
+.review-rating-option[data-mood="delighted"] {
+  --reaction-ink: #775620;
+  --reaction-surface: #fff1d2;
+  --reaction-border: #b79240;
+  --rest-angle: 8deg;
+  --lean: -12deg;
+  --lift: -6px;
+}
+
+.review-rating-option[data-mood="delighted"] .review-emoji-eye {
+  top: 30%;
+  width: 26%;
+  height: 26%;
+  background: #7b431b;
+  clip-path: polygon(
+    50% 0,
+    64% 32%,
+    100% 38%,
+    74% 62%,
+    80% 100%,
+    50% 81%,
+    20% 100%,
+    26% 62%,
+    0 38%,
+    36% 32%
+  );
+}
+
+.review-rating-option[data-mood="delighted"] .review-emoji-eye.left {
+  left: 17%;
+}
+.review-rating-option[data-mood="delighted"] .review-emoji-eye.right {
+  right: 17%;
+}
+.review-rating-option[data-mood="delighted"] .review-emoji-mouth {
+  top: 61%;
+  width: 42%;
+  height: 20%;
+  border: 0;
+  background: linear-gradient(#fff6d4 0 28%, #633618 28% 100%);
+}
+
+.review-emoji-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.review-emoji-sparks::before,
+.review-emoji-sparks::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #ad7419;
+  clip-path: polygon(50% 0, 63% 38%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 38%);
+  opacity: 0;
+  transition:
+    opacity 180ms ease,
+    transform 200ms ease;
+}
+
+.review-emoji-sparks::before {
+  top: 1px;
+  right: 0;
+}
+.review-emoji-sparks::after {
+  bottom: 4px;
+  left: -1px;
+}
+
+.review-rating-option input:checked + .review-rating-tile .review-emoji {
+  animation: review-confirm 420ms cubic-bezier(0.2, 0.75, 0.25, 1.22);
+}
+
+[data-mood="upset"]:has(input:checked) .review-emoji-eye {
+  transform: translateY(1px) scaleY(0.75);
+}
+
+[data-mood="disappointed"]:has(input:checked) .review-emoji-mouth {
+  width: 28%;
+  transform: translateX(-39%) rotate(-13deg);
+}
+
+[data-mood="neutral"]:has(input:checked) .review-emoji-brow.right {
+  transform: translateY(-2px) rotate(16deg);
+}
+
+.review-rating-option[data-mood="upset"] input:checked + .review-rating-tile .review-emoji-tear,
+.review-rating-option[data-mood="upset"]
+  input:focus-visible
+  + .review-rating-tile
+  .review-emoji-tear {
+  opacity: 1;
+  transform: translateY(2px) rotate(45deg) scale(1);
+}
+
+.review-rating-option[data-mood="happy"] input:checked + .review-rating-tile .review-emoji-mouth {
+  width: 42%;
+  height: 24%;
+  background: linear-gradient(transparent 50%, #a54f23 50%);
+}
+
+.review-emoji::before,
+.review-emoji::after {
+  content: "";
+  position: absolute;
+  top: 58%;
+  width: 17%;
+  height: 11%;
+  border-radius: 50%;
+  background: #e88c58;
+  opacity: 0;
+  transition: opacity 170ms ease;
+}
+
+.review-emoji::before {
+  left: 12%;
+}
+.review-emoji::after {
+  right: 12%;
+}
+
+[data-mood="happy"]:has(input:checked) .review-emoji::before,
+[data-mood="happy"]:has(input:checked) .review-emoji::after {
+  opacity: 0.85;
+}
+
+.review-rating-option[data-mood="delighted"]
+  input:checked
+  + .review-rating-tile
+  .review-emoji-sparks::before,
+.review-rating-option[data-mood="delighted"]
+  input:checked
+  + .review-rating-tile
+  .review-emoji-sparks::after {
+  opacity: 1;
+  transform: rotate(15deg);
+}
+
+.review-rating-option input:focus-visible:not(:checked) + .review-rating-tile .review-emoji {
+  animation: review-preview 440ms ease-out both;
+}
+
+@media (hover: hover) {
+  .review-rating-option:hover input:not(:disabled):not(:checked) + .review-rating-tile {
+    border-color: var(--reaction-border);
+    background: var(--reaction-surface);
+  }
+
+  .review-rating-option:hover
+    input:not(:disabled):not(:checked)
+    + .review-rating-tile
+    .review-emoji {
+    animation: review-preview 440ms ease-out both;
+  }
+
+  .review-rating-option:hover input:not(:disabled) + .review-rating-tile .review-emoji-eye {
+    transform: translateX(var(--eye-shift)) scaleY(0.82);
+  }
+
+  .review-rating-option[data-mood="upset"]:hover .review-emoji-tear {
+    opacity: 1;
+    transform: translateY(2px) rotate(45deg) scale(1);
+  }
+
+  .review-rating-option[data-mood="neutral"]:hover .review-emoji-brow.right {
+    transform: translateY(-2px) rotate(16deg);
+  }
+
+  .review-rating-option[data-mood="happy"]:hover .review-emoji-mouth {
+    width: 42%;
+    height: 24%;
+  }
+
+  .review-rating-option[data-mood="happy"]:hover .review-emoji::before,
+  .review-rating-option[data-mood="happy"]:hover .review-emoji::after {
+    opacity: 0.6;
+  }
+
+  .review-rating-option[data-mood="delighted"]:hover .review-emoji-sparks::before,
+  .review-rating-option[data-mood="delighted"]:hover .review-emoji-sparks::after {
+    opacity: 1;
+    transform: rotate(15deg);
+  }
+}
+
+@keyframes review-preview {
+  0% {
+    transform: rotate(var(--rest-angle));
+  }
+  38% {
+    transform: translateY(var(--lift)) rotate(var(--lean)) scale(1.17, 0.95);
+  }
+  72% {
+    transform: translateY(var(--lift)) rotate(var(--lean)) scale(1.03, 1.14);
+  }
+  100% {
+    transform: translateY(var(--lift)) rotate(var(--lean)) scale(1.1);
+  }
+}
+
+@keyframes review-confirm {
+  0% {
+    transform: translateY(var(--lift)) rotate(var(--lean)) scale(1.1);
+  }
+  30% {
+    transform: translateY(3px) rotate(var(--lean)) scale(1.19, 0.86);
+  }
+  62% {
+    transform: translateY(var(--lift)) rotate(var(--rest-angle)) scale(0.94, 1.18);
+  }
+  100% {
+    transform: rotate(var(--rest-angle));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-rating .review-rating-option *,
+  .review-rating .review-emoji::before,
+  .review-rating .review-emoji::after,
+  .review-rating .review-emoji-sparks::before,
+  .review-rating .review-emoji-sparks::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -5,7 +5,7 @@ import { TicketBoard } from "./components/ticket-board";
 import "./order.css";
 
 export function KitchenWorkspace() {
-  const { overview, branch, chooseBranch } = useWorkspace();
+  const { overview, branch, chooseBranch, session } = useWorkspace();
   return (
     <section>
       <label className="ticket-branch">
@@ -19,7 +19,11 @@ export function KitchenWorkspace() {
           ))}
         </select>
       </label>
-      <TicketBoard key={branch} branch={branch} />
+      <TicketBoard
+        key={branch}
+        branch={branch}
+        corrections={session?.role === "OWNER" || session?.role === "MANAGER"}
+      />
     </section>
   );
 }

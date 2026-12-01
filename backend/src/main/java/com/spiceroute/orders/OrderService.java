@@ -16,210 +16,167 @@ import java.util.*;
 
 @Service
 public class OrderService {
-    public record RequestedItem(UUID itemId, int quantity) {}
+    public record RequestedItem(UUID itemId, int quantity, List<UUID> optionIds, String note) {
+        public RequestedItem(UUID itemId, int quantity) {
+            this(itemId, quantity, null, null);
+        }
+    }
 
-    public record CreateOrder(List<RequestedItem> items, String note, UUID tableId) {
+    public record CreateOrder(List<RequestedItem> items, String note, UUID tableId, String visitCode,
+                              BigDecimal expectedTotal) {
+        public CreateOrder(List<RequestedItem> items, String note, UUID tableId) {
+            this(items, note, tableId, null, null);
+        }
+
         public CreateOrder(List<RequestedItem> items, String note) {
             this(items, note, null);
         }
     }
 
+    private record Placement(UUID restaurant, UUID branch, TableVisitService.Table table, UUID actor, UUID waiter) {
+        boolean guest() {
+            return actor == null;
+        }
+        UUID tableId() {
+            return table == null ? null : table.id();
+        }
+    }
+
+    private record Existing(UUID id, UUID table, UUID visit, UUID actor, UUID waiter, String source, String hash) {}
+
     private final JdbcTemplate db;
     private final AccessService access;
     private final OrderTickets tickets;
+    private final TableVisitService visits;
+    private final OrderPricing pricing;
+    private final MenuModifiers json;
 
-    public OrderService(JdbcTemplate db, AccessService access, OrderTickets tickets) {
+    public OrderService(JdbcTemplate db, AccessService access, OrderTickets tickets, TableVisitService visits,
+                        OrderPricing pricing, MenuModifiers json) {
         this.db = db;
         this.access = access;
         this.tickets = tickets;
+        this.visits = visits;
+        this.pricing = pricing;
+        this.json = json;
     }
 
     @Transactional
     public Map<String, Object> placeFromQr(UUID tableToken, String key, CreateOrder request) {
-        var table =
-                db
-                        .query(
-                                "select t.id table_id,t.branch_id,b.restaurant_id from"
-                                    + " restaurant_tables t join usable_tables ut on ut.id=t.id"
-                                    + " join usable_branches ub on ub.id=t.branch_id join branches"
-                                    + " b on b.id=t.branch_id where t.token=? and t.active for"
-                                    + " update of t",
-                                (rs, n) ->
-                                        Map.of(
-                                                "table",
-                                                rs.getObject("table_id", UUID.class),
-                                                "branch",
-                                                rs.getObject("branch_id", UUID.class),
-                                                "restaurant",
-                                                rs.getObject("restaurant_id", UUID.class)),
-                                tableToken)
-                        .stream()
-                        .findFirst()
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND, "Table is unavailable"));
-        return place(
-                (UUID) table.get("restaurant"),
-                (UUID) table.get("branch"),
-                (UUID) table.get("table"),
-                null,
-                "QR",
-                key,
-                request);
+        var table = visits.lockPublicTable(tableToken);
+        var placement = new Placement(table.restaurant(), table.branch(), table, null, null);
+        return place(placement, key, request);
     }
 
     @Transactional
-    public Map<String, Object> placeForStaff(
-            AuthService.Actor actor, UUID branchId, String key, CreateOrder request) {
-        access.branch(actor, branchId);
-        UUID restaurantId =
-                db
-                        .query(
-                                "select restaurant_id from branches where id=?",
-                                (rs, n) -> rs.getObject(1, UUID.class),
-                                branchId)
-                        .stream()
-                        .findFirst()
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        UUID waiter = "WAITER".equals(actor.role()) ? actor.id() : null;
-        UUID tableId = request == null ? null : request.tableId();
-        if (tableId != null) {
-            boolean available =
-                    !db.queryForList(
-                                    """
-select t.id from restaurant_tables t join usable_tables visible on visible.id=t.id
-where t.id=? and t.branch_id=? and t.active for share of t
-""",
-                                    tableId,
-                                    branchId)
-                            .isEmpty();
-            if (!available)
-                throw new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Table is unavailable at this branch");
-        }
-        return place(restaurantId, branchId, tableId, waiter, "WAITER", key, request);
+    public Map<String, Object> placeForStaff(AuthService.Actor actor, UUID branch, String key, CreateOrder request) {
+        access.branch(actor, branch);
+        var table = request != null && request.tableId() != null
+            ? visits.lockStaffTable(branch, request.tableId()) : null;
+        UUID restaurant = table == null
+            ? db.queryForObject("SELECT restaurant_id FROM branches WHERE id=?", UUID.class, branch) : table.restaurant();
+        var placement = new Placement(restaurant, branch, table, actor.id(), "WAITER".equals(actor.role()) ? actor.id() : null);
+        return place(placement, key, request);
     }
 
-    private Map<String, Object> place(
-            UUID restaurantId,
-            UUID branchId,
-            UUID tableId,
-            UUID waiterId,
-            String source,
-            String key,
-            CreateOrder req) {
-        db.queryForList("select id from branches where id=? for share", branchId);
-        if (key == null || !key.matches("[A-Za-z0-9._:-]{12,100}"))
+    private Map<String, Object> place(Placement scope, String key, CreateOrder request) {
+        if (key == null || !key.matches("[A-Za-z0-9._:-]{12,100}")) {
             throw new IllegalArgumentException("A valid idempotency key is required");
-        // Serializes only retries sharing a branch and key; different orders remain concurrent.
-        db.execute(
-                (org.springframework.jdbc.core.ConnectionCallback<Void>)
-                        connection -> {
-                            try (var statement =
-                                    connection.prepareStatement(
-                                            "select"
-                                                + " pg_advisory_xact_lock(hashtextextended(?,0))")) {
-                                statement.setString(1, branchId + ":" + key);
-                                statement.execute();
-                            }
-                            return null;
-                        });
-        var existing =
-                db.query(
-                        "select id from restaurant_orders where branch_id=? and idempotency_key=?",
-                        (rs, row) -> rs.getObject(1, UUID.class),
-                        branchId,
-                        key);
-        if (!existing.isEmpty()) return tickets.created(existing.getFirst());
-        if (req == null
-                || req.items() == null
-                || req.items().isEmpty()
-                || req.items().size() > 40
-                || req.note() != null && req.note().length() > 500)
-            throw new IllegalArgumentException("Add up to 40 valid items to the order");
-        Map<UUID, Integer> quantities = new LinkedHashMap<>();
-        for (RequestedItem item : req.items()) {
-            if (item == null
-                    || item.itemId() == null
-                    || item.quantity() < 1
-                    || item.quantity() > 50)
-                throw new IllegalArgumentException("Item quantity must be between 1 and 50");
-            int next = quantities.getOrDefault(item.itemId(), 0) + item.quantity();
-            if (next > 50) throw new IllegalArgumentException("Maximum quantity is 50 per item");
-            quantities.put(item.itemId(), next);
         }
-        UUID orderId = UUID.randomUUID(), publicToken = UUID.randomUUID();
-        String token = humanToken();
-        BigDecimal subtotal = BigDecimal.ZERO;
-        record Priced(UUID id, String name, int qty, BigDecimal price, String[] tags) {}
-        List<Priced> priced = new ArrayList<>();
-        for (var entry : quantities.entrySet()) {
-            var rows =
-                    db.query(
-                            """
-select m.id,m.name,coalesce(bm.price_override,m.base_price) price,m.dietary_tags
-from menu_items m join branches b on b.restaurant_id=m.restaurant_id
-left join branch_menu bm on bm.branch_id=b.id and bm.item_id=m.id
-where b.id=? and m.id=? and m.active and coalesce(bm.available,true)
-for share of m
-""",
-                            (rs, n) ->
-                                    new Priced(
-                                            rs.getObject("id", UUID.class),
-                                            rs.getString("name"),
-                                            entry.getValue(),
-                                            rs.getBigDecimal("price"),
-                                            (String[]) rs.getArray("dietary_tags").getArray()),
-                            branchId,
-                            entry.getKey());
-            if (rows.isEmpty())
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT, "An item is no longer available. Refresh the menu.");
-            Priced p = rows.getFirst();
-            priced.add(p);
-            subtotal = subtotal.add(p.price().multiply(BigDecimal.valueOf(p.qty())));
+        if (request == null) throw new IllegalArgumentException("Add items to the order");
+        // Serialize retries on the same key. Location locks always precede this lock.
+        db.queryForList("SELECT id FROM branches WHERE id=? FOR SHARE", scope.branch());
+        db.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+            try (var statement = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?,0))")) {
+                statement.setString(1, scope.branch() + ":" + key);
+                statement.execute();
+            }
+            return null;
+        });
+        String hash = hash(request);
+        var existing = db.query("""
+            SELECT id,table_id,visit_id,placed_by,waiter_id,source,request_hash
+            FROM restaurant_orders WHERE branch_id=? AND idempotency_key=?
+            """, (rs, row) -> new Existing(rs.getObject("id", UUID.class), rs.getObject("table_id", UUID.class),
+                rs.getObject("visit_id", UUID.class), rs.getObject("placed_by", UUID.class),
+                rs.getObject("waiter_id", UUID.class), rs.getString("source"), rs.getString("request_hash")),
+            scope.branch(), key);
+        if (!existing.isEmpty()) return replay(scope, existing.getFirst(), request.visitCode(), hash);
+
+        if (scope.guest()) visits.requireGuestOrdering(scope.branch());
+        UUID visit = null;
+        if (scope.table() != null) {
+            visit = scope.guest() ? visits.guestVisit(scope.table(), request.visitCode())
+                : visits.openLocked(scope.table(), scope.actor());
         }
-        db.update(
-                "insert into"
-                    + " restaurant_orders(id,restaurant_id,branch_id,table_id,order_token,public_token,source,waiter_id,idempotency_key,customer_note,subtotal)"
-                    + " values(?,?,?,?,?,?,?,?,?,?,?)",
-                orderId,
-                restaurantId,
-                branchId,
-                tableId,
-                token,
-                publicToken,
-                source,
-                waiterId,
-                key,
-                req.note() == null ? "" : req.note().strip(),
-                subtotal);
-        for (Priced p : priced)
-            db.update(
-                    "insert into"
-                        + " order_items(id,order_id,restaurant_id,menu_item_id,item_name,quantity,unit_price,dietary_tags)"
-                        + " values(?,?,?,?,?,?,?,string_to_array(?,','))",
-                    UUID.randomUUID(),
-                    orderId,
-                    restaurantId,
-                    p.id(),
-                    p.name(),
-                    p.qty(),
-                    p.price(),
-                    String.join(",", p.tags()));
-        db.update(
-                "insert into order_audit_events(id,order_id,actor_id,event_type,to_status,details)"
-                        + " values(?,?,?,'CREATED','NEW',?)",
-                UUID.randomUUID(),
-                orderId,
-                waiterId,
-                source.equals("QR") ? "Customer placed a QR order" : "Staff placed an order");
-        return tickets.created(orderId);
+        var lines = pricing.price(scope.branch(), request);
+        BigDecimal subtotal = lines.stream().map(OrderPricing.Line::total).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (request.expectedTotal() != null && request.expectedTotal().compareTo(subtotal) != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Menu prices changed. Review the updated total.");
+        }
+        if (subtotal.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new IllegalArgumentException("This order exceeds the maximum ticket total");
+        }
+        UUID order = UUID.randomUUID();
+        db.update("""
+            INSERT INTO restaurant_orders
+                (id,restaurant_id,branch_id,table_id,visit_id,order_token,public_token,source,
+                 waiter_id,placed_by,idempotency_key,request_hash,customer_note,subtotal)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """, order, scope.restaurant(), scope.branch(), scope.tableId(), visit, humanToken(), UUID.randomUUID(),
+            scope.guest() ? "QR" : "WAITER", scope.waiter(), scope.actor(), key, hash,
+            request.note() == null ? "" : request.note().strip(), subtotal);
+        for (var line : lines) {
+            db.update("""
+                INSERT INTO order_items
+                    (id,order_id,restaurant_id,menu_item_id,item_name,quantity,unit_price,dietary_tags,modifiers,line_note,prep_minutes)
+                VALUES (?,?,?,?,?,?,?,string_to_array(?,','),CAST(? AS jsonb),?,?)
+                """, UUID.randomUUID(), order, scope.restaurant(), line.item(), line.name(), line.quantity(),
+                line.price(), String.join(",", line.tags()), json.encode(line.choices()), line.note(), line.prepMinutes());
+        }
+        event(order, scope.actor(), "CREATED", null, "NEW",
+            scope.guest() ? "Customer sent a table order" : "Staff sent an order");
+        return scope.guest() ? tickets.guestCreated(order) : tickets.created(order);
+    }
+
+    private Map<String, Object> replay(Placement scope, Existing prior, String code, String hash) {
+        UUID priorActor = prior.actor() == null ? prior.waiter() : prior.actor();
+        boolean sameSubmitter = scope.guest()
+            ? "QR".equals(prior.source()) && prior.visit() != null && visits.matchesCode(prior.visit(), code)
+            : !"QR".equals(prior.source()) && (priorActor == null || priorActor.equals(scope.actor()));
+        if (!sameSubmitter || !Objects.equals(scope.tableId(), prior.table())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This order reference belongs to another submission.");
+        }
+        if (prior.hash() != null && !prior.hash().equals(hash)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Retry the original order before starting a new one.");
+        }
+        return scope.guest() ? tickets.guestCreated(prior.id()) : tickets.created(prior.id());
+    }
+
+    private String hash(CreateOrder request) {
+        try {
+            var sha = java.security.MessageDigest.getInstance("SHA-256");
+            return java.util.HexFormat.of().formatHex(sha.digest(
+                json.encode(request).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException error) {
+            throw new IllegalStateException("Could not create the order reference", error);
+        }
+    }
+
+    private void event(UUID order, UUID actor, String type, String from, String to, String details) {
+        db.update("""
+            INSERT INTO order_audit_events(id,order_id,actor_id,event_type,from_status,to_status,details)
+            VALUES (?,?,?,?,?,?,?)
+            """, UUID.randomUUID(), order, actor, type, from, to, details);
     }
 
     @Transactional
     public void status(AuthService.Actor actor, UUID orderId, String next) {
+        status(actor, orderId, next, null);
+    }
+
+    @Transactional
+    public void status(AuthService.Actor actor, UUID orderId, String next, String reason) {
         var row =
                 db
                         .query(
@@ -256,17 +213,78 @@ for share of m
         if (!transitions.getOrDefault(old, Set.of()).contains(next))
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "That order status change is not allowed");
-        db.update(
-                "update restaurant_orders set status=?,updated_at=now() where id=?", next, orderId);
-        db.update(
-                "insert into"
-                    + " order_audit_events(id,order_id,actor_id,event_type,from_status,to_status)"
-                    + " values(?,?,?,'STATUS',?,?)",
-                UUID.randomUUID(),
-                orderId,
-                actor.id(),
-                old,
-                next);
+        String details = "";
+        if ("CANCELLED".equals(next)) {
+            details = reason(reason);
+        }
+        db.update("""
+            UPDATE restaurant_orders SET status=?,updated_at=now(),service_estimate_at=NULL,
+                preparing_at=CASE WHEN ?='PREPARING' THEN now() ELSE preparing_at END,
+                ready_at=CASE WHEN ?='READY' THEN now() ELSE ready_at END,
+                served_at=CASE WHEN ?='SERVED' THEN now() ELSE served_at END
+            WHERE id=?
+            """, next, next, next, next, orderId);
+        event(orderId, actor.id(), "STATUS", old, next, details);
+    }
+
+    @Transactional
+    public void estimate(AuthService.Actor actor, UUID order, Integer minutes) {
+        if (minutes != null && (minutes < 1 || minutes > 180)) {
+            throw new IllegalArgumentException("Set the wait between 1 and 180 minutes.");
+        }
+        var ticket = db.queryForList("SELECT branch_id,status FROM restaurant_orders WHERE id=? FOR UPDATE", order)
+            .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        access.branch(actor, (UUID) ticket.get("branch_id"));
+        String status = (String) ticket.get("status");
+        if (Set.of("SERVED", "CANCELLED").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This ticket has already been completed.");
+        }
+        db.update("""
+            UPDATE restaurant_orders SET service_estimate_at=now()+make_interval(mins => ?)
+            WHERE id=?
+            """, minutes, order);
+        event(order, actor.id(), "ESTIMATE", status, status,
+            minutes == null ? "Restored the automatic guest estimate" : "Updated guest wait to " + minutes + " min");
+    }
+
+    @Transactional
+    public void voidLine(AuthService.Actor actor, UUID order, UUID line, String explanation) {
+        if (!Set.of("OWNER", "MANAGER").contains(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only managers and owners can void items");
+        }
+        String reason = reason(explanation);
+        var ticket = db.queryForList("SELECT branch_id,status FROM restaurant_orders WHERE id=? FOR UPDATE", order)
+            .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        access.branch(actor, (UUID) ticket.get("branch_id"));
+        String status = (String) ticket.get("status");
+        if (Set.of("SERVED", "CANCELLED").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This ticket has already been completed.");
+        }
+        var changed = db.queryForList("""
+            UPDATE order_items SET voided_at=now(),voided_by=?
+            WHERE order_id=? AND id=? AND voided_at IS NULL RETURNING item_name
+            """, actor.id(), order, line);
+        if (changed.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This line is already voided or unavailable.");
+        }
+        String next = db.queryForObject("""
+            UPDATE restaurant_orders SET
+                subtotal=(SELECT coalesce(sum(quantity*unit_price),0) FROM order_items WHERE order_id=? AND voided_at IS NULL),
+                status=CASE WHEN EXISTS (SELECT 1 FROM order_items WHERE order_id=? AND voided_at IS NULL)
+                            THEN status ELSE 'CANCELLED' END,
+                updated_at=now()
+            WHERE id=? RETURNING status
+            """, String.class, order, order, order);
+        String name = changed.getFirst().get("item_name").toString();
+        String detail = name.substring(0, Math.min(name.length(), 90)) + " · " + reason;
+        event(order, actor.id(), "ITEM_VOIDED", status, next, detail);
+    }
+
+    private String reason(String value) {
+        if (value == null || value.isBlank() || value.strip().length() > 180) {
+            throw new IllegalArgumentException("Enter a reason up to 180 characters");
+        }
+        return value.strip();
     }
 
     private String humanToken() {

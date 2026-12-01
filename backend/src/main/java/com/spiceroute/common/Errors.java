@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -44,6 +46,17 @@ public class Errors {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<?> malformed() {
         return ResponseEntity.badRequest().body(Map.of("message", "Invalid request body"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<?> largeUpload() {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            .body(Map.of("message", "Upload an image under 2 MB."));
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    ResponseEntity<?> missingUpload() {
+        return ResponseEntity.badRequest().body(Map.of("message", "Choose a photo to upload."));
     }
 
     @ExceptionHandler(HttpTimeoutException.class)

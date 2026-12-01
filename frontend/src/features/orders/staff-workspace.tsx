@@ -58,7 +58,7 @@ export function StaffWorkspace() {
       <div className="order-head">
         <div>
           <strong>Staff & service</strong>
-          <div className="order-muted">Branch activity with rating sample sizes.</div>
+          <div className="order-muted">Branch activity and waiter-specific guest ratings.</div>
         </div>
         <label>
           Branch
@@ -120,7 +120,7 @@ export function StaffWorkspace() {
               <span>{r.served_orders} served orders</span>
               <span>{r.items_served} items served</span>
               <span>
-                {r.average_rating ?? "—"} / 5 · {r.feedback_count} ratings
+                {r.average_rating ?? "—"} / 5 · {r.feedback_count} waiter ratings
               </span>
             </div>
           </article>

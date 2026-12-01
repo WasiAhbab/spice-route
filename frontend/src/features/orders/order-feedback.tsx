@@ -1,9 +1,21 @@
 "use client";
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock3,
+  LockKeyhole,
+  MessageCircle,
+  ReceiptText,
+} from "lucide-react";
 import { request } from "@/lib/api";
 import { useLiveResource } from "@/hooks/use-live-resource";
+import { ReviewRating } from "./components/review-rating";
 import "./order.css";
+import "./styles/order-review-form.css";
+
 type Info = {
   orderToken: string;
   restaurant: string;
@@ -11,14 +23,17 @@ type Info = {
   status: string;
   reviewed: boolean;
   waiterName?: string;
-  items: { name: string; quantity: number; price: number }[];
 };
-const fields = [
-  { key: "food", label: "Food taste" },
-  { key: "environment", label: "Restaurant environment" },
-  { key: "staff", label: "Staff behavior" },
-  { key: "overall", label: "Overall" },
+
+const questions = [
+  { key: "overall", label: "How was your visit overall?" },
+  { key: "food", label: "How did the food taste?" },
+  { key: "environment", label: "How was the atmosphere?" },
+  { key: "staff", label: "How did the team look after you?" },
 ] as const;
+
+type RatingKey = (typeof questions)[number]["key"] | "waiter";
+
 export function OrderFeedback() {
   const { token } = useParams<{ token: string }>();
   const live = useLiveResource<Info>(`/public/feedback/order/${token}`, {
@@ -27,131 +42,145 @@ export function OrderFeedback() {
     topic: "order-receipts",
   });
   const info = live.data;
-  const [ratings, setRatings] = useState<Record<string, number>>({});
+  const [ratings, setRatings] = useState<Partial<Record<RatingKey, number>>>({});
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  async function submit() {
-    if (busy || done) return;
+
+  function rate(key: RatingKey, value: number) {
+    setRatings((current) => ({ ...current, [key]: value }));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ratings.overall || busy || done) return;
     setBusy(true);
     setError("");
     try {
-      await request(`/public/feedback/order/${token}`, undefined, "POST", {
-        food: ratings.food,
-        environment: ratings.environment,
-        staff: ratings.staff,
-        overall: ratings.overall,
-        waiter: ratings.waiter,
-        comment,
-      });
+      await request(`/public/feedback/order/${token}`, undefined, "POST", { ...ratings, comment });
       setDone(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send feedback");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not send feedback. Try again.");
     } finally {
       setBusy(false);
     }
   }
+
+  const ready = info?.status === "READY" || info?.status === "SERVED";
+
   return (
-    <main className="order-page">
-      <section className="order-slip" data-motion="enter">
-        <p className="order-muted">SPICE ROUTE · YOUR FEEDBACK</p>
-        <h1>How was your visit?</h1>
+    <main className="order-page order-review-page">
+      <section className="order-review-sheet" data-motion="enter">
+        <header className="order-review-header">
+          <div className="order-review-venue">
+            <span className="order-review-icon">
+              <MessageCircle size={20} aria-hidden="true" />
+            </span>
+            <div>
+              <p>{info?.restaurant ?? "Spice Route"}</p>
+              {info?.branch && <small>{info.branch}</small>}
+            </div>
+          </div>
+          <h1>How was your visit?</h1>
+          {info && (
+            <p className="order-review-reference">
+              <ReceiptText size={15} aria-hidden="true" />
+              <span>Order {info.orderToken}</span>
+            </p>
+          )}
+        </header>
         {live.error && (
-          <div className="error" role="alert">
-            {live.error}
-            <button onClick={live.refresh}>Retry</button>
+          <div className="error order-review-state" role="alert">
+            {live.error}{" "}
+            <button className="secondary" onClick={live.refresh}>
+              Retry
+            </button>
           </div>
         )}
-        {error && (
-          <p className="waiter-error" role="alert">
-            {error}
+        {live.loading && (
+          <p className="order-review-state" role="status">
+            Loading your order…
           </p>
         )}
-        {live.loading ? (
-          <p>Loading your order…</p>
-        ) : (
-          info && (
-            <>
-              <p>
-                {info.restaurant} · {info.branch}
+        {info &&
+          (info.reviewed || done ? (
+            <div
+              className="order-review-state order-review-confirmation"
+              role="status"
+              data-motion="enter"
+            >
+              <CheckCircle2 size={28} aria-hidden="true" />
+              <div>
+                <h2>Thanks for sharing.</h2>
+                <p>Your feedback has been sent to the restaurant.</p>
+              </div>
+            </div>
+          ) : ready ? (
+            <form className="order-review-form" onSubmit={submit}>
+              <p className="order-review-private">
+                <LockKeyhole size={16} aria-hidden="true" />
+                <span>Your feedback is anonymous. You only need to rate your visit overall.</span>
               </p>
-              <p className="order-muted">Order {info.orderToken}</p>
-              {info.reviewed || done ? (
-                <div className="order-panel" data-motion="enter" role="status">
-                  <h2>Thank you for sharing.</h2>
-                  <p>Your feedback has been recorded without contact details.</p>
-                </div>
-              ) : info.status !== "SERVED" && info.status !== "READY" ? (
-                <p className="order-panel" role="status">
-                  {info.status === "CANCELLED"
-                    ? "This order was canceled."
-                    : "Feedback will open here when your order is ready."}
-                </p>
-              ) : (
-                <div data-motion="enter">
-                  <p className="order-muted">
-                    Your response is anonymous and optional. We use it to improve the restaurant
-                    experience.
-                  </p>
-                  {fields.map((f) => (
-                    <fieldset key={f.key} style={{ border: 0, padding: 0, margin: "20px 0" }}>
-                      <legend>{f.label}</legend>
-                      <div className="order-stars">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-label={`${n} out of 5 for ${f.label}`}
-                            aria-pressed={ratings[f.key] === n}
-                            onClick={() => setRatings({ ...ratings, [f.key]: n })}
-                          >
-                            {["😞", "🙁", "😐", "🙂", "🤩"][n - 1]}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  ))}
-                  {info.waiterName && (
-                    <fieldset style={{ border: 0, padding: 0, margin: "20px 0" }}>
-                      <legend>
-                        Waiter experience · {info.waiterName}{" "}
-                        <span className="order-muted">Optional</span>
-                      </legend>
-                      <div className="order-stars">
-                        {[1, 2, 3, 4, 5].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-label={`${n} out of 5 for waiter experience`}
-                            aria-pressed={ratings.waiter === n}
-                            onClick={() => setRatings({ ...ratings, waiter: n })}
-                          >
-                            {["😞", "🙁", "😐", "🙂", "🤩"][n - 1]}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
-                  <label htmlFor="feedback-comment">
-                    Anything else? <span className="order-muted">Optional</span>
-                  </label>
-                  <textarea
-                    id="feedback-comment"
-                    maxLength={1000}
-                    rows={4}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="Share a helpful detail"
-                  />
-                  <button disabled={busy || !ratings.overall} onClick={submit}>
-                    {busy ? "Sending…" : "Send feedback"}
-                  </button>
-                </div>
+              {questions.map(({ key, label }) => (
+                <ReviewRating
+                  key={key}
+                  name={key}
+                  question={label}
+                  value={ratings[key]}
+                  required={key === "overall"}
+                  disabled={busy}
+                  onChange={(value) => rate(key, value)}
+                />
+              ))}
+              {info.waiterName && (
+                <ReviewRating
+                  name="waiter"
+                  question={`How was the service from ${info.waiterName}?`}
+                  value={ratings.waiter}
+                  disabled={busy}
+                  onChange={(value) => rate("waiter", value)}
+                />
               )}
-            </>
-          )
-        )}
+              <div className="order-review-comment">
+                <div className="order-review-comment-heading">
+                  <label htmlFor="feedback-comment">Anything you’d like us to know?</label>
+                  <span id="feedback-comment-help">Optional</span>
+                </div>
+                <textarea
+                  id="feedback-comment"
+                  aria-describedby="feedback-comment-help"
+                  maxLength={1000}
+                  rows={4}
+                  disabled={busy}
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  placeholder="What stood out, or what could we do better?"
+                />
+              </div>
+              {error && (
+                <p className="order-review-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button
+                className="order-review-submit"
+                type="submit"
+                disabled={busy || !ratings.overall}
+              >
+                {busy ? "Sending…" : "Send feedback"} <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </form>
+          ) : (
+            <div className="order-review-state" role="status">
+              <Clock3 size={20} aria-hidden="true" />
+              <p>
+                {info.status === "CANCELLED"
+                  ? "This order was canceled."
+                  : "You can leave feedback when your order is ready."}
+              </p>
+            </div>
+          ))}
       </section>
     </main>
   );
