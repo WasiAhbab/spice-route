@@ -1,0 +1,210 @@
+:root {
+  --motion-out: cubic-bezier(0.2, 0.78, 0.22, 1);
+  --motion-film: cubic-bezier(0.2, 0.72, 0.24, 1);
+}
+
+.motion-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #315e45;
+}
+.live-state > span {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4a8960;
+}
+.live-state[data-state="paused"] {
+  color: #6f4c31;
+}
+.live-state[data-state="paused"] > span {
+  background: #9b673c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion="enter"],
+  [data-revealed="true"],
+  .motion-ink {
+    animation: motion-enter 320ms var(--motion-out) backwards;
+  }
+
+  .motion-stamp {
+    animation: motion-stamp 440ms var(--motion-out) backwards;
+  }
+  .motion-tally {
+    display: inline-block;
+    animation: motion-tally 210ms var(--motion-out);
+  }
+  .motion-cart {
+    animation: motion-cart 330ms var(--motion-out) backwards;
+  }
+
+  .marketing-hero-copy > * {
+    animation: motion-enter 680ms var(--motion-film) backwards;
+  }
+  .marketing-hero-copy > :nth-child(2) {
+    animation-delay: 85ms;
+  }
+  .marketing-hero-copy > :nth-child(3) {
+    animation-delay: 145ms;
+  }
+  .marketing-hero-copy > :nth-child(4) {
+    animation-delay: 205ms;
+  }
+  .marketing-hero-copy > :nth-child(5) {
+    animation-delay: 250ms;
+  }
+
+  .marketing-hero-image > img {
+    animation: motion-film 1050ms var(--motion-film) backwards;
+  }
+  .marketing-photo-note {
+    animation: motion-enter 530ms 430ms var(--motion-out) backwards;
+  }
+  .auth-art-caption {
+    animation: motion-enter 580ms 120ms var(--motion-out) backwards;
+  }
+  .marketing-hero-image::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: #2d4938;
+    transform: scaleX(0);
+    transform-origin: right;
+    animation: motion-curtain 850ms var(--motion-film) backwards;
+  }
+
+  .resource-dialog[open] {
+    animation: motion-dialog 245ms var(--motion-out) backwards;
+  }
+  .resource-dialog[open]::backdrop,
+  .route-mobile-nav[open]::backdrop {
+    animation: motion-fade 200ms ease backwards;
+  }
+  .route-mobile-nav[open] {
+    animation: motion-drawer 280ms var(--motion-out) backwards;
+  }
+
+  .menu-quantity button:active,
+  .menu-add:active,
+  .order-stars button:active {
+    transform: scale(0.94);
+  }
+  .order-stars button[aria-pressed="true"] {
+    animation: motion-stamp 250ms var(--motion-out);
+  }
+
+  .live-state[data-state="live"] > span {
+    animation: motion-live 1300ms ease-out 3;
+  }
+}
+
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes motion-stamp {
+  from {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-tally {
+  from {
+    opacity: 0.6;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-cart {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes motion-film {
+  from {
+    transform: scale(1.095);
+    filter: brightness(0.78);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes motion-curtain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes motion-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-drawer {
+  from {
+    opacity: 0.65;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes motion-live {
+  from {
+    box-shadow: 0 0 0 0 #4a89606b;
+  }
+  to {
+    box-shadow: 0 0 0 7px #4a896000;
+  }
+}

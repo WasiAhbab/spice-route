@@ -62,3 +62,17 @@ GROUP BY r.owner_id;
 ## Verification limitations
 
 The package was generated from the uploaded source; no repository, Railway, Neon, Vercel, or Resend account was modified. Java syntax parsing, pure subscription-window boundary assertions and TS syntax parsing were run in the authoring environment. A partial type check using older local dependency declarations reported only missing `libphonenumber-js` declarations in the unchanged feedback component; the exact locked dependency build is still required. Maven, Docker and PostgreSQL are not available in the authoring environment. Full framework compilation, SQL execution, HTTP integration tests, payment checkout and real email delivery must be verified locally before deployment.
+
+## SSLCOMMERZ sandbox checkout
+
+For local development, install `cloudflared` and set `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` in the ignored `backend/.env.sandbox` file. Restrict the file with `chmod 600 backend/.env.sandbox`. With local PostgreSQL running, stop the existing backend and start it with `node scripts/local-sandbox.mjs` from the project root. The launcher opens a fresh public HTTPS tunnel for payment callbacks. Open the frontend at `http://localhost:3000` and keep the launcher running through payment. A checkout started before a launcher restart still points to its previous tunnel, so begin a fresh checkout once its link expires.
+
+If Cloudflare quick tunnels are unavailable, the launcher also supports localhost.run over SSH. Set `SPICE_SANDBOX_TUNNEL=ssh` in `backend/.env.sandbox` and put the verified localhost.run host key in `backend/.env.sandbox-known-hosts`. Use the published fingerprint to verify the key. [localhost.run host key documentation](https://localhost.run/docs/security)
+
+On a hosted backend, set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, and `SSLCOMMERZ_CALLBACK_BASE` in the host's environment. Use credentials from your sandbox store and supply the HTTPS callback origin without an `/api` suffix. The callback must reach the same backend and database that create the checkout. Set `PUBLIC_URL` to the frontend origin where the owner signed in.
+
+Sign in as an owner, open **Subscription**, choose a paid plan, then select **Continue to payment**. Complete a test payment on the hosted SSLCOMMERZ sandbox page. Return to billing to see its verified status, or use **Resume checkout** in payment activity during the first 30 minutes. If the store is unconfigured, billing displays that status and allows plan comparison.
+
+An expired checkout link can still receive a late provider confirmation. A verified payment flagged by SSLCOMMERZ for risk appears as **Needs review** and waits for reconciliation before the subscription can change.
+
+Flyway V13 stores the checkout channel and resumable checkout URL. Older simulator rows remain available in payment activity as archived local tests. Verify the provider callback with a dedicated test owner and database before rollout.

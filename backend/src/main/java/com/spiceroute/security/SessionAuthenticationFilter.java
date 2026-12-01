@@ -48,6 +48,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         boolean publicRoute = request.getRequestURI().startsWith("/api/public/feedback/")
             || request.getRequestURI().equals("/api/auth/login")
             || request.getRequestURI().equals("/api/auth/admin/login")
+            || request.getRequestURI().equals("/api/auth/waiter/login")
             || request.getRequestURI().equals("/api/auth/register");
         if (authorization != null && !publicRoute) {
             try {

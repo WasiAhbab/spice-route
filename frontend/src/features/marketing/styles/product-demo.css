@@ -1,0 +1,86 @@
+.marketing-demo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 6vw, 90px);
+  padding: clamp(42px, 6vw, 85px) var(--section-gutter);
+  background: #223d31;
+  color: #f9f4e9;
+}
+
+.marketing-demo-copy > p,
+.demo-step p {
+  color: #dfded0;
+  line-height: 1.6;
+}
+.marketing-demo .marketing-kicker {
+  color: #e8bb9b;
+}
+.demo-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin-top: 22px;
+}
+.demo-step svg {
+  color: #efb991;
+  flex: none;
+}
+.demo-step p {
+  margin: 4px 0 0;
+}
+.demo-phone {
+  width: min(100%, 400px);
+  margin: auto;
+  padding: clamp(18px, 3vw, 30px);
+  min-height: 400px;
+  border: 5px solid #a9ad95;
+  border-radius: 26px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px #10150e54;
+}
+
+.demo-phone-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #526950;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.demo-phone h2 {
+  font-size: 32px;
+  margin: 0;
+}
+.demo-stars {
+  display: flex;
+  justify-content: space-between;
+}
+.demo-stars button {
+  background: transparent;
+  color: #8f541d;
+  padding: 8px;
+  min-height: 44px;
+  min-width: 44px;
+}
+.demo-stars button:hover:not(:disabled) {
+  background: #fbefdc;
+}
+.demo-phone form {
+  margin: 26px 0 0;
+}
+.demo-thanks {
+  min-height: 325px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+@media (max-width: 730px) {
+  .marketing-demo {
+    grid-template-columns: 1fr;
+  }
+}

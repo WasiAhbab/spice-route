@@ -55,7 +55,7 @@ public class QrService {
 
     private byte[] png(UUID token) throws Exception {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        var matrix = new QRCodeWriter().encode(publicUrl + "/feedback/" + token, BarcodeFormat.QR_CODE, 350, 350);
+        var matrix = new QRCodeWriter().encode(publicUrl + "/menu/" + token, BarcodeFormat.QR_CODE, 350, 350);
         MatrixToImageWriter.writeToStream(matrix, "PNG", output);
         return output.toByteArray();
     }
@@ -69,7 +69,7 @@ public class QrService {
             String label = table.getLabel().replaceAll("[^ -~]", "?");
             if (label.length() > 40) label = label.substring(0, 37) + "...";
             addText(content, "Table " + label, 20, 100, 650, Standard14Fonts.FontName.HELVETICA_BOLD);
-            addText(content, "Scan to share your feedback", 14, 156, 270, Standard14Fonts.FontName.HELVETICA);
+            addText(content, "Scan to browse the menu and order", 14, 156, 270, Standard14Fonts.FontName.HELVETICA);
         }
     }
 

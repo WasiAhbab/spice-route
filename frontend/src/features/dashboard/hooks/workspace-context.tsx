@@ -13,10 +13,16 @@ import { useRouter } from "next/navigation";
 import { request, ApiError, type Session } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import type { Overview, Row } from "../types";
+import { parseTransaction } from "@/features/billing/checkout";
 import { parsePlan, planPath } from "@/features/billing/plan-catalog";
 
 function loginDestination() {
   const url = new URL(window.location.href);
+  const transaction =
+    url.pathname === "/dashboard/billing"
+      ? parseTransaction(url.searchParams.get("transaction"))
+      : undefined;
+  if (transaction) return "/login?transaction=" + transaction;
   const selected =
     url.pathname === "/dashboard/billing" ? parsePlan(url.searchParams.get("plan")) : undefined;
   return planPath("/login", selected);

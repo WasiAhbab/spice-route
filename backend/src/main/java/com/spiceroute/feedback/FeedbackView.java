@@ -15,5 +15,11 @@ public record FeedbackView(
     @JsonProperty("table_label") String tableLabel,
     @JsonProperty("review_status") String reviewStatus,
     @JsonProperty("internal_note") String internalNote,
-    long version
+    long version,
+    @JsonProperty("food_rating") Integer foodRating,
+    @JsonProperty("environment_rating") Integer environmentRating,
+    @JsonProperty("staff_rating") Integer staffRating,
+    @JsonProperty("overall_rating") Integer overallRating,
+    @JsonProperty("waiter_rating") Integer waiterRating,
+    @JsonProperty("waiter_user_id") UUID waiterUserId
 ) {}

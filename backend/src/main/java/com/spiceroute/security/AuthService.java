@@ -86,15 +86,20 @@ public class AuthService {
 
     @Transactional
     public Session login(Credentials credentials) {
-        return authenticate(credentials, false);
+        return authenticate(credentials, "OWNER", "MANAGER");
     }
 
     @Transactional
     public Session loginAdmin(Credentials credentials) {
-        return authenticate(credentials, true);
+        return authenticate(credentials, "ADMIN");
     }
 
-    private Session authenticate(Credentials credentials, boolean administrator) {
+    @Transactional
+    public Session loginWaiter(Credentials credentials) {
+        return authenticate(credentials, "WAITER");
+    }
+
+    private Session authenticate(Credentials credentials, String... allowedRoles) {
         if (credentials == null || credentials.email() == null || !validPassword(credentials.password())) {
             throw invalidCredentials();
         }
@@ -104,7 +109,7 @@ public class AuthService {
             throw invalidCredentials();
         }
         // Enforce the sign-in boundary before issuing a session token.
-        if (administrator != "ADMIN".equals(user.getRole())) {
+        if (!java.util.Arrays.asList(allowedRoles).contains(user.getRole())) {
             throw invalidCredentials();
         }
         byte[] bytes = new byte[32];

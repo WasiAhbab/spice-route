@@ -49,7 +49,8 @@ public class AnalyticsService {
         if (!feedback.getBranchId().equals(branchId)) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Feedback not found");
         }
-        access.table(actor, feedback.getTableId());
+        if (feedback.getTableId() != null) access.table(actor, feedback.getTableId());
+        else access.branch(actor, feedback.getBranchId());
         if (entry.version() == null || entry.version() != feedback.getVersion()) {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "This review changed. Refresh before editing again.");
         }

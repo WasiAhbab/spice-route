@@ -2,7 +2,7 @@
 
 ## Database
 
-Create a PostgreSQL database with a supported provider. Use a unique strong password, encrypted transport, restricted network access and backups. Set `DATABASE_URL=jdbc:postgresql://HOST/DATABASE?sslmode=require`, `DATABASE_USER` and `DATABASE_PASSWORD`. Run migrations against a staging clone first. Separate migration and runtime credentials before launch; the current local configuration uses one database user for both. Plan database restore and rollback before deploying V2/V3.
+Create a PostgreSQL database with a supported provider. Use a unique strong password, encrypted transport, restricted network access and backups. Set `DATABASE_URL=jdbc:postgresql://HOST/DATABASE?sslmode=require`, `DATABASE_USER` and `DATABASE_PASSWORD`. Run migrations against a staging clone first. V12 adds restaurant ordering and order-linked feedback. V13 adds resumable subscription checkout. Flyway applies both at backend startup. Deploy the compatible backend and frontend together after staging validation. Prepare database backup and restore steps and separate migration and runtime credentials before rollout. [Week 6 ordering and service](week6-ordering.md)
 
 ## Spring Boot
 

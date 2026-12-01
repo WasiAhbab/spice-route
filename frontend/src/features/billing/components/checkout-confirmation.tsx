@@ -4,6 +4,7 @@ import { Check, ShieldCheck } from "lucide-react";
 import { useRef } from "react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { request } from "@/lib/api";
+import { hostedCheckoutUrl } from "../checkout";
 import { formatPrice, planFeatures, planRank, plans, type PlanName } from "../plan-catalog";
 import { formatSubscriptionDate, type Subscription } from "../types";
 
@@ -24,14 +25,12 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
   const free = selected === "FREE" && current.plan === "FREE";
   const canPay = selected !== "FREE" && !downgrade && !locked && configured;
 
-  let description = "Review your selected subscription before continuing.";
+  let description: string;
   let title = `Choose ${plan.name}`;
-  let submitLabel = "Close";
 
   if (free) {
     title = "Your Free workspace is ready";
     description = "Your Free plan is already active. No payment or card is required.";
-    submitLabel = "Start using Spice Route";
   } else if (downgrade) {
     title = `Keep your active ${current.plan === "PRO" ? "Pro" : "Enterprise"} plan`;
     description =
@@ -42,22 +41,47 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
       ? `You can renew from ${formatSubscriptionDate(current.renewalOpensAt)} (Dhaka time), during the final five days of your subscription.`
       : "Renewal is available only during the final five days.";
   } else if (!configured) {
-    description =
-      "Sandbox checkout is temporarily unavailable. Your current plan remains unchanged.";
-  } else if (canPay) {
+    title = `${plan.name} plan details`;
+    description = "SSLCOMMERZ sandbox payments are unavailable on this server.";
+  } else {
     title = renewal ? `Renew ${plan.name}` : `Choose ${plan.name}`;
     description = renewal
       ? "Your payment extends your existing subscription by one month. No remaining time is lost."
       : current.plan === "FREE"
         ? "Your new monthly subscription starts after successful payment verification."
         : "Upgrading starts a new monthly period immediately after payment, without proration.";
-    submitLabel = "Continue to payment";
+  }
+
+  async function continueCheckout() {
+    if (free) {
+      freeConfirmed.current = true;
+      return;
+    }
+
+    const result = await request<{ url: string; channel?: string }>(
+      "/billing/checkout",
+      undefined,
+      "POST",
+      { plan: selected },
+    );
+    const destination = result.channel === "LOCAL" ? undefined : hostedCheckoutUrl(result.url);
+
+    if (!destination)
+      throw new Error("Unexpected checkout destination. Open payment activity to retry.");
+
+    redirecting.current = true;
+    window.location.assign(destination);
   }
 
   const spec: DialogSpec = {
     title,
     description,
-    submitLabel,
+    ...(free || canPay
+      ? {
+          submitLabel: free ? "Start using Spice Route" : "Continue to payment",
+          submit: continueCheckout,
+        }
+      : { dismissLabel: "Back to plans" }),
     fields: (
       <div className="checkout-plan-details">
         <div className="checkout-plan-price">
@@ -80,37 +104,11 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
         {canPay && (
           <p className="checkout-sandbox-note">
             <ShieldCheck size={18} aria-hidden="true" />
-            Sandbox payment. No real money is charged.
+            SSLCOMMERZ sandbox uses test payment details.
           </p>
         )}
       </div>
     ),
-    submit: async () => {
-      if (free) {
-        freeConfirmed.current = true;
-        return;
-      }
-      if (!canPay) return;
-
-      const result = await request<{ url: string }>("/billing/checkout", undefined, "POST", {
-        plan: selected,
-      });
-      const url = new URL(result.url);
-
-      // Never redirect to a payment URL outside the trusted sandbox gateway.
-      if (
-        url.protocol !== "https:" ||
-        url.hostname !== "sandbox.sslcommerz.com" ||
-        url.username ||
-        url.password ||
-        (url.port && url.port !== "443")
-      ) {
-        throw new Error("Unexpected checkout URL.");
-      }
-
-      redirecting.current = true;
-      window.location.assign(url.href);
-    },
   };
 
   return (

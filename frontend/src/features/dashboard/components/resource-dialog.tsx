@@ -6,11 +6,21 @@ import { AlertTriangle, X, LoaderCircle } from "lucide-react";
 export type DialogSpec = {
   title: string;
   description: string;
-  submitLabel: string;
-  destructive?: boolean;
   fields?: ReactNode;
-  submit: (data: FormData) => Promise<void>;
-};
+} & (
+  | {
+      submitLabel: string;
+      destructive?: boolean;
+      submit: (data: FormData) => Promise<void>;
+      dismissLabel?: never;
+    }
+  | {
+      dismissLabel: string;
+      submit?: never;
+      submitLabel?: never;
+      destructive?: never;
+    }
+);
 
 export function ResourceDialog({ spec, close }: { spec: DialogSpec; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -25,9 +35,15 @@ export function ResourceDialog({ spec, close }: { spec: DialogSpec; close: () =>
     };
   }, []);
 
+  function dismiss() {
+    if (submitting.current) return;
+    dialog.current?.close();
+    close();
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (!spec.submit || submitting.current) return;
     const data = new FormData(event.currentTarget);
     submitting.current = true;
     setBusy(true);
@@ -48,30 +64,41 @@ export function ResourceDialog({ spec, close }: { spec: DialogSpec; close: () =>
       ref={dialog}
       className="resource-dialog"
       aria-labelledby="resource-dialog-title"
+      aria-describedby="resource-dialog-description"
       onCancel={(event) => {
         event.preventDefault();
-        if (!submitting.current) close();
+        dismiss();
       }}
     >
       <form onSubmit={save}>
-        <div className="dialog-heading">
-          {spec.destructive && (
-            <span className="warning-symbol">
-              <AlertTriangle size={21} />
-            </span>
-          )}
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Close dialog"
-            disabled={busy}
-            onClick={close}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <h2 id="resource-dialog-title">{spec.title}</h2>
-        <p className="muted">{spec.description}</p>
+        {spec.submit && (
+          <div className="dialog-heading">
+            {spec.destructive && (
+              <span className="warning-symbol">
+                <AlertTriangle size={21} />
+              </span>
+            )}
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Close dialog"
+              disabled={busy}
+              onClick={dismiss}
+            >
+              <X size={20} />
+            </button>
+          </div>
+        )}
+        <h2
+          id="resource-dialog-title"
+          tabIndex={spec.submit ? undefined : -1}
+          autoFocus={!spec.submit}
+        >
+          {spec.title}
+        </h2>
+        <p id="resource-dialog-description" className="muted">
+          {spec.description}
+        </p>
         {spec.fields && (
           <fieldset disabled={busy} className="dialog-fields">
             {spec.fields}
@@ -83,13 +110,24 @@ export function ResourceDialog({ spec, close }: { spec: DialogSpec; close: () =>
           </p>
         )}
         <div className="dialog-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={close}>
-            Cancel
+          <button
+            type="button"
+            className={spec.submit ? "secondary" : undefined}
+            disabled={busy}
+            onClick={dismiss}
+          >
+            {spec.dismissLabel ?? "Cancel"}
           </button>
-          <button className={spec.destructive ? "danger-button" : ""} disabled={busy}>
-            {busy && <LoaderCircle className="spin" size={16} />}{" "}
-            {busy ? "Saving…" : spec.submitLabel}
-          </button>
+          {spec.submit && (
+            <button
+              type="submit"
+              className={spec.destructive ? "danger-button" : undefined}
+              disabled={busy}
+            >
+              {busy && <LoaderCircle className="spin" size={16} />}
+              {busy ? "Saving…" : spec.submitLabel}
+            </button>
+          )}
         </div>
       </form>
     </dialog>

@@ -52,6 +52,14 @@ public class AuthController {
         return respond(auth.loginAdmin(credentials), mode);
     }
 
+    @PostMapping("/waiter/login")
+    ResponseEntity<?> waiterLogin(@RequestBody AuthService.Credentials credentials,
+                                  @RequestHeader(value = "X-Session-Mode", required = false) String mode,
+                                  HttpServletRequest request) {
+        limitLogin(credentials, request);
+        return respond(auth.loginWaiter(credentials), mode);
+    }
+
     private void limitLogin(AuthService.Credentials credentials, HttpServletRequest request) {
         // Share the rate-limit buckets so switching sign-in routes cannot bypass them.
         rateLimiter.enforce("login-network", request.getRemoteAddr(), 100, Duration.ofMinutes(15));
