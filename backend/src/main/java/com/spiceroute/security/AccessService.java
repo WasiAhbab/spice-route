@@ -38,7 +38,7 @@ public class AccessService {
     }
 
     public void branch(AuthService.Actor actor, UUID id) {
-        if (id == null || !java.util.Set.of("OWNER", "MANAGER").contains(actor.role())
+        if (id == null || !java.util.Set.of("OWNER", "MANAGER", "WAITER").contains(actor.role())
                 || branches.countAccessible(id, actor.id()) == 0) {
             throw forbidden();
         }

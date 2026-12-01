@@ -25,11 +25,19 @@ public class SslCommerzSandbox {
         @Value("${app.ssl-store-id:}") String store,
         @Value("${app.ssl-store-password:}") String password,
         @Value("${app.ssl-callback-base:}") String callbackBase) {
-        this.json=json; this.store=store; this.password=password;
-        this.callbackBase=callbackBase.replaceAll("/+$","");
+        this.json=json; this.store=store.strip(); this.password=password.strip();
+        this.callbackBase=callbackBase.strip().replaceAll("/+$","");
     }
     public boolean configured() {
-        return !store.isBlank() && !password.isBlank() && callbackBase.startsWith("https://");
+        if (store.isBlank() || password.isBlank()) return false;
+        try {
+            URI callback = URI.create(callbackBase);
+            return "https".equals(callback.getScheme()) && callback.getHost() != null
+                && callback.getRawPath().isEmpty() && callback.getRawQuery() == null
+                && callback.getRawFragment() == null && callback.getRawUserInfo() == null;
+        } catch (IllegalArgumentException exception) {
+            return false;
+        }
     }
     private void check() {
         if(!configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Sandbox checkout is not configured");

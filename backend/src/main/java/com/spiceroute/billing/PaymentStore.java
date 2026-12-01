@@ -19,6 +19,19 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PaymentStore {
+    private static final String OWNER_PAYMENT_DETAILS = """
+        SELECT id,plan,amount,status,created_at,paid_at,channel,
+               open_checkout AND checkout_url IS NOT NULL AS resumable,
+               CASE WHEN open_checkout THEN checkout_url END AS checkout_url,
+               hosted_pending AND NOT open_checkout AS checkout_expired
+        FROM (
+            SELECT *, channel='SSLCOMMERZ' AND status='PENDING' AS hosted_pending,
+                      channel='SSLCOMMERZ' AND status='PENDING'
+                          AND created_at>now()-interval '30 minutes' AS open_checkout
+            FROM payment_transactions
+        ) AS payment
+        """;
+
     private final JdbcTemplate jdbc;
     private final EntitlementService limits;
 
@@ -27,7 +40,10 @@ public class PaymentStore {
         this.limits = limits;
     }
 
-    public record Payment(String id, UUID owner, Plan plan, BigDecimal amount, String status) {
+    public enum Channel { SSLCOMMERZ, LOCAL }
+
+    public record Payment(String id, UUID owner, Plan plan, BigDecimal amount, String status,
+                          Channel channel) {
         public boolean settled() {
             return "PAID".equals(status) || "REVIEW_REQUIRED".equals(status);
         }
@@ -50,31 +66,32 @@ public class PaymentStore {
         // The owner row lock serializes eligibility and pending-checkout checks.
         Long pending = jdbc.queryForObject("""
             SELECT count(*) FROM payment_transactions
-            WHERE owner_id=? AND status='PENDING' AND created_at>now()-interval '30 minutes'
+            WHERE owner_id=? AND channel='SSLCOMMERZ' AND status='PENDING'
+                  AND created_at>now()-interval '30 minutes'
             """, Long.class, owner);
 
         if (pending > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                "A checkout is already pending. Finish it or wait 30 minutes.");
+                "A checkout is already pending. Open it from payment activity or try again after it expires.");
         }
 
         String id = UUID.randomUUID().toString().replace("-", "").substring(0, 30);
-        jdbc.update("INSERT INTO payment_transactions(id,owner_id,plan,amount,status) VALUES (?,?,?,?,'PENDING')",
-            id, owner, plan.name(), plan.price);
+        jdbc.update("""
+            INSERT INTO payment_transactions(id,owner_id,plan,amount,status,channel)
+            VALUES (?,?,?,?,'PENDING','SSLCOMMERZ')
+            """, id, owner, plan.name(), plan.price);
         return id;
     }
 
     public List<Map<String, Object>> history(UUID owner) {
-        return jdbc.queryForList("""
-            SELECT id,plan,amount,status,created_at,paid_at FROM payment_transactions
+        return jdbc.queryForList(OWNER_PAYMENT_DETAILS + """
             WHERE owner_id=? ORDER BY created_at DESC LIMIT 100
             """, owner);
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> result(UUID owner, String id) {
-        var rows = jdbc.queryForList("""
-            SELECT id,plan,amount,status,created_at,paid_at FROM payment_transactions
+        var rows = jdbc.queryForList(OWNER_PAYMENT_DETAILS + """
             WHERE id=? AND owner_id=?
             """, id, owner);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction not found");
@@ -90,9 +107,16 @@ public class PaymentStore {
     }
 
     public Optional<Payment> find(String id) {
-        return jdbc.query("SELECT id,owner_id,plan,amount,status FROM payment_transactions WHERE id=?",
+        return jdbc.query("SELECT id,owner_id,plan,amount,status,channel FROM payment_transactions WHERE id=?",
             (rs, row) -> new Payment(rs.getString(1), rs.getObject(2, UUID.class),
-                Plan.valueOf(rs.getString(3)), rs.getBigDecimal(4), rs.getString(5)), id).stream().findFirst();
+                Plan.valueOf(rs.getString(3)), rs.getBigDecimal(4), rs.getString(5), Channel.valueOf(rs.getString(6))), id).stream().findFirst();
+    }
+
+    public void saveHostedUrl(String id, String url) {
+        jdbc.update("""
+            UPDATE payment_transactions SET checkout_url=?
+            WHERE id=? AND channel='SSLCOMMERZ' AND status='PENDING'
+            """, url, id);
     }
 
     @Transactional
@@ -110,16 +134,22 @@ public class PaymentStore {
         limits.lock(before.owner());
         Payment payment = find(id).orElseThrow();
 
+        if (payment.channel() != Channel.SSLCOMMERZ) {
+            throw new IllegalArgumentException("This payment does not use SSLCOMMERZ");
+        }
         if (payment.settled()) {
             return;
         }
 
-        validate(payment, validationId, verified);
+        boolean risky = verifyProviderPayment(payment, validationId, verified);
+        applyVerified(payment, validationId, risky);
+    }
+
+    private void applyVerified(Payment payment, String validationId, boolean risky) {
         SubscriptionWindow current = limits.window(payment.owner());
 
-        // Delayed, separately paid checkouts can arrive after another payment changed the plan.
-        // Keep a verified record for reconciliation instead of silently charging another month.
-        if (!current.canPurchase(payment.plan())) {
+        // A risk flag requires reconciliation, as does a delayed charge that no longer fits the plan.
+        if (risky || !current.canPurchase(payment.plan())) {
             settle(payment.id(), validationId, "REVIEW_REQUIRED");
             return;
         }
@@ -139,15 +169,17 @@ public class PaymentStore {
             status, validationId, id);
     }
 
-    private void validate(Payment payment, String validationId, JsonNode verified) {
+    private boolean verifyProviderPayment(Payment payment, String validationId, JsonNode verified) {
+        String riskLevel = verified == null ? "" : verified.path("risk_level").asText();
         if (verified == null || validationId == null
                 || !Set.of("VALID", "VALIDATED").contains(verified.path("status").asText())
                 || !payment.id().equals(verified.path("tran_id").asText())
                 || !validationId.equals(verified.path("val_id").asText())
                 || !"BDT".equals(verified.path("currency_type").asText(verified.path("currency").asText()))
-                || !"0".equals(verified.path("risk_level").asText())
+                || !Set.of("0", "1").contains(riskLevel)
                 || payment.amount().compareTo(new BigDecimal(verified.path("currency_amount").asText(verified.path("amount").asText("0")))) != 0) {
             throw new IllegalArgumentException("Payment could not be verified");
         }
+        return "1".equals(riskLevel);
     }
 }

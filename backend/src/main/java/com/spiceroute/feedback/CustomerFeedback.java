@@ -10,9 +10,20 @@ public class CustomerFeedback {
     @Id
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "table_id")
     private com.spiceroute.management.DiningTable diningTable;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private com.spiceroute.orders.RestaurantOrderRef restaurantOrder;
+
+    @Column(name="food_rating") private Integer foodRating;
+    @Column(name="environment_rating") private Integer environmentRating;
+    @Column(name="staff_rating") private Integer staffRating;
+    @Column(name="overall_rating") private Integer overallRating;
+    @Column(name="waiter_rating") private Integer waiterRating;
+    @Column(name="waiter_user_id") private UUID waiterUserId;
 
     @Column(nullable = false)
     private int rating;
@@ -39,8 +50,14 @@ public class CustomerFeedback {
     @Version
     private long version;
 
-    public UUID getTableId() { return diningTable.getId(); }
-    public UUID getBranchId() { return diningTable.getBranch().getId(); }
+    public UUID getTableId() { return diningTable == null ? null : diningTable.getId(); }
+    public UUID getBranchId() { return diningTable != null ? diningTable.getBranch().getId() : restaurantOrder.getBranchId(); }
+    public Integer getFoodRating(){return foodRating;}
+    public Integer getEnvironmentRating(){return environmentRating;}
+    public Integer getStaffRating(){return staffRating;}
+    public Integer getOverallRating(){return overallRating;}
+    public Integer getWaiterRating(){return waiterRating;}
+    public UUID getWaiterUserId(){return waiterUserId;}
     public long getVersion() { return version; }
     public void review(String status, String note) {
         reviewStatus = status;

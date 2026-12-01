@@ -34,6 +34,8 @@ npm run dev
 
 Open http://localhost:3000. The frontend forwards `/api/spice/*` to `BACKEND_URL`; this keeps browser sessions same-origin. Sign in again after upgrading. The old `NEXT_PUBLIC_API_URL` setting is no longer used. Backend health: http://localhost:8080/actuator/health.
 
+To run the hosted SSLCOMMERZ sandbox locally, install `cloudflared` and save your sandbox store ID and password in the ignored `backend/.env.sandbox` file. Start the backend with `node scripts/local-sandbox.mjs` in place of the Maven command above. Keep the launcher running while using billing. See [sandbox checkout setup](docs/week5-lifecycle.md#sslcommerz-sandbox-checkout).
+
 To seed a separate demo workspace after the backend starts, run `python3 scripts/seed.py` from the root. The script uses explicitly requested bearer sessions. Keep printed demo credentials private.
 
 ## Upgrade an existing local installation
@@ -43,6 +45,10 @@ To seed a separate demo workspace after the backend starts, run `python3 scripts
 3. Use the new source with the same Compose project name (`docker compose -p spice-route up -d` if needed) and database URL. Confirm the database is the intended one before booting the backend.
 4. Flyway V1 is byte-for-byte preserved. V2 adds indexes and V3 adds rate-limit buckets. Do not edit V1, run `flyway clean`, or remove Docker volumes.
 5. Reinstall frontend dependencies, restart backend and sign in again. Verify the workflows in `docs/verification.md`.
+
+## Restaurant ordering
+
+See [Week 6 ordering and service](docs/week6-ordering.md) for waiter sign-in, branch menus, table QR ordering, kitchen workflows, order-linked feedback, and the staging-first V12 and V13 migration steps.
 
 ## Design and architecture
 
@@ -67,7 +73,7 @@ npm run format:check
 npm run build
 ```
 
-GitHub Actions runs backend tests and the frontend type check/build. The PostgreSQL Testcontainers test needs Docker. See `docs/verification.md` for actual verification results and remaining release blockers. This revision was not compiled or integration-tested against PostgreSQL in its creation environment.
+GitHub Actions runs backend tests and the frontend type check and build. The PostgreSQL integration tests use Testcontainers and require Docker. See `docs/verification.md` for the release checklist.
 
 ## Refinement release
 

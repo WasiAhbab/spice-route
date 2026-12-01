@@ -29,7 +29,13 @@ public class FeedbackPageService {
     public record Entry(UUID id, int rating, String comment, String customer_name,
         String phone, String language, java.time.Instant created_at, String table_label,
         String review_status, String internal_note, long version, UUID branch_id,
-        String branch_name, String restaurant_name) {}
+        String branch_name, String restaurant_name,
+        @com.fasterxml.jackson.annotation.JsonProperty("food_rating") Integer foodRating,
+        @com.fasterxml.jackson.annotation.JsonProperty("environment_rating") Integer environmentRating,
+        @com.fasterxml.jackson.annotation.JsonProperty("staff_rating") Integer staffRating,
+        @com.fasterxml.jackson.annotation.JsonProperty("overall_rating") Integer overallRating,
+        @com.fasterxml.jackson.annotation.JsonProperty("waiter_rating") Integer waiterRating,
+        @com.fasterxml.jackson.annotation.JsonProperty("waiter_name") String waiterName) {}
     public record Page(List<Entry> content, int page, int size, long totalElements, long totalPages) {}
     public record Filter(UUID restaurant, UUID branch, LocalDate from, LocalDate to,
         Integer rating, UUID table, String status, String search, Boolean attention) {}
@@ -50,10 +56,11 @@ public class FeedbackPageService {
 
         // Scope by authenticated identity, even without a restaurant filter.
         StringBuilder sql = new StringBuilder("""
-            FROM feedback f JOIN restaurant_tables t ON t.id=f.table_id
-            JOIN branches b ON b.id=t.branch_id JOIN restaurants r ON r.id=b.restaurant_id
-            JOIN usable_tables q ON q.id=t.id
-            WHERE r.active AND NOT r.archived AND NOT b.archived AND
+            FROM feedback f LEFT JOIN restaurant_tables t ON t.id=f.table_id
+            LEFT JOIN restaurant_orders o ON o.id=f.order_id
+            LEFT JOIN users w ON w.id=f.waiter_user_id
+            JOIN branches b ON b.id=coalesce(t.branch_id,o.branch_id) JOIN restaurants r ON r.id=b.restaurant_id
+            WHERE (t.id IS NULL OR EXISTS (SELECT 1 FROM usable_tables q WHERE q.id=t.id)) AND r.active AND NOT r.archived AND NOT b.archived AND
             """);
         sql.append("OWNER".equals(actor.role()) ? " r.owner_id=:actor " :
             " EXISTS (SELECT 1 FROM branch_assignments a WHERE a.branch_id=b.id AND a.user_id=:actor) ");
@@ -101,7 +108,7 @@ public class FeedbackPageService {
         long pages=(total+SIZE-1)/SIZE;
         int actual=(int)Math.min(page,Math.max(0,pages-1));
         q.args().addValue("offset",(long)actual*SIZE);
-        var rows=jdbc.query("SELECT f.*, t.label AS table_label, b.id AS branch_id, b.name AS branch_name, r.name AS restaurant_name "
+        var rows=jdbc.query("SELECT f.*, COALESCE(t.label, 'Staff order') AS table_label, b.id AS branch_id, b.name AS branch_name, r.name AS restaurant_name, w.name AS waiter_name "
             +q.where()+" ORDER BY f.created_at DESC, f.id LIMIT 15 OFFSET :offset",q.args(),this::entry);
         return new Page(rows,actual,SIZE,total,pages);
     }
@@ -111,7 +118,8 @@ public class FeedbackPageService {
             rs.getString("customer_name"),rs.getString("phone"),rs.getString("language"),
             rs.getObject("created_at",OffsetDateTime.class).toInstant(),rs.getString("table_label"),
             rs.getString("review_status"),rs.getString("internal_note"),rs.getLong("version"),
-            rs.getObject("branch_id",UUID.class),rs.getString("branch_name"),rs.getString("restaurant_name"));
+            rs.getObject("branch_id",UUID.class),rs.getString("branch_name"),rs.getString("restaurant_name"),
+            (Integer)rs.getObject("food_rating"),(Integer)rs.getObject("environment_rating"),(Integer)rs.getObject("staff_rating"),(Integer)rs.getObject("overall_rating"),(Integer)rs.getObject("waiter_rating"),rs.getString("waiter_name"));
     }
 
     @Transactional(readOnly=true)
@@ -119,7 +127,7 @@ public class FeedbackPageService {
         Query q=scope(actor,filter);
         out.write("\ufeffDate,Restaurant,Branch,Table,Rating,Language,Comment,Review status\r\n");
         try {
-            jdbc.query("SELECT f.created_at,r.name,b.name,t.label,f.rating,f.language,f.comment,f.review_status "
+            jdbc.query("SELECT f.created_at,r.name,b.name,COALESCE(t.label, 'Staff order'),f.rating,f.language,f.comment,f.review_status "
                 +q.where()+" ORDER BY f.created_at DESC,f.id",q.args(),(org.springframework.jdbc.core.RowCallbackHandler) rs -> {
                 try {
                     for (int i=1;i<=8;i++) {

@@ -1,0 +1,121 @@
+/* Table preview and live feedback links */
+.directory-actions .table-preview-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--olive);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.directory-actions .table-preview-link svg {
+  flex-shrink: 0;
+}
+
+.directory-actions .table-preview-link:hover {
+  background: #e9ede2;
+  border-color: #c5cdbb;
+  color: #344533;
+}
+
+.directory-actions .table-preview-link:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 3px;
+}
+
+/* Customer contact details in authorized feedback listings */
+.feedback-contact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #f5f6f0;
+  border: 1px solid #e2e6da;
+  border-radius: 12px;
+}
+
+.feedback-contact-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.feedback-contact-item > svg {
+  flex-shrink: 0;
+  color: #657653;
+}
+
+.feedback-contact-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.feedback-contact-label {
+  color: #646c5e;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.feedback-contact-value {
+  color: #344533;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.feedback-contact-unavailable {
+  color: #686f62;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.feedback-contact-item a {
+  color: var(--olive);
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.feedback-contact-item a:hover {
+  color: #344533;
+  text-decoration: underline;
+}
+
+.feedback-contact-item a:focus-visible {
+  outline: 2px solid var(--olive);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+@media (max-width: 650px) {
+  .directory-actions .table-preview-link {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .feedback-contact {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 14px;
+  }
+}

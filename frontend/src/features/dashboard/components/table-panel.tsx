@@ -2,15 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import {
-  Download,
-  Pencil,
-  QrCode,
-  RefreshCw,
-  Search,
-  Eye,
-  ExternalLink,
-} from "lucide-react";
+import { Download, Pencil, QrCode, RefreshCw, Search, Eye, ExternalLink } from "lucide-react";
 
 import { request } from "@/lib/api";
 import { QrPreviewDialog } from "@/features/qr-studio/components/qr-preview-dialog";
@@ -22,9 +14,7 @@ type AddHandler = (
   extra?: object,
 ) => (event: FormEvent<HTMLFormElement>) => Promise<void>;
 
-type ActionHandler = (
-  work: () => Promise<unknown>,
-) => Promise<void>;
+type ActionHandler = (work: () => Promise<unknown>) => Promise<void>;
 
 type TablePanelProps = {
   tables: Row[];
@@ -36,17 +26,10 @@ type TablePanelProps = {
   refresh: () => Promise<void>;
 };
 
-export function TablePanel({
-  tables,
-  branch,
-  token,
-  busy,
-  add,
-  refresh,
-}: TablePanelProps) {
+export function TablePanel({ tables, branch, token, busy, add, refresh }: TablePanelProps) {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
-  const [qr,setQr]=useState<{table?:Row}|null>(null);
+  const [qr, setQr] = useState<{ table?: Row } | null>(null);
 
   const searchQuery = search.trim().toLowerCase();
 
@@ -54,23 +37,19 @@ export function TablePanel({
     (table.label || "").toLowerCase().includes(searchQuery),
   );
 
-  const hasActiveTables = tables.some(
-    (table) => table.active,
-  );
+  const hasActiveTables = tables.some((table) => table.active);
 
   function edit(table: Row) {
     setDialog({
       title: "Edit table",
 
-      description:
-        "Renaming this table preserves its existing QR code and all customer feedback.",
+      description: "Renaming this table preserves its existing QR code and all customer feedback.",
 
       submitLabel: "Save changes",
 
       fields: (
         <label>
           Table label
-
           <input
             name="name"
             defaultValue={table.label}
@@ -88,12 +67,7 @@ export function TablePanel({
           throw new Error("Table label cannot be empty.");
         }
 
-        await request(
-          `/manage/tables/${table.id}`,
-          token,
-          "PATCH",
-          { name },
-        );
+        await request(`/manage/tables/${table.id}`, token, "PATCH", { name });
 
         await refresh();
       },
@@ -114,28 +88,15 @@ export function TablePanel({
 
       destructive: rotate || !!table.active,
 
-      submitLabel: rotate
-        ? "Regenerate QR"
-        : table.active
-          ? "Disable table"
-          : "Enable table",
+      submitLabel: rotate ? "Regenerate QR" : table.active ? "Disable table" : "Enable table",
 
       submit: async () => {
         if (rotate) {
-          await request(
-            `/manage/tables/${table.id}/rotate-qr`,
-            token,
-            "POST",
-          );
+          await request(`/manage/tables/${table.id}/rotate-qr`, token, "POST");
         } else {
-          await request(
-            `/manage/tables/${table.id}`,
-            token,
-            "PATCH",
-            {
-              active: !table.active,
-            },
-          );
+          await request(`/manage/tables/${table.id}`, token, "PATCH", {
+            active: !table.active,
+          });
         }
 
         await refresh();
@@ -150,8 +111,7 @@ export function TablePanel({
           <h3>Table directory</h3>
 
           <p className="muted">
-            Manage tables, preview customer forms and download
-            printable QR codes.
+            Manage tables, preview customer forms and download printable QR codes.
           </p>
         </div>
 
@@ -159,7 +119,7 @@ export function TablePanel({
           type="button"
           className="secondary"
           disabled={!branch || busy || !hasActiveTables}
-          onClick={()=>setQr({})}
+          onClick={() => setQr({})}
         >
           <Download size={16} /> View bulk PDF
         </button>
@@ -173,7 +133,6 @@ export function TablePanel({
       >
         <label>
           Table label
-
           <input
             name="name"
             placeholder="T-01"
@@ -184,10 +143,7 @@ export function TablePanel({
           />
         </label>
 
-        <button
-          type="submit"
-          disabled={!branch || busy}
-        >
+        <button type="submit" disabled={!branch || busy}>
           Add table
         </button>
       </form>
@@ -200,9 +156,7 @@ export function TablePanel({
           aria-label="Search tables"
           placeholder="Search tables"
           value={search}
-          onChange={(event) =>
-            setSearch(event.target.value)
-          }
+          onChange={(event) => setSearch(event.target.value)}
         />
       </label>
 
@@ -211,11 +165,7 @@ export function TablePanel({
           <QrCode size={28} />
 
           <strong>
-            {!branch
-              ? "Choose a branch"
-              : searchQuery
-                ? "No matching tables"
-                : "No tables yet"}
+            {!branch ? "Choose a branch" : searchQuery ? "No matching tables" : "No tables yet"}
           </strong>
 
           <p>
@@ -229,10 +179,7 @@ export function TablePanel({
       )}
 
       {filtered.map((table) => (
-        <article
-          className="directory-row"
-          key={table.id}
-        >
+        <article className="directory-row" key={table.id}>
           <div className="directory-main">
             <span className="directory-icon">
               <QrCode size={21} />
@@ -241,11 +188,7 @@ export function TablePanel({
             <span>
               <strong>{table.label}</strong>
 
-              <small>
-                {table.active
-                  ? "Accepting feedback"
-                  : "Disabled"}
-              </small>
+              <small>{table.active ? "Taking orders" : "Disabled"}</small>
             </span>
           </div>
 
@@ -261,19 +204,19 @@ export function TablePanel({
                   aria-label={`Preview feedback form for ${table.label}`}
                 >
                   <Eye size={15} />
-                  Preview
+                  Feedback preview
                 </a>
 
                 <a
                   className="table-preview-link"
-                  href={`/feedback/${table.token}`}
+                  href={`/menu/${table.token}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Open the live customer feedback form"
-                  aria-label={`Open live feedback form for ${table.label}`}
+                  title="Open the live table menu"
+                  aria-label={`Open menu for ${table.label}`}
                 >
                   <ExternalLink size={14} />
-                  Live link
+                  Open menu
                 </a>
               </>
             )}
@@ -283,17 +226,12 @@ export function TablePanel({
               className="secondary"
               disabled={busy || !table.active}
               title="Preview table QR code"
-              onClick={()=>setQr({table})}
+              onClick={() => setQr({ table })}
             >
               <QrCode size={15} /> View QR
             </button>
 
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => edit(table)}
-            >
+            <button type="button" className="secondary" disabled={busy} onClick={() => edit(table)}>
               <Pencil size={15} />
               Edit
             </button>
@@ -321,13 +259,8 @@ export function TablePanel({
         </article>
       ))}
 
-      {qr && <QrPreviewDialog table={qr.table} branch={branch} close={()=>setQr(null)}/>}
-      {dialog && (
-        <ResourceDialog
-          spec={dialog}
-          close={() => setDialog(null)}
-        />
-      )}
+      {qr && <QrPreviewDialog table={qr.table} branch={branch} close={() => setQr(null)} />}
+      {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </section>
   );
 }

@@ -42,7 +42,10 @@ public class BillingController {
     @GetMapping
     Object history(@AuthenticationPrincipal AuthService.Actor actor) {
         owner(actor);
-        return Map.of("sandbox", true, "configured", gateway.configured(), "transactions", store.history(actor.id()));
+        boolean configured = gateway.configured();
+        return Map.of("sandbox", true, "configured", configured,
+            "mode", configured ? "SSLCOMMERZ" : "UNAVAILABLE",
+            "transactions", store.history(actor.id()));
     }
 
     @GetMapping("/result/{id}")
@@ -65,7 +68,7 @@ public class BillingController {
         owner(actor);
 
         if (!gateway.configured()) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Sandbox checkout is not configured.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SSLCOMMERZ sandbox checkout is not configured.");
         }
 
         if (input == null || input.plan() == null || input.plan() == Plan.FREE) {
@@ -81,7 +84,8 @@ public class BillingController {
 
         try {
             String checkoutUrl = gateway.checkout(id, input.plan().price, actor.name(), demoEmail, demoPhone);
-            return Map.of("url", checkoutUrl);
+            store.saveHostedUrl(id, checkoutUrl);
+            return Map.of("url", checkoutUrl, "channel", PaymentStore.Channel.SSLCOMMERZ);
         } catch (RuntimeException exception) {
             store.fail(id, "FAILED");
             throw exception;
@@ -104,6 +108,7 @@ public class BillingController {
         }
 
         PaymentStore.Payment payment = store.find(id)
+            .filter(row -> row.channel() == PaymentStore.Channel.SSLCOMMERZ)
             .orElseThrow(() -> new IllegalArgumentException("Unknown payment"));
 
         if ("success".equals(kind) || ("ipn".equals(kind) && validation != null && !validation.isBlank())) {

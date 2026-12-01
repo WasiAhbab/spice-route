@@ -1,0 +1,114 @@
+.auth-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(22px, 4vw, 64px);
+}
+.auth-inner {
+  width: min(100%, 430px);
+  margin: auto;
+  padding: 36px 0;
+}
+.auth-inner h1 {
+  font-size: clamp(38px, 5vw, 62px);
+  line-height: 1;
+  letter-spacing: -0.065em;
+}
+.auth-inner > p {
+  line-height: 1.6;
+}
+.auth-inner input,
+.auth-inner form button {
+  min-height: 46px;
+}
+.auth-inner form > button {
+  justify-content: space-between;
+}
+.auth-password {
+  display: grid;
+  gap: 7px;
+}
+.auth-password > div {
+  position: relative;
+}
+.auth-password input {
+  padding-right: 55px;
+}
+.auth-password button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--olive);
+  background: transparent;
+  min-width: 46px;
+  padding: 7px;
+}
+.auth-password button:hover:not(:disabled) {
+  background: #e8eee3;
+  transform: none;
+}
+.auth-role-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.auth-role-links a {
+  color: var(--olive);
+  text-underline-offset: 3px;
+  min-height: 32px;
+}
+.auth-art {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  margin: 16px 16px 16px 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #253d31;
+  color: #fff4e3;
+}
+.auth-art img {
+  object-fit: cover;
+  object-position: 55% 52%;
+}
+.auth-art::after {
+  content: "";
+  position: absolute;
+  inset: 36% 0 0;
+  background: linear-gradient(transparent, #101b13e8);
+}
+.auth-art-caption {
+  position: relative;
+  z-index: 1;
+  padding: clamp(20px, 4vw, 64px);
+}
+.auth-art-caption h2 {
+  margin: 0 0 12px;
+  font-size: clamp(31px, 5vw, 81px);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+}
+.auth-art-caption p {
+  max-width: 39ch;
+  color: #eeebdb;
+  line-height: 1.65;
+}
+@media (max-width: 680px) {
+  .auth-layout {
+    display: block;
+  }
+  .auth-form {
+    min-height: 100dvh;
+  }
+  .auth-art {
+    display: none;
+  }
+}

@@ -21,6 +21,8 @@ export type Subscription = {
   lockedTables: number;
 };
 
+type PaymentChannel = "LOCAL" | "SSLCOMMERZ";
+
 export type Payment = {
   id: string;
   plan: PlanName;
@@ -28,11 +30,16 @@ export type Payment = {
   status: string;
   created_at: string;
   paid_at: string | null;
+  channel?: PaymentChannel;
+  resumable?: boolean;
+  checkout_expired?: boolean;
+  checkout_url?: string | null;
 };
 
 export type Billing = {
   sandbox: boolean;
   configured: boolean;
+  mode?: PaymentChannel | "UNAVAILABLE";
   transactions: Payment[];
 };
 

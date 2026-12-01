@@ -19,18 +19,8 @@ import { ApiError, request, type Session } from "@/lib/api";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { SettingsPanel } from "@/features/dashboard/components/settings-panel";
 import { useToast } from "@/components/ui/toast";
+import { PlatformOverviewPanel, type PlatformOverview } from "./platform-overview";
 import { AdminDirectory, type AdminRow, type DirectorySection } from "./admin-directory";
-
-type Overview = {
-  metrics: Record<string, number>;
-  plans: { plan: string; total: number }[];
-  integrations: {
-    database: boolean;
-    sandboxConfigured: boolean;
-    aiConfigured: boolean;
-    emailConfigured: boolean;
-  };
-};
 
 type Section = DirectorySection | "overview" | "settings";
 const navigation = [
@@ -48,7 +38,7 @@ export function AdminWorkspace() {
   const router = useRouter();
   const toast = useToast();
   const [session, setSession] = useState<Session | null>(null);
-  const [overview, setOverview] = useState<Overview>();
+  const [overview, setOverview] = useState<PlatformOverview>();
   const [error, setError] = useState("");
   const [section, setSection] = useState<Section>("overview");
   const [dialog, setDialog] = useState<DialogSpec>();
@@ -57,7 +47,7 @@ export function AdminWorkspace() {
 
   const load = useCallback(async () => {
     try {
-      const data = await request<Overview>("/manage/admin/platform/overview");
+      const data = await request<PlatformOverview>("/manage/admin/platform/overview");
       setOverview(data);
       setError("");
     } catch (failure) {
@@ -163,7 +153,7 @@ export function AdminWorkspace() {
   const heading = navigation.find((item) => item.id === section)?.label;
   return (
     <div className="shell platform-shell">
-      <aside className={`sidebar admin-sidebar ${mobile ? "open" : ""}`}>
+      <aside id="admin-navigation" className={`sidebar admin-sidebar ${mobile ? "open" : ""}`}>
         <div className="brand">
           <ShieldCheck /> spice route
         </div>
@@ -171,6 +161,7 @@ export function AdminWorkspace() {
         {navigation.map(({ id, label, Icon }) => (
           <button
             key={id}
+            aria-current={section === id ? "page" : undefined}
             className={`nav ${section === id ? "selected" : ""}`}
             onClick={() => {
               setSection(id);
@@ -199,7 +190,8 @@ export function AdminWorkspace() {
         <header className="top">
           <button
             className="icon-btn mobile"
-            aria-label="Menu"
+            aria-label="Open platform navigation"
+            aria-controls="admin-navigation"
             aria-expanded={mobile}
             onClick={() => setMobile(!mobile)}
           >
@@ -210,93 +202,15 @@ export function AdminWorkspace() {
         </header>
         <div className="content platform-content">
           <p className="eyebrow">SPICE ROUTE CONTROL CENTER</p>
-          <h1>{heading}</h1>
+          <h1 data-motion="enter" key={section}>
+            {heading}
+          </h1>
           <p className="muted">
             Platform metadata only. Guest feedback, customer contacts, QR tokens and private AI
             reports are restricted.
           </p>
           {section === "overview" && (
-            <>
-              <div className="section-head">
-                <h3>Platform activity</h3>
-                <button className="secondary" onClick={() => void load()}>
-                  Refresh
-                </button>
-              </div>
-              {error && <p role="alert">{error}</p>}
-              {!overview ? (
-                <div className="panel" role="status">
-                  Loading platform metrics…
-                </div>
-              ) : (
-                <>
-                  <div className="metrics platform-metrics">
-                    {[
-                      ["Owner accounts", "owners"],
-                      ["Restaurants", "restaurants"],
-                      ["Branches", "branches"],
-                      ["Tables", "tables"],
-                      ["Paid subscriptions", "paid_active"],
-                      ["In grace period", "grace"],
-                      ["Payment review", "reconciliation"],
-                      ["AI reports this month", "ai_this_month"],
-                      ["Sandbox collections (BDT)", "sandbox_collections"],
-                      ["Notice failures", "notice_failures"],
-                    ].map(([label, key]) => (
-                      <section className="panel metric" key={key}>
-                        <span>{label}</span>
-                        <strong>
-                          {Number(overview.metrics[key] ?? 0).toLocaleString("en-BD")}
-                        </strong>
-                      </section>
-                    ))}
-                  </div>
-                  <div className="platform-panels">
-                    <section className="panel">
-                      <h3>Subscription distribution</h3>
-                      {overview.plans.length ? (
-                        overview.plans.map((plan) => (
-                          <div key={plan.plan} className="platform-plan">
-                            <div className="section-head">
-                              <span>{plan.plan}</span>
-                              <strong>{plan.total}</strong>
-                            </div>
-                            <progress
-                              max={Math.max(1, overview.metrics.owners)}
-                              value={plan.total}
-                              aria-label={`${plan.plan} subscriptions`}
-                            />
-                          </div>
-                        ))
-                      ) : (
-                        <p>No subscriptions yet.</p>
-                      )}
-                    </section>
-                    <section className="panel">
-                      <h3>Integration configuration</h3>
-                      <p className="muted">
-                        Configuration indicators are not external provider uptime tests.
-                      </p>
-                      {Object.entries(overview.integrations).map(([key, value]) => (
-                        <div className="record" key={key}>
-                          <span>
-                            {(
-                              {
-                                database: "Database connection",
-                                sandboxConfigured: "Sandbox gateway",
-                                aiConfigured: "Gemini AI",
-                                emailConfigured: "Renewal email",
-                              } as Record<string, string>
-                            )[key] ?? key}
-                          </span>
-                          <span className="tag">{value ? "Configured" : "Not configured"}</span>
-                        </div>
-                      ))}
-                    </section>
-                  </div>
-                </>
-              )}
-            </>
+            <PlatformOverviewPanel overview={overview} error={error} refresh={() => void load()} />
           )}
           {section !== "overview" && section !== "settings" && (
             <AdminDirectory key={section} section={section} revision={revision} manage={manage} />

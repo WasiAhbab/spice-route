@@ -178,3 +178,34 @@
     min-height: 100dvh;
   }
 }
+
+.platform-shell .admin-sidebar {
+  background: #1b352b;
+  color: #faf2e4;
+  scrollbar-width: thin;
+}
+
+.platform-shell .admin-sidebar .eyebrow {
+  color: #bfcdbb;
+}
+.platform-shell .admin-sidebar .nav {
+  color: #e7eddf;
+}
+.platform-shell .admin-sidebar .nav:hover:not(:disabled) {
+  color: #fff;
+  background: #fff2;
+}
+.platform-shell .admin-sidebar .nav.selected {
+  color: #193529;
+  background: #dbe9d4;
+}
+.platform-content .panel {
+  border-radius: 17px;
+}
+.platform-content > h1 {
+  letter-spacing: -0.065em;
+}
+
+.platform-shell .admin-sidebar .brand {
+  color: #fff3e1;
+}

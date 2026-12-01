@@ -1,100 +1,130 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import {
-  Leaf,
-  LayoutDashboard,
-  Store,
-  QrCode,
-  MessageSquare,
-  Sparkles,
-  Users,
-  LogOut,
-  Menu,
-  Settings,
-  CreditCard,
-} from "lucide-react";
+import { useRef, type ReactNode } from "react";
+import { LogOut, Menu, X } from "lucide-react";
+import { Brand } from "@/components/brand/brand";
 import { LifecycleBanner } from "@/features/billing/components/lifecycle-banner";
 import { useWorkspace } from "../hooks/workspace-context";
+import { currentWorkspacePage, workspaceNavigation } from "./workspace-navigation";
+import "../styles/workspace-shell.css";
 
-const navigation = [
-  { label: "Overview", path: "/dashboard", Icon: LayoutDashboard },
-  { label: "Restaurants", path: "/dashboard/restaurants", Icon: Store },
-  { label: "Tables & QR", path: "/dashboard/tables", Icon: QrCode },
-  { label: "Feedback", path: "/dashboard/feedback", Icon: MessageSquare },
-  { label: "AI insights", path: "/dashboard/insights", Icon: Sparkles },
-  { label: "Managers", path: "/dashboard/managers", Icon: Users, owner: true },
-  { label: "Subscription", path: "/dashboard/billing", Icon: CreditCard, owner: true },
-  { label: "Settings", path: "/dashboard/settings", Icon: Settings },
-];
+function WorkspaceNavigation({ path, close }: { path: string; close?: () => void }) {
+  const { session, signOut } = useWorkspace();
+  if (!session) return null;
+  return (
+    <>
+      <div className="route-sidebar-brand">
+        <Brand href="/dashboard" />
+        {close && (
+          <button
+            type="button"
+            className="route-sidebar-control"
+            aria-label="Close navigation"
+            onClick={close}
+          >
+            <X size={22} />
+          </button>
+        )}
+      </div>
+      <nav aria-label="Workspace navigation" className="route-sidebar-links">
+        {workspaceNavigation.map((group) => (
+          <div className="route-nav-group" key={group.label}>
+            <p>{group.label}</p>
+            {group.pages
+              .filter((page) => !page.owner || session.role === "OWNER")
+              .map(({ label, path: href, Icon }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={close}
+                  aria-current={path === href ? "page" : undefined}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {label}
+                </Link>
+              ))}
+          </div>
+        ))}
+      </nav>
+      <div className="route-sidebar-account">
+        <span className="route-sidebar-avatar" aria-hidden="true">
+          {session.name.slice(0, 1).toUpperCase()}
+        </span>
+        <div>
+          <strong>{session.name}</strong>
+          <small>{session.role.toLowerCase()}</small>
+        </div>
+        <button
+          type="button"
+          className="route-sidebar-control"
+          aria-label="Sign out"
+          onClick={() => void signOut()}
+        >
+          <LogOut size={18} />
+        </button>
+      </div>
+    </>
+  );
+}
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const { session, error, ready, signOut } = useWorkspace();
+  const { session, error, ready } = useWorkspace();
   const path = usePathname();
-  const [mobile, setMobile] = useState(false);
-  if (!session || !ready)
+  const dialog = useRef<HTMLDialogElement>(null);
+  const page = currentWorkspacePage(path);
+  if (!session || !ready) {
     return (
       <main className="center">
         {error ? (
-          <div role="alert">
-            {error}
+          <div className="panel">
+            <p role="alert">{error}</p>
             <button onClick={() => window.location.reload()}>Retry</button>
           </div>
         ) : (
-          <div className="workspace-loading">Opening workspace…</div>
+          <div className="route-loading" role="status">
+            <Brand />
+            <p>Opening your workspace…</p>
+            <div aria-hidden="true" />
+          </div>
         )}
       </main>
     );
-  const active = navigation.find((n) => n.path === path)?.label || "Workspace";
+  }
   return (
-    <div className="shell">
-      <aside className={mobile ? "sidebar open" : "sidebar"}>
-        <Link className="brand" href="/dashboard">
-          <Leaf /> spice route
-        </Link>
-        <p className="eyebrow">WORKSPACE</p>
-        {navigation
-          .filter((n) => !n.owner || session.role === "OWNER")
-          .map(({ label, path: href, Icon }) => (
-            <Link
-              key={href}
-              className={`nav ${path === href ? "selected" : ""}`}
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-              onClick={() => setMobile(false)}
-            >
-              <Icon size={19} />
-              {label}
-            </Link>
-          ))}
-        <div className="side-bottom">
-          <div className="avatar">{session.name.slice(0, 1).toUpperCase()}</div>
-          <div>
-            <strong>{session.name}</strong>
-            <small>{session.role.toLowerCase()}</small>
-          </div>
-          <button className="icon-btn" aria-label="Sign out" onClick={() => void signOut()}>
-            <LogOut size={18} />
-          </button>
-        </div>
+    <div className="route-dashboard">
+      <a className="route-skip" href="#workspace-content">
+        Skip to content
+      </a>
+      <aside className="route-sidebar">
+        <WorkspaceNavigation path={path} />
       </aside>
-      <main className="workspace">
-        <header className="top">
+      <dialog className="route-mobile-nav" ref={dialog} aria-label="Workspace navigation">
+        <WorkspaceNavigation path={path} close={() => dialog.current?.close()} />
+      </dialog>
+      <main className="route-workspace" id="workspace-content" tabIndex={-1}>
+        <header className="route-top">
           <button
-            className="icon-btn mobile"
-            onClick={() => setMobile(!mobile)}
-            aria-expanded={mobile}
-            aria-label="Menu"
+            type="button"
+            className="route-nav-toggle"
+            onClick={() => dialog.current?.showModal()}
+            aria-label="Open workspace navigation"
+            aria-haspopup="dialog"
           >
-            <Menu />
+            <Menu size={23} />
           </button>
-          <span>Workspace / {active}</span>
-          <span className="tag">{session.role}</span>
+          <span>
+            <Link href="/dashboard">Workspace</Link>
+            {page && <span> / {page.label}</span>}
+          </span>
+          <span className="route-role">{session.role.toLowerCase()}</span>
         </header>
-        <div className="content">
-          <p className="eyebrow">GUEST EXPERIENCE / {active.toUpperCase()}</p>
-          <h1>{active === "Overview" ? "Your guest experience." : active}</h1>
+        <div className="route-content">
+          <div className="route-page-heading" data-motion="enter" key={path}>
+            <h1>{page?.label ?? "Workspace"}</h1>
+            {page?.description && <p>{page.description}</p>}
+          </div>
           <LifecycleBanner />
           {children}
         </div>

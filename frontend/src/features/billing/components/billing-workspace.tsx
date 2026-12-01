@@ -2,6 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  CircleHelp,
+  FlaskConical,
+  ReceiptText,
+  Wallet,
+} from "lucide-react";
+import { hostedCheckoutUrl, paymentPath, paymentStatus } from "../checkout";
+import "../styles/billing-workspace.css";
 import { useRouter } from "next/navigation";
 import { useWorkspace, useWorkspaceQuery } from "@/features/dashboard/hooks/workspace-context";
 import { RetentionPanel } from "./retention-panel";
@@ -9,8 +19,8 @@ import { PaymentResult } from "./payment-result";
 import { PlanCards } from "./plan-cards";
 import { CheckoutConfirmation } from "./checkout-confirmation";
 import { SubscriptionSummary } from "./subscription-summary";
-import { formatPrice, type PlanName } from "../plan-catalog";
-import type { Billing, Subscription } from "../types";
+import { formatPrice, plans, type PlanName } from "../plan-catalog";
+import { formatSubscriptionDate, type Billing, type Subscription } from "../types";
 
 type Props = { initialPlan?: PlanName; transaction?: string };
 
@@ -25,6 +35,15 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
   const [openedPlan, setOpenedPlan] = useState<PlanName>();
 
   const subscription = current.data;
+  const configured = Boolean(billing.data?.configured && billing.data.mode !== "LOCAL");
+  const pending = configured
+    ? billing.data?.transactions.find(
+        (entry) =>
+          entry.channel === "SSLCOMMERZ" &&
+          entry.resumable &&
+          hostedCheckoutUrl(entry.checkout_url),
+      )
+    : undefined;
   const selected = manualPlan ?? (initialPlan !== dismissedPlan ? initialPlan : undefined);
   const ready = Boolean(
     subscription &&
@@ -87,37 +106,73 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
   if (!owner) return <p>Only restaurant owners can manage subscriptions.</p>;
 
   return (
-    <>
+    <div className="billing-workspace">
       {transaction && (
         <PaymentResult
           key={transaction}
           transaction={transaction}
+          configured={configured}
           close={() => {
             refresh.current();
             router.replace("/dashboard/billing", { scroll: false });
           }}
         />
       )}
-      <p className="muted">
-        Grow your workspace at your own pace. Sandbox subscriptions are demonstrations, not real
-        purchases.
-      </p>
-      <SubscriptionSummary
-        subscription={subscription}
-        error={current.error}
-        loading={current.loading || billing.loading}
-        onRefresh={() => refresh.current()}
-      />
+      <div className="billing-overview">
+        <section className="billing-hero" aria-labelledby="billing-intro-title">
+          <div className="billing-hero-icon">
+            <Wallet size={23} aria-hidden="true" />
+          </div>
+          <h2 id="billing-intro-title">Plan & billing</h2>
+          <p>See what your workspace includes, compare plans, and track subscription activity.</p>
+          <a href="#workspace-plans">
+            Compare plans <ArrowDown size={15} aria-hidden="true" />
+          </a>
+        </section>
+        <SubscriptionSummary
+          subscription={subscription}
+          error={current.error}
+          loading={current.loading}
+          onRefresh={() => refresh.current()}
+        />
+      </div>
 
       {subscription &&
         subscription.lockedRestaurants + subscription.lockedBranches + subscription.lockedTables >
           0 && <RetentionPanel changed={() => refresh.current()} />}
 
-      {billing.data && !billing.data.configured && (
-        <p className="muted">
-          Sandbox checkout is unavailable until the store credentials and callback URL are
-          configured.
-        </p>
+      {billing.error ? (
+        <div className="billing-banner" role="alert">
+          <CircleHelp aria-hidden="true" />
+          <div>
+            <strong>Payment activity could not load</strong>
+            <p>{billing.error}</p>
+          </div>
+          <button type="button" className="secondary" onClick={billing.retry}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        billing.data && (
+          <div className="billing-banner">
+            <FlaskConical aria-hidden="true" />
+            <div>
+              <strong>
+                {configured ? "SSLCOMMERZ sandbox" : "SSLCOMMERZ sandbox unavailable"}
+              </strong>
+              <p>
+                {configured
+                  ? "Complete your subscription on the SSLCOMMERZ test payment page."
+                  : "Connect a SSLCOMMERZ sandbox store to enable subscription checkout on this server."}
+              </p>
+            </div>
+            {pending && pending.id !== transaction && (
+              <Link className="marketing-button" href={paymentPath(pending.id)}>
+                Resume checkout <ArrowUpRight size={16} />
+              </Link>
+            )}
+          </div>
+        )
       )}
       {selected && !ready && (
         <p role="status" className="muted">
@@ -137,40 +192,62 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
         </section>
       )}
 
-      <PlanCards
-        current={subscription?.plan}
-        renewalAvailable={subscription?.renewalAvailable}
-        inGrace={subscription?.lifecycle === "GRACE"}
-        onChoose={setManualPlan}
-        disabled={!ready || !billing.data?.configured}
-      />
-
-      <section className="panel">
-        <h3>Sandbox transaction history</h3>
+      <section
+        id="workspace-plans"
+        className="billing-plans"
+        aria-labelledby="workspace-plans-title"
+      >
+        <div className="billing-section-heading">
+          <h2 id="workspace-plans-title">Workspace plans</h2>
+          <p>All prices are in BDT. Paid plans renew manually.</p>
+        </div>
+        <PlanCards
+          current={subscription?.plan}
+          renewalAvailable={subscription?.renewalAvailable}
+          inGrace={subscription?.lifecycle === "GRACE"}
+          onChoose={setManualPlan}
+          disabled={!ready}
+        />
+      </section>
+      <section className="panel billing-activity" aria-labelledby="payment-activity-title">
+        <div className="billing-section-heading">
+          <h2 id="payment-activity-title">Payment activity</h2>
+          <p>Open a transaction to check its status or resume checkout.</p>
+        </div>
         {billing.data?.transactions.length ? (
-          billing.data.transactions.map((payment) => (
-            <div className="record" key={payment.id}>
-              <div>
-                <strong>
-                  {payment.plan} · ৳{formatPrice(payment.amount)}
-                </strong>
-                <small>
-                  {payment.id} · {new Date(payment.created_at).toLocaleString("en-BD")}
-                </small>
-                {payment.status === "REVIEW_REQUIRED" && (
-                  <small>
-                    Payment verified; subscription unchanged. Contact platform support for
-                    reconciliation.
-                  </small>
-                )}
-              </div>
-              <Link href={`/dashboard/billing?transaction=${payment.id}`} className="tag">
-                {payment.status === "REVIEW_REQUIRED" ? "Review required" : payment.status}
-              </Link>
-            </div>
-          ))
+          <ul className="billing-ledger">
+            {billing.data.transactions.map((payment) => (
+              <li key={payment.id}>
+                <Link href={paymentPath(payment.id)} className="billing-ledger-row">
+                  <span className="billing-ledger-icon">
+                    <ReceiptText size={19} aria-hidden="true" />
+                  </span>
+                  <span className="billing-ledger-meta">
+                    <strong>
+                      {plans.find((plan) => plan.id === payment.plan)?.name ?? payment.plan}
+                    </strong>
+                    <small>
+                      {formatSubscriptionDate(payment.created_at)} ·{" "}
+                      {payment.channel === "LOCAL" ? "Archived local test" : "SSLCOMMERZ sandbox"}
+                    </small>
+                  </span>
+                  <strong className="billing-ledger-price">৳{formatPrice(payment.amount)}</strong>
+                  <span className="billing-ledger-status" data-status={payment.status}>
+                    {paymentStatus(payment)}
+                  </span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <p className="muted">{billing.error || "No sandbox transactions yet."}</p>
+          <p className="billing-empty" role="status">
+            {billing.loading
+              ? "Loading payment activity…"
+              : billing.error
+                ? "Payment activity is unavailable."
+                : "Your test transactions will appear here."}
+          </p>
         )}
       </section>
 
@@ -179,10 +256,10 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
           key={selected}
           selected={selected}
           current={subscription}
-          configured={billing.data.configured}
+          configured={configured}
           close={closeConfirmation}
         />
       )}
-    </>
+    </div>
   );
 }

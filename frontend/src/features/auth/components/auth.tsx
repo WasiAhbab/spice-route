@@ -2,15 +2,24 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { Brand } from "@/components/brand/brand";
+import "../styles/restaurant-auth.css";
 import { useRouter } from "next/navigation";
 import { request, type Session } from "@/lib/api";
 import { formatPrice, planPath, plans, type PlanName } from "@/features/billing/plan-catalog";
-import { ArrowUpRight, Leaf } from "lucide-react";
+import { paymentPath } from "@/features/billing/checkout";
+import { ArrowUpRight, Eye, EyeOff } from "lucide-react";
 
-type AuthProps = { initialRegister?: boolean; selectedPlan?: PlanName };
+type AuthProps = { initialRegister?: boolean; selectedPlan?: PlanName; paymentReference?: string };
 
-function authDestination(session: Session, selectedPlan?: PlanName): string {
+function authDestination(
+  session: Session,
+  selectedPlan?: PlanName,
+  paymentReference?: string,
+): string {
   if (session.role === "ADMIN") return "/admin";
+  if (session.role === "OWNER" && paymentReference) return paymentPath(paymentReference);
   if (session.role === "OWNER" && selectedPlan) {
     return planPath("/dashboard/billing", selectedPlan);
   }
@@ -18,17 +27,22 @@ function authDestination(session: Session, selectedPlan?: PlanName): string {
   return "/dashboard";
 }
 
-export default function Auth({ initialRegister = false, selectedPlan }: AuthProps) {
+export default function Auth({
+  initialRegister = false,
+  selectedPlan,
+  paymentReference,
+}: AuthProps) {
   const register = initialRegister;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [checking, setChecking] = useState(Boolean(selectedPlan));
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [checking, setChecking] = useState(Boolean(selectedPlan || paymentReference));
   const router = useRouter();
   const selection = plans.find((plan) => plan.id === selectedPlan);
 
   // A signed-in owner can continue directly to checkout without creating another account.
   useEffect(() => {
-    if (!selectedPlan) {
+    if (!selectedPlan && !paymentReference) {
       setChecking(false);
       return;
     }
@@ -38,7 +52,7 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
     request<Session>("/auth/me")
       .then((session) => {
         if (!active) return;
-        router.replace(authDestination(session, selectedPlan));
+        router.replace(authDestination(session, selectedPlan, paymentReference));
       })
       .catch(() => {
         if (active) setChecking(false);
@@ -47,21 +61,18 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
     return () => {
       active = false;
     };
-  }, [router, selectedPlan]);
+  }, [router, selectedPlan, paymentReference]);
 
   return (
     <main className="auth-layout">
       <section className="auth-form">
-        <div className="brand">
-          <Leaf size={25} /> spice route<span> / workspace</span>
-        </div>
-        <div className="auth-inner">
-          <p className="eyebrow">GUEST EXPERIENCE PLATFORM</p>
+        <Brand />
+        <div className="auth-inner" data-motion="enter">
           <h1>{register ? "Create your workspace." : "Welcome back."}</h1>
           <p className="muted">
             {register
-              ? "Start listening to your guests today."
-              : "Sign in to see what your guests are saying."}
+              ? "Set up your restaurant, invite staff, and create your first table menu."
+              : "Sign in with your restaurant owner or manager account."}
           </p>
           {selection && (
             <div className="auth-plan-selection">
@@ -75,7 +86,14 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
               <Link href="/#pricing">Change plan</Link>
             </div>
           )}
-          {checking && <p role="status" className="muted">Checking your workspace…</p>}
+          {paymentReference && (
+            <p className="auth-plan-selection">Sign in to check your subscription payment.</p>
+          )}
+          {checking && (
+            <p role="status" className="muted">
+              Checking your workspace…
+            </p>
+          )}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -90,7 +108,7 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
                   "POST",
                   data,
                 );
-                router.replace(authDestination(session, selectedPlan));
+                router.replace(authDestination(session, selectedPlan, paymentReference));
               } catch (e) {
                 setError((e as Error).message);
               } finally {
@@ -114,16 +132,27 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
                 placeholder="you@restaurant.com"
               />
             </label>
-            <label>
-              Password
-              <input
-                name="password"
-                type="password"
-                required
-                minLength={8}
-                autoComplete={register ? "new-password" : "current-password"}
-              />
-            </label>
+            <div className="auth-password">
+              <label htmlFor="restaurant-password">Password</label>
+              <div>
+                <input
+                  id="restaurant-password"
+                  name="password"
+                  type={passwordVisible ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete={register ? "new-password" : "current-password"}
+                />
+                <button
+                  type="button"
+                  aria-label={passwordVisible ? "Hide password" : "Show password"}
+                  aria-pressed={passwordVisible}
+                  onClick={() => setPasswordVisible(!passwordVisible)}
+                >
+                  {passwordVisible ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
+            </div>
             {error && (
               <p role="alert" className="error">
                 {error}
@@ -140,34 +169,24 @@ export default function Auth({ initialRegister = false, selectedPlan }: AuthProp
               {register ? "Sign in" : "Create an account"}
             </Link>
           </p>
-          <p className="muted">
-            <Link className="link" href="/admin/login">Platform administrator sign-in</Link>
-          </p>
         </div>
-        <small>Built for hospitality. Designed for people.</small>
+        <nav className="auth-role-links" aria-label="Other sign-in options">
+          <Link href="/waiter/login">Waiter sign-in</Link>
+          <Link href="/admin/login">Platform admin</Link>
+        </nav>
       </section>
-      <section className="auth-art">
-        <div className="orb" />
-        <div className="art-content">
-          <p className="eyebrow">01 / THE BIG PICTURE</p>
-          <h2>
-            Good food.
-            <br />
-            Better listening.
-          </h2>
-          <p>Every table has a story. Bring them together.</p>
-          <div className="art-card">
-            <span>Guest experience</span>
-            <strong>Listen. Learn. Improve.</strong>
-            <div className="art-bars">
-              {[36, 52, 41, 72, 59, 85, 68, 94].map((h, i) => (
-                <i key={i} style={{ height: h }} />
-              ))}
-            </div>
-            <small>Illustrative analytics preview</small>
-          </div>
+      <aside className="auth-art">
+        <Image
+          src="/images/bistro-before-service.webp"
+          alt=""
+          fill
+          sizes="(max-width: 680px) 0px, 50vw"
+        />
+        <div className="auth-art-caption">
+          <h2>Ready for service.</h2>
+          <p>Menus, kitchen tickets, and guest feedback in your restaurant workspace.</p>
         </div>
-      </section>
+      </aside>
     </main>
   );
 }

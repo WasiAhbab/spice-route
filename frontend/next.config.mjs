@@ -3,6 +3,7 @@ const backendUrl = (process.env.BACKEND_URL || "http://localhost:8080").replace(
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
+  devIndicators: false,
   async rewrites() {
     return [{ source: "/api/spice/:path*", destination: `${backendUrl}/api/:path*` }];
   },

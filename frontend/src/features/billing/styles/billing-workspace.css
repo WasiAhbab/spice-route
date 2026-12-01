@@ -1,0 +1,233 @@
+.billing-workspace {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.billing-overview {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(320px, 1.15fr);
+  align-items: stretch;
+  gap: 16px;
+}
+
+.billing-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  min-height: 230px;
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 18px;
+  color: #f8f4e7;
+  background: linear-gradient(145deg, #25392e, #374637);
+}
+
+.billing-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 12% -90% -70% 44%;
+  transform: rotate(-18deg);
+  border: 1px solid #f7e7ba33;
+  border-radius: 40%;
+  box-shadow:
+    0 0 0 28px #f7e7ba0a,
+    0 0 0 56px #f7e7ba08,
+    0 0 0 84px #f7e7ba05;
+}
+
+.billing-hero h2 {
+  margin: 20px 0 8px;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1;
+}
+
+.billing-hero p {
+  max-width: 28ch;
+  margin-bottom: 16px;
+  color: #e0e5d6;
+  line-height: 1.65;
+}
+
+.billing-hero-icon,
+.billing-ledger-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #495e46;
+  background: #edf0e5;
+}
+
+.billing-hero a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #fff4cf;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.billing-overview .subscription-summary {
+  margin: 0;
+  border-radius: 18px;
+}
+
+.billing-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid #e4dbc2;
+  border-radius: 14px;
+  background: #f9f4e8;
+  color: #3b392d;
+}
+
+.billing-banner > svg {
+  flex: none;
+  color: #776335;
+}
+
+.billing-banner p,
+.billing-section-heading p {
+  margin: 4px 0 0;
+  line-height: 1.55;
+}
+
+.billing-banner > :last-child:not(div) {
+  margin-inline-start: auto;
+}
+
+.billing-plans {
+  scroll-margin-top: 24px;
+}
+
+.billing-section-heading {
+  margin-bottom: 16px;
+}
+
+.billing-section-heading h2 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+}
+
+.billing-section-heading p,
+.billing-empty {
+  color: #61675c;
+}
+
+.billing-workspace .plan-grid {
+  margin: 0;
+}
+
+.billing-workspace .plan-card {
+  border-radius: 16px;
+}
+
+.billing-workspace .plan-card button,
+.billing-workspace .marketing-button,
+.billing-workspace .result-actions button {
+  min-height: 44px;
+}
+
+.billing-activity {
+  margin: 0;
+  border-radius: 18px;
+}
+
+.billing-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.billing-ledger li + li {
+  border-top: 1px solid var(--line);
+}
+
+.billing-ledger-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.billing-ledger-row:hover {
+  background: #f3f5ed;
+}
+
+.billing-ledger-meta small {
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+.billing-ledger-status {
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: #604b21;
+  background: #f4ebd0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.billing-ledger-status[data-status="PAID"] {
+  color: #254d29;
+  background: #e5efe2;
+}
+
+.billing-ledger-status[data-status="FAILED"],
+.billing-ledger-status[data-status="CANCELLED"] {
+  color: #693e39;
+  background: #f5e9e4;
+}
+
+.billing-empty {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+@media (max-width: 1050px) {
+  .billing-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 580px) {
+  .billing-banner {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .billing-banner > div {
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .billing-ledger-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .billing-ledger-row > svg {
+    display: none;
+  }
+
+  .billing-ledger-status {
+    grid-column: 2 / 4;
+    justify-self: start;
+  }
+}

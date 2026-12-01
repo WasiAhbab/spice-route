@@ -10,7 +10,7 @@ public class DiningTable {
     @Id
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
     @JoinColumn(name = "branch_id")
     private Branch branch;
 

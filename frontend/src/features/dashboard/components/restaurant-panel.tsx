@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Archive, Building2, MapPin, Pencil, Plus, RotateCcw, Search } from "lucide-react";
-import { request } from "@/lib/api";
+import { archiveLocation, editLocation, guestBranding } from "./location-dialogs";
 import type { Overview, Row } from "../types";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
 
@@ -41,90 +41,6 @@ export function RestaurantPanel({
     restaurants.find((r) => r.id === restaurant) ||
     restaurants[0];
 
-  function edit(row: Row, type: "restaurants" | "branches") {
-    const branch = type === "branches";
-    setDialog({
-      title: `Edit ${branch ? "branch" : "restaurant"}`,
-      description: "Update the details shown in your workspace and guest feedback form.",
-      submitLabel: "Save changes",
-      fields: (
-        <>
-          <label>
-            Name
-            <input name="name" required maxLength={120} defaultValue={row.name} />
-          </label>
-          {branch && (
-            <label>
-              Address
-              <input name="address" maxLength={300} defaultValue={row.address || ""} />
-            </label>
-          )}
-        </>
-      ),
-      submit: async (data) => {
-        await request(`/manage/${type}/${row.id}`, undefined, "PATCH", Object.fromEntries(data));
-        await refresh();
-      },
-    });
-  }
-  function branding(row: Row) {
-    setDialog({
-      title: "Guest feedback settings",
-      description:
-        "Customize messages shown to guests in every language. Leave them empty to use the built-in translated text. Contact collection remains optional for guests.",
-      submitLabel: "Save feedback settings",
-      fields: (
-        <>
-          <label>
-            Welcome message
-            <textarea
-              name="welcome"
-              rows={3}
-              maxLength={240}
-              defaultValue={row.welcome_message || ""}
-            />
-          </label>
-          <label>
-            Thank-you message
-            <textarea
-              name="thanks"
-              rows={3}
-              maxLength={240}
-              defaultValue={row.thank_you_message || ""}
-            />
-          </label>
-          <label className="check-inline">
-            <input name="contact" type="checkbox" defaultChecked={row.collect_contact !== false} />{" "}
-            Allow optional name and phone fields
-          </label>
-        </>
-      ),
-      submit: async (data) => {
-        await request(`/manage/restaurants/${row.id}/branding`, undefined, "PATCH", {
-          welcomeMessage: data.get("welcome"),
-          thankYouMessage: data.get("thanks"),
-          collectContact: data.has("contact"),
-        });
-        await refresh();
-      },
-    });
-  }
-  function archive(row: Row, type: "restaurants" | "branches") {
-    const restoring = !!row.archived;
-    const kind = type === "branches" ? "branch" : "restaurant";
-    setDialog({
-      title: `${restoring ? "Restore" : "Archive"} ${row.name}?`,
-      description: restoring
-        ? `Return this ${kind} to the active workspace. Previously disabled tables remain disabled. A suspended restaurant must be reactivated by the platform administrator.`
-        : `This ${kind} will leave the active workspace and its QR links will stop accepting feedback. Existing feedback, tables, reports and manager assignments will be retained. You can restore it later.`,
-      submitLabel: restoring ? "Restore" : "Archive",
-      destructive: !restoring,
-      submit: async () => {
-        await request(`/manage/${type}/${row.id}`, undefined, "PATCH", { archived: !restoring });
-        await refresh();
-      },
-    });
-  }
   const branches = overview.branches.filter((b) => b.restaurant_id === chosen?.id && visible(b));
   return (
     <div className="management-area">
@@ -200,7 +116,7 @@ export function RestaurantPanel({
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => edit(r, "restaurants")}
+                    onClick={() => setDialog(editLocation(r, "restaurants", refresh))}
                   >
                     <Pencil size={15} /> Edit
                   </button>
@@ -208,7 +124,7 @@ export function RestaurantPanel({
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => branding(r)}
+                    onClick={() => setDialog(guestBranding(r, refresh))}
                   >
                     Guest form
                   </button>
@@ -216,7 +132,7 @@ export function RestaurantPanel({
                     type="button"
                     className="secondary"
                     disabled={busy}
-                    onClick={() => archive(r, "restaurants")}
+                    onClick={() => setDialog(archiveLocation(r, "restaurants", refresh))}
                   >
                     {r.archived ? <RotateCcw size={15} /> : <Archive size={15} />}{" "}
                     {r.archived ? "Restore" : "Archive"}
@@ -295,13 +211,17 @@ export function RestaurantPanel({
                 )}
               {owner && (
                 <div className="directory-actions">
-                  <button className="secondary" disabled={busy} onClick={() => edit(b, "branches")}>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => setDialog(editLocation(b, "branches", refresh))}
+                  >
                     <Pencil size={15} /> Edit
                   </button>
                   <button
                     className="secondary"
                     disabled={busy}
-                    onClick={() => archive(b, "branches")}
+                    onClick={() => setDialog(archiveLocation(b, "branches", refresh))}
                   >
                     {b.archived ? <RotateCcw size={15} /> : <Archive size={15} />}{" "}
                     {b.archived ? "Restore" : "Archive"}

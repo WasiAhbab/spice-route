@@ -1,0 +1,25 @@
+.legal-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px 18px;
+}
+.legal-page header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: clamp(23px, 5vw, 56px);
+}
+.legal-page article {
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--olive);
+  border-radius: 18px;
+  padding: clamp(20px, 5vw, 52px);
+  background: var(--paper);
+}
+.legal-page article p {
+  color: var(--muted);
+  line-height: 1.75;
+  max-width: 70ch;
+}

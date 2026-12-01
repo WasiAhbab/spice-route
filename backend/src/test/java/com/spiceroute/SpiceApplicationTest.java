@@ -41,8 +41,219 @@ class SpiceApplicationTest {
     @Autowired com.spiceroute.feedback.FeedbackPageService pages;
     @Autowired com.spiceroute.subscription.EntitlementService limits;
     @Autowired com.spiceroute.billing.PaymentStore payments;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.spiceroute.billing.SslCommerzSandbox gateway;
     @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired com.spiceroute.orders.MenuService menus;
+    @Autowired com.spiceroute.orders.OrderService orders;
+    @Autowired com.spiceroute.orders.OrderTickets tickets;
+    @Autowired com.spiceroute.orders.RecommendationService recommendations;
+
+    @Test
+    void waiterOrderingIsTenantScopedIdempotentAndOrderFeedbackIsAnonymousAndUnique() throws Exception {
+        var owner=createOwner();
+        UUID restaurant=id(management.restaurant(owner,entry("Ordering test",null,null)));
+        UUID branch=id(management.branch(owner,entry("Dining",restaurant,null)));
+        UUID diningTable = id(management.table(owner,entry("A1",null,branch)));
+        UUID burger=menus.addItem(owner,restaurant,new com.spiceroute.orders.MenuService.ItemInput("Burger","Burgers","",new java.math.BigDecimal("450.00"),java.util.List.of("halal")));
+        UUID fries=menus.addItem(owner,restaurant,new com.spiceroute.orders.MenuService.ItemInput("Fries","Sides","",new java.math.BigDecimal("120.00"),java.util.List.of("halal")));
+        menus.pairing(owner,restaurant,new com.spiceroute.orders.MenuService.PairingInput(burger,fries,"Popular choice"));
+        assertTrue(recommendations.suggest(branch,java.util.List.of(burger),java.util.List.of("halal")).stream().anyMatch(i->fries.equals(i.get("id"))));
+
+        UUID waiterId=auth.createUser(new AuthService.Credentials(UUID.randomUUID()+"@example.test","ExamplePass123!","Waiter"),"WAITER");
+        jdbc.update("insert into branch_assignments(user_id,branch_id) values(?,?)",waiterId,branch);
+        var waiter=new AuthService.Actor(waiterId,"WAITER","Waiter");
+        String waiterEmail=jdbc.queryForObject("select email from users where id=?",String.class,waiterId);
+        assertEquals("WAITER",auth.loginWaiter(new AuthService.Credentials(waiterEmail,"ExamplePass123!",null)).role());
+        assertThrows(ResponseStatusException.class,()->auth.login(new AuthService.Credentials(waiterEmail,"ExamplePass123!",null)));
+
+        String session = auth.loginWaiter(new AuthService.Credentials(waiterEmail, "ExamplePass123!", null)).token();
+        var get = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+            "/api/orders/branches/{branchId}/menu", branch).header("Authorization", "Bearer " + session);
+        mvc.perform(get).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].dietary_tags[0]").value("halal"));
+
+
+        var request=new com.spiceroute.orders.OrderService.CreateOrder(java.util.List.of(new com.spiceroute.orders.OrderService.RequestedItem(burger,1)),"");
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var a=pool.submit(()->orders.placeForStaff(waiter,branch,"same-idempotency-key-01",request));
+            var b=pool.submit(()->orders.placeForStaff(waiter,branch,"same-idempotency-key-01",request));
+            assertEquals(a.get().get("id"),b.get().get("id"));
+        } finally { pool.shutdownNow(); }
+        var order=orders.placeForStaff(waiter,branch,"feedback-idempotency-01",request);
+        UUID publicToken=(UUID)order.get("public_token");
+        var otherOwner=createOwner();UUID otherRestaurant=id(management.restaurant(otherOwner,entry("Other restaurant",null,null)));
+        UUID otherBranch=id(management.branch(otherOwner,entry("Other branch",otherRestaurant,null)));
+        assertThrows(ResponseStatusException.class,()->tickets.kitchen(waiter,otherBranch));
+        UUID foreignTable = id(management.table(otherOwner, entry("Other", null, otherBranch)));
+        var foreignOrder = new com.spiceroute.orders.OrderService.CreateOrder(request.items(), "", foreignTable);
+        assertThrows(ResponseStatusException.class,
+            () -> orders.placeForStaff(waiter, branch, "foreign-table-idempotency-01", foreignOrder));
+        var tableOrder = new com.spiceroute.orders.OrderService.CreateOrder(request.items(), "At table", diningTable);
+        assertEquals("A1", orders.placeForStaff(waiter, branch, "assigned-table-idempotency-01", tableOrder).get("table_label"));
+
+        var actorManager=new AuthService.Actor(UUID.randomUUID(),"MANAGER","Other manager");
+        assertThrows(ResponseStatusException.class,()->menus.branchMenu(actorManager,branch));
+
+        UUID staffOrder=(UUID)order.get("id");
+        jdbc.update("update restaurant_orders set status='SERVED' where id=?",staffOrder);
+        var ratings=new com.spiceroute.orders.OrderFeedbackController.Ratings(5,4,5,5,5,"Good service");
+        var feedbackRequest=org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .post("/api/public/feedback/order/"+publicToken).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("food",5,"environment",4,"staff",5,"overall",5,"waiter",5,"comment","Good service")));
+        mvc.perform(feedbackRequest).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+        mvc.perform(feedbackRequest).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isConflict());
+        var page=pages.page(owner,new com.spiceroute.feedback.FeedbackPageService.Filter(null,branch,null,null,null,null,null,null,null),0);
+        assertTrue(page.content().stream().anyMatch(row->"Staff order".equals(row.table_label())));
+    }
+
+    @Test
+    void checkoutRecoveryIsOwnerScopedAndArchivedLocalTestsCannotActivate() {
+        var owner = createOwner();
+        var stranger = createOwner();
+        var plan = com.spiceroute.subscription.Plan.PRO;
+        String archived = "a" + UUID.randomUUID().toString().replace("-", "").substring(0, 29);
+        String hostedUrl = "https://sandbox.sslcommerz.com/test-checkout";
+        jdbc.update("""
+            INSERT INTO payment_transactions(id,owner_id,plan,amount,status,channel,checkout_url)
+            VALUES (?,?,?,?,'PENDING','LOCAL',?)
+            """, archived, owner.id(), plan.name(), plan.price, hostedUrl);
+
+        var archivedResult = (Map<?, ?>) payments.result(owner.id(), archived).get("payment");
+        assertEquals(false, archivedResult.get("resumable"));
+        assertNull(archivedResult.get("checkout_url"));
+        assertThrows(IllegalArgumentException.class, () -> payments.activate(archived, "fake", json.createObjectNode()));
+        assertEquals("FREE", limits.overview(owner).get("plan"));
+
+        String hosted = payments.create(owner.id(), plan);
+        payments.saveHostedUrl(hosted, hostedUrl);
+        var result = (Map<?, ?>) payments.result(owner.id(), hosted).get("payment");
+        assertEquals(hostedUrl, result.get("checkout_url"));
+        assertEquals(true, result.get("resumable"));
+        assertThrows(ResponseStatusException.class, () -> payments.create(owner.id(), plan));
+        assertThrows(ResponseStatusException.class, () -> payments.result(stranger.id(), hosted));
+    }
+
+    @Test
+    void missingSandboxConfigurationDoesNotCreateACheckout() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        var credentials = new AuthService.Credentials(email, "ExamplePass123!", "Owner");
+        UUID owner = auth.createUser(credentials, "OWNER");
+        String authorization = "Bearer " + auth.login(credentials).token();
+        org.mockito.Mockito.doReturn(false).when(gateway).configured();
+
+        var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+        var mode = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mode");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/billing")
+            .header("Authorization", authorization)).andExpect(status.isOk()).andExpect(mode.value("UNAVAILABLE"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/billing/checkout")
+            .header("Authorization", authorization)
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("plan", "PRO"))))
+            .andExpect(status.isServiceUnavailable());
+        assertTrue(payments.history(owner).isEmpty());
+    }
+
+    @Test
+    void expiredCheckoutHidesTheLinkAndStillAcceptsLateVerification() {
+        var owner = createOwner();
+        var plan = com.spiceroute.subscription.Plan.PRO;
+        String id = payments.create(owner.id(), plan);
+        payments.saveHostedUrl(id, "https://sandbox.sslcommerz.com/old-checkout");
+        jdbc.update("UPDATE payment_transactions SET created_at=now()-interval '31 minutes' WHERE id=?", id);
+
+        var expired = payments.history(owner.id()).getFirst();
+        assertEquals("PENDING", expired.get("status"));
+        assertEquals(true, expired.get("checkout_expired"));
+        assertEquals(false, expired.get("resumable"));
+        assertNull(expired.get("checkout_url"));
+        assertNotEquals(id, payments.create(owner.id(), plan));
+
+        var verified = json.createObjectNode().put("status", "VALID").put("tran_id", id)
+            .put("val_id", "late-payment").put("currency_type", "BDT")
+            .put("risk_level", "0").put("currency_amount", "1490.00");
+        payments.activate(id, "late-payment", verified);
+        var paid = (Map<?, ?>) payments.result(owner.id(), id).get("payment");
+        assertEquals("PAID", paid.get("status"));
+        assertEquals(false, paid.get("checkout_expired"));
+        assertEquals("PRO", limits.overview(owner).get("plan"));
+    }
+
+    @Test
+    void verifiedGatewayRiskIsAcknowledgedWithoutActivatingSubscription() throws Exception {
+        var owner = createOwner();
+        String id = payments.create(owner.id(), com.spiceroute.subscription.Plan.PRO);
+        payments.saveHostedUrl(id, "https://sandbox.sslcommerz.com/risk-checkout");
+
+        var verified = json.createObjectNode().put("status", "VALID").put("tran_id", id)
+            .put("val_id", "risk-payment").put("currency_type", "BDT")
+            .put("risk_level", "1").put("currency_amount", "1.00");
+        org.mockito.Mockito.doReturn(verified).when(gateway).validate("risk-payment");
+        var ipn = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .post("/api/billing/callback/ipn").param("tran_id", id).param("val_id", "risk-payment");
+        var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+        mvc.perform(ipn).andExpect(status.isBadRequest());
+        assertEquals("PENDING", payments.find(id).orElseThrow().status());
+
+        verified.put("currency_amount", "1490.00");
+        mvc.perform(ipn).andExpect(status.isOk());
+        mvc.perform(ipn).andExpect(status.isOk());
+        assertEquals("REVIEW_REQUIRED", payments.find(id).orElseThrow().status());
+        assertEquals("FREE", limits.overview(owner).get("plan"));
+        assertNull(payments.history(owner.id()).getFirst().get("checkout_url"));
+    }
+
+    @Test
+    void hostedCheckoutResumesAndActivatesOnlyWithProviderVerification() throws Exception {
+        var owner = createOwner();
+        String email = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, owner.id());
+        String session = auth.login(new AuthService.Credentials(email, "ExamplePass123!", null)).token();
+        String url = "https://sandbox.sslcommerz.com/test-checkout";
+        org.mockito.Mockito.doReturn(true).when(gateway).configured();
+        org.mockito.Mockito.doReturn(url).when(gateway).checkout(
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.eq(1490),
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.anyString());
+
+        var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+        var mode = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.mode");
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/billing")
+            .header("Authorization", "Bearer " + session))
+            .andExpect(status.isOk()).andExpect(mode.value("SSLCOMMERZ"));
+        var checkout = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/billing/checkout")
+            .header("Authorization", "Bearer " + session)
+            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("plan", "PRO")));
+        mvc.perform(checkout).andExpect(status.isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.url").value(url))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.channel").value("SSLCOMMERZ"));
+        Map<String, Object> pending = payments.history(owner.id()).getFirst();
+        String id = (String) pending.get("id");
+        assertEquals(url, pending.get("checkout_url"));
+
+        var callback = org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .post("/api/billing/callback/success")
+            .header("Origin", "https://sandbox.sslcommerz.com")
+            .param("tran_id", id).param("val_id", "provider-test-id");
+        var verified = json.createObjectNode().put("status", "VALID").put("tran_id", id)
+            .put("val_id", "provider-test-id").put("currency_type", "BDT")
+            .put("risk_level", "0").put("currency_amount", "1.00");
+        org.mockito.Mockito.doReturn(verified).when(gateway).validate("provider-test-id");
+        mvc.perform(callback).andExpect(status.isSeeOther());
+        assertEquals("FREE", limits.overview(owner).get("plan"));
+
+        verified.put("currency_amount", "1490.00");
+        mvc.perform(callback).andExpect(status.isSeeOther()).andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl(
+                "http://localhost:3000/dashboard/billing?transaction=" + id));
+        assertEquals("PRO", limits.overview(owner).get("plan"));
+        assertNull(payments.history(owner.id()).getFirst().get("checkout_url"));
+        Object expiry = limits.overview(owner).get("expiresAt");
+        mvc.perform(callback).andExpect(status.isSeeOther());
+        assertEquals(expiry, limits.overview(owner).get("expiresAt"));
+    }
 
     @Test
     void migrationsAndRepositoriesLoad() {}
