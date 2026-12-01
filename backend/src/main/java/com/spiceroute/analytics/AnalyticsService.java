@@ -27,14 +27,18 @@ public class AnalyticsService {
     public List<FeedbackView> feedback(AuthService.Actor actor, UUID branch, LocalDate from,
                                       LocalDate to, Integer rating, UUID table) {
         access.branch(actor, branch);
+        validateFilters(from, to, rating);
+        return feedbackRepository.findForBranch(branch, from.atStartOfDay(REPORT_ZONE).toInstant(),
+            to.plusDays(1).atStartOfDay(REPORT_ZONE).toInstant(), rating, table);
+    }
+
+    static void validateFilters(LocalDate from, LocalDate to, Integer rating) {
         if (from == null || to == null || from.isAfter(to) || from.plusYears(2).isBefore(to)) {
             throw new IllegalArgumentException("Choose a valid date range within two years");
         }
         if (rating != null && (rating < 1 || rating > 5)) {
             throw new IllegalArgumentException("Rating must be between 1 and 5");
         }
-        return feedbackRepository.findForBranch(branch, from.atStartOfDay(REPORT_ZONE).toInstant(),
-            to.plusDays(1).atStartOfDay(REPORT_ZONE).toInstant(), rating, table);
     }
 
     public void checkBranch(AuthService.Actor actor, UUID branch) { access.branch(actor, branch); }

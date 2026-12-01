@@ -4,12 +4,13 @@ import Link from "next/link";
 import { Check, X } from "lucide-react";
 import {
   formatPrice,
-  planFeatures,
+  planBenefits,
   planPath,
   planRank,
   plans,
   type PlanName,
 } from "../plan-catalog";
+import { PlanCapacity } from "./plan-capacity";
 
 type PlanCardsProps = {
   current?: PlanName;
@@ -76,8 +77,9 @@ export function PlanCards({
               ৳{formatPrice(plan.price)} <small>{plan.price ? "/ month" : "forever"}</small>
             </div>
 
+            <PlanCapacity plan={plan} />
             <ul className="plan-features">
-              {planFeatures(plan).map((feature) => (
+              {planBenefits(plan).map((feature) => (
                 <li key={feature}>
                   <Check size={15} />
                   {feature}

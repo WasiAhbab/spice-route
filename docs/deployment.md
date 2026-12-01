@@ -6,6 +6,8 @@ Create a PostgreSQL database with a supported provider. Use a unique strong pass
 
 ## Spring Boot
 
+V14 applies the revised branch and table quotas. It replaces the entitlement views and preserves all rows and QR tokens. Test a staging workspace over the new limits, including the resource-priority controls in Billing, before deploying the backend and frontend together.
+
 Use Java 21 and the backend Dockerfile. Set `PUBLIC_URL`, comma-separated `ALLOWED_ORIGINS`, `SECURE_COOKIES=true`, database credentials and optionally `AI_API_KEY`, `AI_MODEL`, `AI_FALLBACK_MODEL`. `ADMIN_EMAIL` and `ADMIN_PASSWORD` may bootstrap an administrator; remove those variables after account setup. Use a separate email and sign in at `/admin/login`. They do not change existing passwords or promote owner accounts. Health check `/actuator/health` is unauthenticated and exposes no details.
 
 ## Next.js

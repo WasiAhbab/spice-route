@@ -11,14 +11,30 @@ import org.springframework.web.bind.annotation.*;
 public class AnalyticsController {
 
   private final AnalyticsService analytics;
+  private final OverviewService overview;
   private final SummaryService summaries;
 
   public AnalyticsController(
     AnalyticsService analytics,
+    OverviewService overview,
     SummaryService summaries
   ) {
     this.analytics = analytics;
+    this.overview = overview;
     this.summaries = summaries;
+  }
+
+  @GetMapping("/overview")
+  Object overview(
+    @AuthenticationPrincipal AuthService.Actor actor,
+    @RequestParam LocalDate from,
+    @RequestParam LocalDate to,
+    @RequestParam(required = false) UUID restaurant,
+    @RequestParam(required = false) UUID branch,
+    @RequestParam(required = false) UUID table,
+    @RequestParam(required = false) Integer rating
+  ) {
+    return overview.summarize(actor, new OverviewService.Filter(from, to, restaurant, branch, table, rating));
   }
 
   @GetMapping("/feedback")

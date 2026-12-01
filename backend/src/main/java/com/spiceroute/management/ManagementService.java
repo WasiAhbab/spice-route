@@ -82,6 +82,8 @@ public class ManagementService {
 
     @Transactional
     public void updateRestaurant(AuthService.Actor actor, UUID id, Update update) {
+        access.owner(actor);
+        if (update.archived() != null) limits.lock(actor.id());
         Restaurant restaurant = ownedRestaurant(actor, id);
         if (update.name() != null) restaurant.rename(name(update.name()));
         if (Boolean.FALSE.equals(update.archived()) && restaurant.isArchived()) limits.restaurant(actor.id());
@@ -106,6 +108,8 @@ public class ManagementService {
 
     @Transactional
     public void changeBranch(AuthService.Actor actor, UUID id, Update update) {
+        access.owner(actor);
+        if (update.archived() != null) limits.lock(actor.id());
         Branch branch = ownedBranch(actor, id);
         if (update.name() != null || update.address() != null) {
             branch.update(update.name() == null ? branch.getName() : name(update.name()),

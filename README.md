@@ -48,7 +48,7 @@ To seed a separate demo workspace after the backend starts, run `python3 scripts
 
 ## Restaurant ordering
 
-See [Week 6 ordering and service](docs/week6-ordering.md) for waiter sign-in, branch menus, table QR ordering, kitchen workflows, order-linked feedback, and the staging-first V12 and V13 migration steps.
+See [Week 6 ordering and service](docs/week6-ordering.md) for waiter sign-in, branch menus, table QR ordering, kitchen workflows, order-linked feedback, plan capacity, and staging migration steps.
 
 ## Design and architecture
 

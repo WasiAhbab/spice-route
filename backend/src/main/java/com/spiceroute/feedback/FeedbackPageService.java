@@ -60,6 +60,7 @@ public class FeedbackPageService {
             LEFT JOIN restaurant_orders o ON o.id=f.order_id
             LEFT JOIN users w ON w.id=f.waiter_user_id
             JOIN branches b ON b.id=coalesce(t.branch_id,o.branch_id) JOIN restaurants r ON r.id=b.restaurant_id
+            JOIN usable_branches eligible ON eligible.id=b.id
             WHERE (t.id IS NULL OR EXISTS (SELECT 1 FROM usable_tables q WHERE q.id=t.id)) AND r.active AND NOT r.archived AND NOT b.archived AND
             """);
         sql.append("OWNER".equals(actor.role()) ? " r.owner_id=:actor " :

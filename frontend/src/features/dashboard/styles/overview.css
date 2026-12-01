@@ -1,0 +1,266 @@
+.location-overview,
+.overview-report,
+.overview-data {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+
+.overview-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  overflow: hidden;
+  border-radius: 20px;
+  color: #fff9ec;
+  background: linear-gradient(125deg, #203c30, #315342);
+}
+
+.overview-intro {
+  padding: clamp(22px, 4vw, 42px);
+}
+
+.overview-intro h2 {
+  margin: 0 0 8px;
+  font-size: clamp(2rem, 4vw, 3.12rem);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.overview-intro p {
+  max-width: 38ch;
+  margin: 0;
+  color: #e5ecdf;
+  line-height: 1.55;
+}
+
+.overview-image {
+  position: relative;
+  min-height: 155px;
+  background: #3d4c35;
+}
+
+.overview-image img {
+  object-fit: cover;
+  object-position: 65% center;
+}
+
+.overview-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.overview-shortcuts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #e5e8d779;
+  border-radius: 9px;
+  color: inherit;
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+
+.overview-shortcuts a:hover {
+  background: #ffffff22;
+}
+
+.overview-filter-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  color: #315443;
+}
+
+.overview-filter-heading h2,
+.overview-result-heading h2 {
+  margin: 0;
+}
+
+.overview-filter-heading h2 {
+  font-size: 1.13rem;
+}
+
+.overview-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+}
+
+.overview-filter-fields label {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.overview-filter-fields select,
+.overview-filter-fields input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.overview-filter-fields select {
+  padding-inline: 9px 27px;
+  font-size: 0.82rem;
+}
+
+.overview-result-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.overview-result-heading p,
+.overview-state p {
+  margin: 0;
+  color: #556455;
+}
+
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.overview-metric dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #395747;
+  font-size: 0.83rem;
+}
+
+.overview-metric dt svg {
+  flex: none;
+}
+
+.overview-metric dd {
+  margin: 8px 0 0;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.overview-metric dd small {
+  display: inline;
+  color: #556455;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.overview-charts > section {
+  min-width: 0;
+}
+
+.overview-branches table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.overview-branches th,
+.overview-branches td {
+  padding: 11px 6px;
+  border-bottom: 1px solid #e4eae0;
+  text-align: left;
+}
+
+.overview-branches th:not(:first-child),
+.overview-branches td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.overview-branches tbody small {
+  display: block;
+  color: #556455;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.overview-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.overview-state h3 {
+  margin: 0 0 3px;
+}
+
+.overview-state svg {
+  flex: none;
+  color: #547862;
+}
+
+.overview-loading {
+  display: grid;
+  align-content: center;
+  min-height: 140px;
+  gap: 12px;
+}
+
+.overview-loading span {
+  width: min(80%, 25rem);
+  height: 13px;
+  border-radius: 8px;
+  background: #e7ece3;
+}
+
+.overview-loading span:nth-child(2) {
+  width: min(62%, 18rem);
+}
+
+@media (max-width: 740px) {
+  .overview-start {
+    grid-template-columns: 1fr;
+  }
+
+  .overview-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-shortcuts a {
+    padding-inline: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overview-data {
+    animation: overview-enter 220ms ease-out both;
+  }
+
+  .overview-shortcuts a {
+    transition:
+      background-color 160ms ease,
+      transform 160ms ease;
+  }
+
+  .overview-shortcuts a:hover {
+    transform: translateY(-2px);
+  }
+
+  @keyframes overview-enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
