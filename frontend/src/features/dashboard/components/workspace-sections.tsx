@@ -1,83 +1,25 @@
 "use client";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
-import { useDateRange } from "../hooks/date-range";
 import { ScopeSelector } from "./scope-selector";
-import { DateRange } from "./date-range";
-import { OverviewStart } from "./overview-start";
-import { OverviewPanel } from "./overview-panel";
 import { RestaurantPanel } from "./restaurant-panel";
 import { TablePanel } from "./table-panel";
 import { ManagerPanel } from "./manager-panel";
 import { SettingsPanel } from "./settings-panel";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import type { Row } from "../types";
+import type { Subscription } from "@/features/billing/types";
+import { CapacityNote } from "@/features/billing/components/workspace-capacity";
 
-export function OverviewSection() {
-  const { branch, overview, session } = useWorkspace();
-  const dates = useDateRange();
-  const { from, to } = dates;
-  const [rating, setRating] = useState("");
-  const [tableSelection, setTableSelection] = useState<{ branch: string; id: string } | null>(null);
-  const table = tableSelection?.branch === branch ? tableSelection.id : "";
-  const tables = useWorkspaceQuery<Row[]>(branch ? `/manage/tables/${branch}` : null);
-  const valid = !!(branch && from && to && from <= to);
-  const rows = useWorkspaceQuery<Row[]>(
-    valid
-      ? `/analytics/feedback?${new URLSearchParams({ branch, from, to, ...(rating ? { rating } : {}), ...(table ? { table } : {}) })}`
-      : null,
-  );
-  const compare = useWorkspaceQuery<Row[]>("/analytics/comparison");
-  const start = (
-    <OverviewStart hasBranches={overview.branches.length > 0} owner={session?.role === "OWNER"} />
-  );
-  if (!overview.branches.length) return start;
-  return (
-    <>
-      {start}
-      <ScopeSelector />
-      <DateRange {...dates} />
-      <div className="filters">
-        <label>
-          Rating
-          <select value={rating} onChange={(e) => setRating(e.target.value)}>
-            <option value="">All ratings</option>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n} stars
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Table
-          <select value={table} onChange={(e) => setTableSelection({ branch, id: e.target.value })}>
-            <option value="">All tables</option>
-            {tables.data?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {rows.loading && !rows.data ? (
-        <p>Loading overview…</p>
-      ) : rows.error ? (
-        <button onClick={rows.retry}>Retry overview</button>
-      ) : (
-        <OverviewPanel feedback={rows.data || []} compare={compare.data || []} />
-      )}
-    </>
-  );
-}
 export function RestaurantSection() {
   const w = useWorkspace();
+  const owner = w.session?.role === "OWNER";
+  const subscription = useWorkspaceQuery<Subscription>(owner ? "/manage/subscription" : null);
   return (
     <RestaurantPanel
-      overview={w.session?.role === "OWNER" ? w.directory : w.overview}
+      overview={owner ? w.directory : w.overview}
       restaurant={w.restaurant}
-      owner={w.session?.role === "OWNER"}
+      owner={owner}
+      capacity={subscription.data}
       busy={w.busy}
       add={w.add}
       refresh={w.refresh}
@@ -88,9 +30,19 @@ export function RestaurantSection() {
 export function TableSection() {
   const w = useWorkspace();
   const query = useWorkspaceQuery<Row[]>(w.branch ? `/manage/tables/${w.branch}` : null);
+  const { data: subscription } = useWorkspaceQuery<Subscription>(
+    w.session?.role === "OWNER" ? "/manage/subscription" : null,
+  );
   return (
     <>
       <ScopeSelector />
+      {subscription?.tablesUsed !== undefined && (
+        <CapacityNote
+          label="Tables across the workspace"
+          used={subscription.tablesUsed}
+          limit={subscription.tableLimit}
+        />
+      )}
       {query.loading && !query.data ? (
         <p>Loading tables…</p>
       ) : query.error ? (
@@ -101,6 +53,10 @@ export function TableSection() {
           branch={w.branch}
           token="authenticated"
           busy={w.busy}
+          limitReached={
+            subscription?.tablesUsed !== undefined &&
+            subscription.tablesUsed >= subscription.tableLimit
+          }
           add={w.add}
           action={w.action}
           refresh={w.refresh}

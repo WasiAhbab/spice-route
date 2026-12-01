@@ -9,6 +9,9 @@ export type Subscription = {
   aiLimit: number;
   aiUsed: number;
   restaurantsUsed: number;
+  branchCapacity?: number;
+  branchesUsed?: number;
+  tablesUsed?: number;
   expiresAt: string;
   resetDate: string;
   renewalAvailable: boolean;

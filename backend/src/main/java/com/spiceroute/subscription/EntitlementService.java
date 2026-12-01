@@ -68,7 +68,7 @@ public class EntitlementService {
     private void require(long used, int limit, String resource) {
         if (used >= limit) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                resource + " limit reached (" + limit + "). Upgrade your subscription to add more.");
+                resource + " limit reached (" + limit + ").");
         }
     }
 
@@ -82,15 +82,27 @@ public class EntitlementService {
     public void branch(UUID owner, UUID restaurant) {
         lock(owner);
         requireUsable("SELECT count(*) FROM usable_restaurants WHERE id=? AND owner_id=?", restaurant, owner);
-        require(count("SELECT count(*) FROM branches WHERE restaurant_id=? AND NOT archived", restaurant), plan(owner).branches, "Branch");
+        require(count("SELECT count(*) FROM branches WHERE restaurant_id=? AND NOT archived", restaurant),
+            plan(owner).branchesPerRestaurant, "Restaurant branch");
     }
 
     @Transactional
     public void table(UUID owner, UUID branch) {
         lock(owner);
-        requireUsable("SELECT count(*) FROM usable_branches WHERE id=?", branch);
-        // Disabled tables still occupy capacity; toggling must not bypass the limit.
-        require(count("SELECT count(*) FROM restaurant_tables WHERE branch_id=?", branch), plan(owner).tables, "Table");
+        requireUsable("""
+            SELECT count(*) FROM usable_branches q JOIN branches b ON b.id=q.id
+            JOIN restaurants r ON r.id=b.restaurant_id WHERE q.id=? AND r.owner_id=?
+            """, branch, owner);
+        require(tablesUsed(owner), plan(owner).tablesPerWorkspace, "Workspace table");
+    }
+
+    private long tablesUsed(UUID owner) {
+        // Tables in eligible branches share one pool. Disabled tables still occupy a slot.
+        return count("""
+            SELECT count(*) FROM restaurant_tables t JOIN usable_branches q ON q.id=t.branch_id
+            JOIN branches b ON b.id=q.id JOIN restaurants r ON r.id=b.restaurant_id
+            WHERE r.owner_id=?
+            """, owner);
     }
 
     private long used(UUID owner) {
@@ -111,11 +123,18 @@ public class EntitlementService {
         response.put("plan", plan.name());
         response.put("price", plan.price);
         response.put("restaurantLimit", plan.restaurants);
-        response.put("branchLimit", plan.branches);
-        response.put("tableLimit", plan.tables);
+        response.put("branchLimit", plan.branchesPerRestaurant);
+        response.put("tableLimit", plan.tablesPerWorkspace);
         response.put("aiLimit", plan.ai);
         response.put("aiUsed", used(owner));
         response.put("restaurantsUsed", count("SELECT count(*) FROM restaurants WHERE owner_id=? AND NOT archived", owner));
+        long usableRestaurants = count("SELECT count(*) FROM usable_restaurants WHERE owner_id=?", owner);
+        response.put("branchCapacity", usableRestaurants * plan.branchesPerRestaurant);
+        response.put("branchesUsed", count("""
+            SELECT count(*) FROM usable_branches q JOIN branches b ON b.id=q.id
+            JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+            """, owner));
+        response.put("tablesUsed", tablesUsed(owner));
         response.put("expiresAt", subscription.expiresAt() == null ? "" : subscription.expiresAt().toString());
         response.put("resetDate", month().plusMonths(1).toString());
         response.put("renewalAvailable", subscription.renewalAvailable());

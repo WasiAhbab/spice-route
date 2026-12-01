@@ -6,6 +6,8 @@ import { Archive, Building2, MapPin, Pencil, Plus, RotateCcw, Search } from "luc
 import { archiveLocation, editLocation, guestBranding } from "./location-dialogs";
 import type { Overview, Row } from "../types";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
+import type { Subscription } from "@/features/billing/types";
+import { CapacityNote } from "@/features/billing/components/workspace-capacity";
 
 type AddHandler = (
   path: string,
@@ -16,6 +18,7 @@ export function RestaurantPanel({
   overview,
   restaurant,
   owner,
+  capacity,
   busy,
   add,
   refresh,
@@ -24,6 +27,7 @@ export function RestaurantPanel({
   overview: Overview;
   restaurant: string;
   owner: boolean;
+  capacity?: Subscription;
   busy: boolean;
   add: AddHandler;
   refresh: () => Promise<void>;
@@ -42,6 +46,11 @@ export function RestaurantPanel({
     restaurants[0];
 
   const branches = overview.branches.filter((b) => b.restaurant_id === chosen?.id && visible(b));
+  const branchUsage = branches.filter((item) => !item.archived).length;
+  const restaurantLimitReached = Boolean(
+    capacity && capacity.restaurantsUsed >= capacity.restaurantLimit,
+  );
+  const branchLimitReached = Boolean(capacity && branchUsage >= capacity.branchLimit);
   return (
     <div className="management-area">
       <div className="directory-toolbar">
@@ -71,6 +80,13 @@ export function RestaurantPanel({
             <h3>Restaurants</h3>
             <span className="tag">{restaurants.length}</span>
           </div>
+          {capacity && (
+            <CapacityNote
+              label="Workspace capacity"
+              used={capacity.restaurantsUsed}
+              limit={capacity.restaurantLimit}
+            />
+          )}
           {restaurants.length === 0 && (
             <div className="directory-empty">
               <Building2 size={28} />
@@ -145,9 +161,9 @@ export function RestaurantPanel({
             <form className="directory-add" onSubmit={add("restaurants")}>
               <label>
                 Restaurant name
-                <input name="name" required maxLength={120} />
+                <input name="name" required maxLength={120} disabled={restaurantLimitReached} />
               </label>
-              <button disabled={busy}>
+              <button disabled={busy || restaurantLimitReached}>
                 <Plus size={16} /> Add restaurant
               </button>
             </form>
@@ -161,6 +177,13 @@ export function RestaurantPanel({
             </div>
             <span className="tag">{branches.length}</span>
           </div>
+          {capacity && chosen && chosen.usable && (
+            <CapacityNote
+              label="Branches at this restaurant"
+              used={branchUsage}
+              limit={capacity.branchLimit}
+            />
+          )}
           {!branches.length && (
             <div className="directory-empty">
               <MapPin size={28} />
@@ -242,13 +265,13 @@ export function RestaurantPanel({
               >
                 <label>
                   Branch name
-                  <input name="name" required maxLength={120} />
+                  <input name="name" required maxLength={120} disabled={branchLimitReached} />
                 </label>
                 <label>
                   Address
-                  <input name="address" maxLength={300} />
+                  <input name="address" maxLength={300} disabled={branchLimitReached} />
                 </label>
-                <button disabled={busy}>
+                <button disabled={busy || branchLimitReached}>
                   <Plus size={16} /> Add branch
                 </button>
               </form>

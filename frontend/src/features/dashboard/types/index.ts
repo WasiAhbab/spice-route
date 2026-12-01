@@ -41,6 +41,19 @@ export type Overview = {
   branches: Row[];
 };
 
+export type OverviewSummary = {
+  metrics: { average: number | null; responses: number; positive: number; attention: number };
+  ratings: { rating: number; count: number }[];
+  days: { date: string; count: number }[];
+  locations: {
+    id: string;
+    name: string;
+    restaurant: string;
+    responses: number;
+    average: number | null;
+  }[];
+};
+
 export type Report = {
   sentiment: string;
   commentCount: number;

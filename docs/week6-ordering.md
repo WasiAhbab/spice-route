@@ -18,7 +18,7 @@ Week 6 adds branch-scoped menus, waiter accounts, QR self-ordering, kitchen oper
 Requirements are the same as the main README: Java 21, Maven, Node.js 22, and Docker Compose. On a local development database, use the project’s normal startup flow:
 
 1. Back up any local database you need to keep, then start the local PostgreSQL service with `docker compose up -d`.
-2. Start Spring Boot with `mvn -f backend/pom.xml spring-boot:run`, or use `node scripts/local-sandbox.mjs` for [hosted subscription checkout](week5-lifecycle.md#sslcommerz-sandbox-checkout). Flyway applies V12 and V13 to the configured database at startup.
+2. Start Spring Boot with `mvn -f backend/pom.xml spring-boot:run`, or use `node scripts/local-sandbox.mjs` for [hosted subscription checkout](week5-lifecycle.md#sslcommerz-sandbox-checkout). Flyway applies pending migrations to the configured database at startup.
 3. In another terminal, start the web app with `cd frontend && npm ci && npm run dev`.
 4. Create an owner and restaurant, add a branch and tables, add menu items from **Dashboard → Menu**, then download a table QR. Create a waiter under **Dashboard → Staff & service** and sign in at `/waiter/login`.
 5. Open a guest QR on a phone or visit `/menu/{table-token}`. Place an order, move it through the kitchen board, print the slip, and submit feedback after it is ready or served.
@@ -27,7 +27,17 @@ Use a disposable local database for testing. No migration was run against Neon o
 
 ## Production migration
 
-V12 and V13 are additive migrations applied by Flyway when the backend starts. V12 adds the ordering schema and V13 adds the checkout channel and resumable sandbox URL. Before a production rollout, back up Neon, apply both migrations to a staging clone, inspect the schema and test with distinct owner, manager, waiter, and platform-admin identities. Keep secrets in deployment secret storage. Roll out the backend and frontend together so the menu QR routes, subscription checkout and APIs are available.
+V12 adds the ordering schema, V13 adds the checkout channel and resumable sandbox URL, and V14 updates the entitlement views. Before a production rollout, back up Neon, apply the pending migrations to a staging clone, inspect the schema and test with distinct owner, manager, waiter, and platform-admin identities. Include a workspace with existing locations above the V14 limits. Keep secrets in deployment secret storage. Roll out the backend and frontend together.
+
+## Plan capacity
+
+| Plan | Restaurants | Branches per restaurant | Maximum branches | Tables across the workspace |
+| --- | ---: | ---: | ---: | ---: |
+| Free | 2 | 1 | 2 | 5 |
+| Pro | 5 | 3 | 15 | 20 |
+| Enterprise | 20 | 10 | 200 | 50 |
+
+Tables in available branches share the workspace allowance, including disabled tables. Existing locations above the allowance remain saved. Billing shows locked resources and lets owners choose which ones to prioritize.
 
 ## Operational notes
 

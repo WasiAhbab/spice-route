@@ -21,12 +21,21 @@ type TablePanelProps = {
   branch: string;
   token: string;
   busy: boolean;
+  limitReached: boolean;
   add: AddHandler;
   action: ActionHandler;
   refresh: () => Promise<void>;
 };
 
-export function TablePanel({ tables, branch, token, busy, add, refresh }: TablePanelProps) {
+export function TablePanel({
+  tables,
+  branch,
+  token,
+  busy,
+  limitReached,
+  add,
+  refresh,
+}: TablePanelProps) {
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const [qr, setQr] = useState<{ table?: Row } | null>(null);
@@ -139,11 +148,11 @@ export function TablePanel({ tables, branch, token, busy, add, refresh }: TableP
             required
             maxLength={120}
             autoComplete="off"
-            disabled={!branch || busy}
+            disabled={!branch || busy || limitReached}
           />
         </label>
 
-        <button type="submit" disabled={!branch || busy}>
+        <button type="submit" disabled={!branch || busy || limitReached}>
           Add table
         </button>
       </form>

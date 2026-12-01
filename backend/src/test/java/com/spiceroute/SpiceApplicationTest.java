@@ -49,6 +49,8 @@ class SpiceApplicationTest {
     @Autowired com.spiceroute.orders.OrderService orders;
     @Autowired com.spiceroute.orders.OrderTickets tickets;
     @Autowired com.spiceroute.orders.RecommendationService recommendations;
+    @Autowired com.spiceroute.analytics.OverviewService overview;
+    @Autowired com.spiceroute.subscription.RetentionController retention;
 
     @Test
     void waiterOrderingIsTenantScopedIdempotentAndOrderFeedbackIsAnonymousAndUnique() throws Exception {
@@ -294,12 +296,150 @@ class SpiceApplicationTest {
         management.restaurant(owner,entry("Second",null,null));
         assertThrows(ResponseStatusException.class,()->management.restaurant(owner,entry("Third",null,null)));
         UUID branch=id(management.branch(owner,entry("Branch A",restaurant,null)));
-        management.branch(owner,entry("Branch B",restaurant,null));
-        assertThrows(ResponseStatusException.class,()->management.branch(owner,entry("Branch C",restaurant,null)));
-        for(int i=0;i<15;i++) management.table(owner,entry("T-"+i,null,branch));
-        assertThrows(ResponseStatusException.class,()->management.table(owner,entry("T-16",null,branch)));
+        assertThrows(ResponseStatusException.class,()->management.branch(owner,entry("Branch B",restaurant,null)));
+        for(int i=0;i<5;i++) management.table(owner,entry("T-"+i,null,branch));
+        assertThrows(ResponseStatusException.class,()->management.table(owner,entry("T-6",null,branch)));
         management.manager(owner,new ManagementService.Entry("Manager",null,null,branch,UUID.randomUUID()+"@example.test","ExamplePass123!"));
         assertThrows(ResponseStatusException.class,()->management.manager(owner,new ManagementService.Entry("Second manager",null,null,branch,UUID.randomUUID()+"@example.test","ExamplePass123!")));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"FREE,1,5", "PRO,3,20", "ENTERPRISE,10,50"})
+    void locationCapacityMatchesThePlanAndSharesTablesAcrossRestaurants(String plan, int branchLimit, int tableLimit) {
+        var owner = createOwner();
+        if (!plan.equals("FREE")) {
+            jdbc.update("INSERT INTO subscriptions(owner_id,plan,expires_at) VALUES (?,?,now()+interval '1 month')",
+                owner.id(), plan);
+        }
+        UUID first = id(management.restaurant(owner, entry("First", null, null)));
+        UUID second = id(management.restaurant(owner, entry("Second", null, null)));
+        UUID firstBranch = id(management.branch(owner, entry("First branch", first, null)));
+        UUID secondBranch = id(management.branch(owner, entry("Second branch", second, null)));
+        for (int i = 1; i < branchLimit; i++) management.branch(owner, entry("Branch " + i, first, null));
+        var branchError = assertThrows(ResponseStatusException.class,
+            () -> management.branch(owner, entry("Over branch limit", first, null)));
+        assertEquals(409, branchError.getStatusCode().value());
+
+        UUID disabled = id(management.table(owner, entry("Disabled", null, secondBranch)));
+        management.toggle(owner, disabled);
+        for (int i = 1; i < tableLimit; i++) {
+            management.table(owner, entry("Table " + i, null, i % 2 == 0 ? firstBranch : secondBranch));
+        }
+        var tableError = assertThrows(ResponseStatusException.class,
+            () -> management.table(owner, entry("Over workspace limit", null, firstBranch)));
+        assertEquals(409, tableError.getStatusCode().value());
+        var usage = limits.overview(owner);
+        assertEquals(branchLimit, usage.get("branchLimit"));
+        assertEquals(tableLimit, usage.get("tableLimit"));
+        assertEquals((long) branchLimit + 1, usage.get("branchesUsed"));
+        assertEquals((long) branchLimit * 2, usage.get("branchCapacity"));
+        assertEquals((long) tableLimit, usage.get("tablesUsed"));
+        assertEquals(0L, usage.get("lockedTables"));
+    }
+
+    @Test
+    void concurrentTableRequestsShareTheLastWorkspaceSlot() throws Exception {
+        var owner = createOwner();
+        UUID first = id(management.restaurant(owner, entry("First", null, null)));
+        UUID second = id(management.restaurant(owner, entry("Second", null, null)));
+        UUID firstBranch = id(management.branch(owner, entry("First branch", first, null)));
+        UUID secondBranch = id(management.branch(owner, entry("Second branch", second, null)));
+        for (int i = 0; i < 4; i++) management.table(owner, entry("Existing table " + i, null, firstBranch));
+
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var requests = java.util.List.of(firstBranch, secondBranch).stream()
+                .map(branch -> pool.submit(() -> {
+                    start.await();
+                    try {
+                        management.table(owner, entry("Last slot", null, branch));
+                        return 200;
+                    } catch (ResponseStatusException error) {
+                        return error.getStatusCode().value();
+                    }
+                })).toList();
+            start.countDown();
+            var statuses = new java.util.ArrayList<Integer>();
+            for (var request : requests) statuses.add(request.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(java.util.List.of(200, 409), statuses.stream().sorted().toList());
+        }
+        assertEquals(5L, limits.overview(owner).get("tablesUsed"));
+    }
+
+    @Test
+    void aSavedTableCanReplaceAnotherRestaurantsTableAfterLimitsFall() {
+        var owner = createOwner();
+        jdbc.update("INSERT INTO subscriptions(owner_id,plan,expires_at) VALUES (?,'PRO',now()+interval '1 month')", owner.id());
+        UUID first = id(management.restaurant(owner, entry("First", null, null)));
+        UUID second = id(management.restaurant(owner, entry("Second", null, null)));
+        UUID firstBranch = id(management.branch(owner, entry("First branch", first, null)));
+        UUID secondBranch = id(management.branch(owner, entry("Second branch", second, null)));
+        for (int i = 0; i < 5; i++) management.table(owner, entry("Table " + i, null, firstBranch));
+        UUID saved = id(management.table(owner, entry("Saved table", null, secondBranch)));
+        jdbc.update("UPDATE restaurant_tables SET created_at=now()+interval '1 day' WHERE id=?", saved);
+        UUID token = tables.findById(saved).orElseThrow().getToken();
+
+        jdbc.update("UPDATE subscriptions SET expires_at=now()-interval '8 days' WHERE owner_id=?", owner.id());
+        assertEquals(6L, limits.overview(owner).get("tablesUsed"));
+        assertEquals(1L, limits.overview(owner).get("lockedTables"));
+        assertThrows(ResponseStatusException.class, () -> feedback.lookup(token));
+        retention.keep(owner, "table", saved);
+        assertEquals(saved, feedback.lookup(token).get("id"));
+        assertEquals(1L, limits.overview(owner).get("lockedTables"));
+    }
+
+    @Test
+    void overviewAggregatesOnlyAccessibleLocationsAndFiltersByTableAndRating() throws Exception {
+        var owner = createOwner();
+        var outsider = createOwner();
+        UUID first = id(management.restaurant(owner, entry("First restaurant", null, null)));
+        UUID second = id(management.restaurant(owner, entry("Second restaurant", null, null)));
+        UUID privateRestaurant = id(management.restaurant(outsider, entry("Private restaurant", null, null)));
+        UUID firstBranch = id(management.branch(owner, entry("First branch", first, null)));
+        UUID secondBranch = id(management.branch(owner, entry("Second branch", second, null)));
+        UUID privateBranch = id(management.branch(outsider, entry("Private branch", privateRestaurant, null)));
+        UUID table = submitOverviewRating(owner, firstBranch, 5);
+        submitOverviewRating(owner, firstBranch, 4);
+        submitOverviewRating(owner, secondBranch, 2);
+        submitOverviewRating(outsider, privateBranch, 1);
+        var today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka"));
+        var all = new com.spiceroute.analytics.OverviewService.Filter(today.minusDays(1), today.plusDays(1), null, null, null, null);
+        var summary = overview.summarize(owner, all);
+        assertEquals(3, summary.metrics().responses());
+        assertEquals(3.67, summary.metrics().average());
+        assertEquals(1, summary.metrics().attention());
+        assertEquals(2, summary.metrics().positive());
+        assertEquals(2, summary.locations().size());
+        assertEquals(3, summary.days().stream().mapToLong(com.spiceroute.analytics.OverviewService.DayCount::count).sum());
+
+        var restaurant = new com.spiceroute.analytics.OverviewService.Filter(all.from(), all.to(), first, null, null, null);
+        assertEquals(2, overview.summarize(owner, restaurant).metrics().responses());
+        var filtered = new com.spiceroute.analytics.OverviewService.Filter(all.from(), all.to(), first, firstBranch, table, 5);
+        assertEquals(1, overview.summarize(owner, filtered).metrics().responses());
+        assertThrows(ResponseStatusException.class, () -> overview.summarize(outsider, filtered));
+
+        UUID managerId = auth.createUser(new AuthService.Credentials(
+            UUID.randomUUID() + "@example.test", "ExamplePass123!", "Manager"), "MANAGER");
+        jdbc.update("INSERT INTO branch_assignments(user_id,branch_id) VALUES (?,?)", managerId, secondBranch);
+        var manager = new AuthService.Actor(managerId, "MANAGER", "Manager");
+        assertEquals(1, overview.summarize(manager, all).metrics().responses());
+        assertThrows(ResponseStatusException.class, () -> overview.summarize(manager, restaurant));
+
+        String email = jdbc.queryForObject("SELECT email FROM users WHERE id=?", String.class, owner.id());
+        String session = auth.login(new AuthService.Credentials(email, "ExamplePass123!", null)).token();
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/analytics/overview").param("from", all.from().toString()).param("to", all.to().toString())
+            .header("Authorization", "Bearer " + session))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.metrics.responses").value(3))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.locations.length()").value(2));
+    }
+
+    private UUID submitOverviewRating(AuthService.Actor owner, UUID branch, int rating) {
+        UUID table = id(management.table(owner, entry("Overview table " + rating, null, branch)));
+        UUID token = tables.findById(table).orElseThrow().getToken();
+        feedback.submit(token, new FeedbackService.Submission(rating, "Overview response", null, null, "en"));
+        return table;
     }
 
     @Test

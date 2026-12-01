@@ -5,8 +5,9 @@ import { useRef } from "react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { request } from "@/lib/api";
 import { hostedCheckoutUrl } from "../checkout";
-import { formatPrice, planFeatures, planRank, plans, type PlanName } from "../plan-catalog";
+import { formatPrice, planBenefits, planRank, plans, type PlanName } from "../plan-catalog";
 import { formatSubscriptionDate, type Subscription } from "../types";
+import { PlanCapacity } from "./plan-capacity";
 
 type Props = {
   selected: PlanName;
@@ -93,8 +94,9 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
             ৳{formatPrice(plan.price)} <small>{plan.price ? "/ month" : "forever"}</small>
           </div>
         </div>
+        <PlanCapacity plan={plan} />
         <ul className="checkout-feature-list">
-          {planFeatures(plan).map((feature) => (
+          {planBenefits(plan).map((feature) => (
             <li key={feature}>
               <Check size={15} aria-hidden="true" />
               {feature}

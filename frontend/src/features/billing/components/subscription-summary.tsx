@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Check, CalendarClock, LockKeyhole } from "lucide-react";
 import { plans } from "../plan-catalog";
 import { formatSubscriptionDate, type Subscription } from "../types";
+import { WorkspaceCapacity } from "./workspace-capacity";
 
 type Props = {
   subscription?: Subscription;
@@ -26,6 +27,9 @@ export function SubscriptionSummary({ subscription, error, onRefresh, loading }:
     }
   }
   const plan = plans.find((entry) => entry.id === subscription?.plan);
+  const locked =
+    subscription &&
+    subscription.lockedRestaurants + subscription.lockedBranches + subscription.lockedTables > 0;
 
   return (
     <section className="panel subscription-summary">
@@ -80,39 +84,19 @@ export function SubscriptionSummary({ subscription, error, onRefresh, loading }:
             <p className="muted">Free forever · No payment required.</p>
           )}
 
-          <div className="usage-grid">
-            <div>
-              <span>Restaurants</span>
-              <strong>
-                {subscription.restaurantsUsed} / {subscription.restaurantLimit}
-              </strong>
-              <progress
-                aria-label="Restaurant usage"
-                value={Math.min(subscription.restaurantsUsed, subscription.restaurantLimit)}
-                max={subscription.restaurantLimit}
-              />
-            </div>
-            <div>
-              <span>AI reports</span>
-              <strong>
-                {subscription.aiUsed} / {subscription.aiLimit}
-              </strong>
-              <progress
-                aria-label="AI report usage"
-                value={Math.min(subscription.aiUsed, subscription.aiLimit)}
-                max={subscription.aiLimit}
-              />
-              <small>Resets {subscription.resetDate} (Dhaka time)</small>
-            </div>
-          </div>
-          {subscription.lifecycle === "EXPIRED" && (
+          <WorkspaceCapacity subscription={subscription} />
+          {(locked || subscription.lifecycle === "EXPIRED") && (
             <div className="lifecycle-warning" role="status">
-              <strong>Your paid access has ended.</strong>
+              <strong>
+                {subscription.lifecycle === "EXPIRED"
+                  ? "Your paid access has ended."
+                  : "Some locations are above your plan limits."}
+              </strong>
               <p>
-                Free access continues. Locked resources: {subscription.lockedRestaurants}{" "}
-                restaurants, {subscription.lockedBranches} branches, {subscription.lockedTables}{" "}
-                tables. Renew to restore access within your new plan limits. Nothing has been
-                deleted.
+                Locked resources: {subscription.lockedRestaurants} restaurants,{" "}
+                {subscription.lockedBranches} branches, {subscription.lockedTables} tables. Choose
+                the resources to prioritize below. Your saved data is available in the workspace
+                backup.
               </p>
             </div>
           )}
