@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.spiceroute.security.AuthService;
 import com.spiceroute.common.RateLimiter;
+import com.spiceroute.feedback.FeedbackView;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -18,6 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SummaryService {
+    private static final int MIN_COMMENTS = 5;
+    private static final int MAX_COMMENTS = 500;
+    private static final int MAX_CHARACTERS = 100_000;
 
     private final AnalyticsService analytics;
     private final AiSummaryRepository summaries;
@@ -46,16 +50,21 @@ public class SummaryService {
     }
 
     public record SavedReport(UUID id, Instant createdAt, LocalDate from, LocalDate to, SummaryReport report) {}
+    public record Readiness(boolean configured, int commentCount, int responseCount, boolean rangeTooLarge) {}
+    public record ReportWindow(List<SavedReport> reports, Readiness readiness) {}
 
     public List<SavedReport> history(AuthService.Actor actor, UUID branch) {
         analytics.checkBranch(actor, branch);
         return summaries.findTop50ByBranchIdOrderByCreatedAtDesc(branch).stream().map(this::view).toList();
     }
 
-    public Object latest(AuthService.Actor actor, UUID branch, LocalDate from, LocalDate to) {
-        analytics.checkBranch(actor, branch);
-        return java.util.Map.of("reports", summaries.findFirstByBranchIdAndDateFromAndDateToOrderByCreatedAtDesc(branch, from, to)
-            .map(this::view).stream().toList());
+    public ReportWindow latest(AuthService.Actor actor, UUID branch, LocalDate from, LocalDate to) {
+        var feedback = analytics.feedback(actor, branch, from, to, null, null);
+        var comments = comments(feedback);
+        var readiness = new Readiness(gemini.configured(), comments.size(), feedback.size(), tooLarge(comments));
+        var reports = summaries.findFirstByBranchIdAndDateFromAndDateToOrderByCreatedAtDesc(branch, from, to)
+            .map(this::view).stream().toList();
+        return new ReportWindow(reports, readiness);
     }
 
     private SavedReport view(AiSummary summary) {
@@ -69,10 +78,9 @@ public class SummaryService {
 
     public SummaryReport generate(AuthService.Actor actor, UUID branch, LocalDate from, LocalDate to)
             throws JsonProcessingException {
-        List<String> comments = analytics.feedback(actor, branch, from, to, null, null).stream()
-            .map(redactor::redact).filter(redactor::meaningful).toList();
-        if (comments.size() < 5) throw new IllegalArgumentException("At least five meaningful comments are required");
-        if (comments.size() > 500) throw new IllegalArgumentException("Choose a shorter date range (maximum 500 comments)");
+        List<String> comments = comments(analytics.feedback(actor, branch, from, to, null, null));
+        if (comments.size() < MIN_COMMENTS) throw new IllegalArgumentException("At least five meaningful comments are required");
+        if (tooLarge(comments)) throw new IllegalArgumentException("Choose a shorter date range for this report.");
         String hash = AuthService.hash(json.writeValueAsString(List.of("report-v2", from, to, comments)));
         var cached = summaries.findByBranchIdAndInputHash(branch, hash);
         if (cached.isPresent()) {
@@ -83,6 +91,8 @@ public class SummaryService {
             }
             return json.readValue(existing.getResult(), SummaryReport.class);
         }
+        if (!gemini.configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "AI Insights is not connected. Add a Gemini API key on the server.");
 
         String requestKey = branch + ":" + hash;
         if (!inFlight.add(requestKey)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This report is already being generated");
@@ -90,8 +100,6 @@ public class SummaryService {
             if (!providerSlots.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "AI is busy. Try again shortly.");
             try {
                 rateLimiter.enforce("ai-user", actor.id().toString(), 5, Duration.ofMinutes(1));
-                if (comments.stream().mapToInt(String::length).sum()>100_000)
-                    throw new IllegalArgumentException("Choose a shorter date range (maximum 100,000 characters)");
                 UUID reservation=limits.reserve(branch);
                 try {
                     SummaryReport report = gemini.analyze(comments, validator);
@@ -116,5 +124,13 @@ public class SummaryService {
         } finally {
             inFlight.remove(requestKey);
         }
+    }
+
+    private List<String> comments(List<FeedbackView> feedback) {
+        return feedback.stream().map(redactor::redact).filter(redactor::meaningful).limit(MAX_COMMENTS + 1).toList();
+    }
+
+    private boolean tooLarge(List<String> comments) {
+        return comments.size() > MAX_COMMENTS || comments.stream().mapToInt(String::length).sum() > MAX_CHARACTERS;
     }
 }

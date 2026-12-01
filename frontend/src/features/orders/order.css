@@ -131,21 +131,6 @@
   padding: 9px 0;
   border-bottom: 1px dashed #ddd;
 }
-.order-stars {
-  display: flex;
-  gap: 8px;
-}
-.order-stars button {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 8px;
-  background: #f0ede2;
-  color: #242a23;
-}
-.order-stars button[aria-pressed="true"] {
-  background: #a75b42;
-  color: #fff;
-}
 .waiter-shell {
   max-width: 760px;
   margin: auto;
@@ -302,14 +287,6 @@
 .order-status[data-status="CANCELLED"] {
   background: #f7e4df;
   color: #8b3e36;
-}
-.order-stars {
-  justify-content: space-between;
-  gap: 4px;
-}
-.order-stars button {
-  min-width: 44px;
-  min-height: 46px;
 }
 .waiter-form > .route-brand {
   justify-self: start;

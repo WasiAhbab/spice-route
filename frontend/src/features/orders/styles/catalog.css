@@ -34,7 +34,7 @@
 }
 .catalog-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 0.33fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 0.33fr) minmax(250px, 1.4fr);
   align-items: center;
   gap: 10px;
   padding: 13px 0;

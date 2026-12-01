@@ -1,0 +1,110 @@
+.review-rating {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0 0 17px;
+  border: 0;
+  border-bottom: 1px solid #e9e8dd;
+}
+
+.review-rating legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  max-width: 100%;
+  margin: 0 0 9px;
+  padding: 0;
+  color: #234132;
+  font-size: clamp(0.94rem, 3.3vw, 1.04rem);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.review-required {
+  color: #4e6554;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.review-rating-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 10px);
+}
+
+.review-rating-option {
+  position: relative;
+  display: block;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --reaction-ink: #60412d;
+  --reaction-surface: #faf0df;
+  --reaction-border: #b88050;
+  --rest-angle: 0deg;
+  --lean: -7deg;
+  --lift: -4px;
+  --eye-shift: 0px;
+  --left-brow: 0deg;
+  --right-brow: 0deg;
+}
+
+.review-rating-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.review-rating-tile {
+  display: grid;
+  position: relative;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 68px;
+  padding: 6px 1px;
+  border: 1px solid #e7e4d9;
+  border-radius: 11px;
+  color: #4a594d;
+  background: #faf8f0;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.review-rating-option input:focus-visible + .review-rating-tile {
+  outline: 2px solid #9b442e;
+  outline-offset: 2px;
+}
+
+.review-rating-option input:checked + .review-rating-tile {
+  border-color: var(--reaction-border);
+  color: var(--reaction-ink);
+  background: var(--reaction-surface);
+  box-shadow: inset 0 0 0 1px var(--reaction-border);
+}
+
+.review-rating-check {
+  display: none;
+  position: absolute;
+  inset: 4px 4px auto auto;
+  padding: 1px;
+  border-radius: 50%;
+  color: white;
+  background: var(--reaction-ink);
+}
+
+.review-rating-option input:checked + .review-rating-tile .review-rating-check {
+  display: block;
+}
+
+.review-rating-label {
+  font-size: clamp(0.62rem, 2.5vw, 0.77rem);
+  font-weight: 650;
+  line-height: 1.12;
+  text-align: center;
+}

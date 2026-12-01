@@ -99,12 +99,8 @@
   }
 
   .menu-quantity button:active,
-  .menu-add:active,
-  .order-stars button:active {
+  .menu-add:active {
     transform: scale(0.94);
-  }
-  .order-stars button[aria-pressed="true"] {
-    animation: motion-stamp 250ms var(--motion-out);
   }
 
   .live-state[data-state="live"] > span {

@@ -4,8 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/api";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import type { MenuItem, Suggestion } from "../order-model";
+import { newOrderKey, readDraft, saveDraft, type CartLine, type OrderIntent } from "./order-draft";
 
-type Routes = { menu: string; submit: string; suggestions: string; event: string; topic?: string };
+type Routes = {
+  menu: string;
+  submit: string;
+  suggestions: string;
+  event: string;
+  topic?: string;
+  draftKey?: string;
+};
 type Result = { order_token: string; public_token: string };
 const emptyMenu: MenuItem[] = [];
 
@@ -15,26 +23,40 @@ export function useMenuOrder(routes: Routes) {
     topic: "menu-availability",
   });
   const items = menu.data ?? emptyMenu;
-  const available = useMemo(() => new Set(items.map((item) => item.id)), [items]);
-  const [amounts, setAmounts] = useState<Record<string, number>>({});
+  const catalog = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [pending, setPending] = useState<OrderIntent | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
   const [dietary, setDietary] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const intent = useRef<{ payload: string; key: string } | null>(null);
   const submitting = useRef(false);
   const reported = useRef(new Set<string>());
-  const selected = useMemo(
-    () =>
-      Object.keys(amounts)
-        .filter((id) => amounts[id] > 0 && available.has(id))
-        .sort(),
-    [amounts, available],
-  );
+
+  useEffect(() => {
+    const draft = readDraft(routes.draftKey);
+    setCart(draft.cart);
+    setPending(draft.pending);
+    setDraftReady(true);
+  }, [routes.draftKey]);
+
+  useEffect(() => {
+    if (draftReady) saveDraft(routes.draftKey, cart, pending);
+  }, [cart, draftReady, pending, routes.draftKey]);
+
+  const amounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const line of cart) counts[line.itemId] = (counts[line.itemId] ?? 0) + line.quantity;
+    return counts;
+  }, [cart]);
+
+  const selected = Object.keys(amounts)
+    .filter((id) => catalog.has(id))
+    .sort();
   const suggestionsQuery = new URLSearchParams([
     ...selected.map((id): [string, string] => ["items", id]),
     ...dietary.map((tag): [string, string] => ["dietary", tag]),
   ]).toString();
   const seed = selected[0];
-
   const report = useCallback(
     (itemId: string, companionItemId: string, accepted: boolean) => {
       const key = `${itemId}:${companionItemId}:${accepted}`;
@@ -63,91 +85,167 @@ export function useMenuOrder(routes: Routes) {
     return () => {
       active = false;
     };
-    // Quantity changes do not refresh suggestions when the selected items stay the same.
   }, [routes.suggestions, report, seed, suggestionsQuery]);
 
-  function changeQuantity(id: string, delta: number) {
-    setAmounts((current) => {
-      const quantity = Math.max(0, Math.min(50, (current[id] ?? 0) + delta));
-      if (quantity && !current[id] && Object.values(current).filter(Boolean).length >= 40)
-        return current;
-      return { ...current, [id]: quantity };
+  function revise(line: CartLine, delta: number) {
+    if (!draftReady || pending || submitting.current) return;
+    setCart((current) => {
+      const old = current.find((entry) => entry.key === line.key);
+      const total = current.reduce(
+        (count, entry) => count + (entry.itemId === line.itemId ? entry.quantity : 0),
+        0,
+      );
+      if (delta > 0 && (total >= 50 || (!old && current.length >= 40))) return current;
+      const quantity = (old?.quantity ?? 0) + delta;
+      if (quantity <= 0) return current.filter((entry) => entry.key !== line.key);
+      return old
+        ? current.map((entry) => (entry.key === line.key ? { ...entry, quantity } : entry))
+        : [...current, { ...line, quantity }];
     });
   }
 
-  const lines = items
-    .filter((item) => amounts[item.id] > 0)
-    .map((item) => ({ item, quantity: amounts[item.id] }));
-  const total = lines.reduce((sum, line) => sum + line.item.price * line.quantity, 0);
-  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const unavailableCount = menu.data
-    ? Object.entries(amounts).reduce(
-        (sum, [id, quantity]) => sum + (available.has(id) ? 0 : quantity),
-        0,
-      )
-    : 0;
+  function add(item: MenuItem, optionIds: string[], note: string, suggested = false) {
+    const ids = [...optionIds].sort();
+    revise(
+      {
+        key: JSON.stringify([item.id, ids, note]),
+        itemId: item.id,
+        quantity: 0,
+        optionIds: ids,
+        note,
+      },
+      1,
+    );
+    if (suggested && seed) report(seed, item.id, true);
+  }
 
-  function clearUnavailable() {
-    setAmounts((current) =>
-      Object.fromEntries(Object.entries(current).filter(([id]) => available.has(id))),
+  function changeQuantity(itemId: string, delta: number) {
+    revise(
+      { key: JSON.stringify([itemId, [], ""]), itemId, quantity: 0, optionIds: [], note: "" },
+      delta,
     );
   }
 
-  async function place(note: string, tableId?: string) {
-    if (unavailableCount)
-      throw new Error("Remove the unavailable items before sending this order.");
-    if (submitting.current || !lines.length)
-      throw new Error("Add an available item to place an order.");
+  const lines = cart.flatMap((line) => {
+    const item = catalog.get(line.itemId);
+    if (!item) return [];
+    const groups = item.modifier_groups ?? [];
+    const selectedOptions = groups.flatMap((group) =>
+      group.options.filter((option) => line.optionIds.includes(option.id)),
+    );
+    if (
+      selectedOptions.length !== line.optionIds.length ||
+      groups.some((group) => {
+        const count = group.options.filter((option) => line.optionIds.includes(option.id)).length;
+        return count < group.min || count > group.max;
+      })
+    )
+      return [];
+    return [
+      {
+        ...line,
+        item,
+        options: selectedOptions,
+        unitPrice: item.price + selectedOptions.reduce((sum, option) => sum + option.price, 0),
+      },
+    ];
+  });
+  const total = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const unavailableCount =
+    menu.data && draftReady ? cart.reduce((sum, line) => sum + line.quantity, 0) - count : 0;
+
+  function clearUnavailable() {
+    if (pending || submitting.current) return;
+    const ready = new Set(lines.map((line) => line.key));
+    setCart((current) => current.filter((line) => ready.has(line.key)));
+  }
+
+  async function send(intent: OrderIntent, retrying: boolean) {
+    if (submitting.current) throw new Error("This order is already sending.");
+    if (!navigator.onLine)
+      throw new Error("You’re offline. Your order is still here. Try again when connected.");
     submitting.current = true;
-    const payload = {
-      items: lines.map(({ item, quantity }) => ({ itemId: item.id, quantity })),
-      note,
-      tableId,
-    };
-    const signature = JSON.stringify(payload);
-    // Keep the key on retry. getRandomValues also works over a local Wi-Fi HTTP connection.
-    if (intent.current?.payload !== signature) {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-      intent.current = { payload: signature, key };
-    }
+    setPending(intent);
+    // Persist before the request so a refresh after a dropped response reuses the same key.
+    saveDraft(routes.draftKey, cart, intent);
     try {
-      const result = await request<Result>(routes.submit, undefined, "POST", payload, {
-        "Idempotency-Key": intent.current.key,
+      const result = await request<Result>(routes.submit, undefined, "POST", intent.payload, {
+        "Idempotency-Key": intent.key,
       });
-      setAmounts({});
-      intent.current = null;
+      saveDraft(routes.draftKey, [], null);
+      setCart([]);
+      setPending(null);
       reported.current.clear();
       if (routes.topic) publishLiveUpdate(routes.topic);
       return result;
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 409) menu.refresh();
-      throw failure;
+      if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
+        if (failure.status === 409) menu.refresh();
+        if (!retrying || failure.status === 410) {
+          saveDraft(routes.draftKey, cart, null);
+          setPending(null);
+        }
+        throw failure;
+      }
+      throw new Error(
+        "The kitchen may have received this order. Check its submission before sending another.",
+      );
     } finally {
       submitting.current = false;
     }
+  }
+
+  async function place(note: string, tableId?: string, visitCode?: string) {
+    if (pending) throw new Error("Check the previous submission before sending another order.");
+    if (unavailableCount)
+      throw new Error("Remove unavailable selections before sending this order.");
+    if (!lines.length) throw new Error("Add an available item to place an order.");
+    return send(
+      {
+        key: newOrderKey(),
+        payload: {
+          items: lines.map(({ itemId, quantity, optionIds, note }) => ({
+            itemId,
+            quantity,
+            optionIds,
+            note,
+          })),
+          expectedTotal: Number(total.toFixed(2)),
+          note,
+          tableId,
+          visitCode,
+        },
+      },
+      false,
+    );
+  }
+
+  function retryOrder() {
+    if (!pending) throw new Error("There is no pending submission.");
+    return send(pending, true);
   }
 
   return {
     items,
     amounts,
     lines,
-    count,
     total,
+    count,
     dietary,
     setDietary,
-    suggestions: suggestions.filter((item) => available.has(item.id)),
-    loading: menu.loading,
+    suggestions: suggestions.filter((item) => catalog.has(item.id)),
+    loading: menu.loading || !draftReady,
     menuError: menu.error,
     unavailableCount,
     clearUnavailable,
     changeQuantity,
+    changeLine: revise,
+    add,
     place,
+    retryOrder,
+    pending: pending !== null,
     retry: menu.refresh,
-    accept(item: Suggestion) {
-      if (seed) report(seed, item.id, true);
-      changeQuantity(item.id, 1);
-    },
   };
 }
 

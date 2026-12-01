@@ -12,14 +12,13 @@ From the project root:
 docker compose up -d
 ```
 
-Configure backend variables in the terminal that starts Maven. The local defaults match `compose.yaml`. For AI summaries, export a valid Gemini API key using a hidden prompt in zsh:
+The backend defaults match `compose.yaml`. To enable AI Insights locally, set a valid Gemini API key in the ignored `backend/.env.local` file, then restart the backend. Keep the file private. For example, on a new setup you can create it in zsh using a hidden prompt:
 
 ```sh
 read -rs 'AI_API_KEY?Gemini API key: '
-export AI_API_KEY
 echo
-export AI_MODEL=gemini-3.5-flash-lite
-export AI_FALLBACK_MODEL=gemini-3.5-flash
+(umask 077; printf 'AI_API_KEY=%s\n' "$AI_API_KEY" > backend/.env.local)
+unset AI_API_KEY
 mvn -f backend/pom.xml spring-boot:run
 ```
 

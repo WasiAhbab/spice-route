@@ -2,8 +2,10 @@
 import Link from "next/link";
 import { useLiveResource } from "@/hooks/use-live-resource";
 import { useWorkspace } from "@/features/dashboard/hooks/workspace-context";
-import { money, statusLabel } from "./order-model";
+import { money, statusLabel, tableName } from "./order-model";
 import "./order.css";
+import { TicketLineDetails } from "./components/ticket-line-details";
+import type { TicketLine } from "./order-model";
 type Order = {
   id: string;
   order_token: string;
@@ -15,7 +17,7 @@ type Order = {
   branch_name: string;
   table_label: string | null;
   customer_note: string;
-  items: { name: string; quantity: number; price: number }[];
+  items: TicketLine[];
   timeline: {
     event_type: string;
     from_status: string | null;
@@ -68,7 +70,7 @@ export function OrderHistoryWorkspace() {
                   <strong>{o.order_token}</strong>
                   <small>
                     {o.restaurant_name} · {o.branch_name}
-                    {o.table_label ? ` · Table ${o.table_label}` : " · Waiter order"}
+                    {o.table_label ? ` · ${tableName(o.table_label)}` : " · Waiter order"}
                   </small>
                   <small>
                     {new Date(o.created_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })}
@@ -80,8 +82,12 @@ export function OrderHistoryWorkspace() {
               </div>
               <ul>
                 {o.items.map((i, n) => (
-                  <li key={n}>
-                    {i.quantity} × {i.name} <span>{money(i.quantity * i.price)}</span>
+                  <li key={i.id ?? n} data-voided={!!i.voided_at}>
+                    <div>
+                      {i.quantity} × {i.name}
+                      <TicketLineDetails line={i} />
+                    </div>
+                    {!i.voided_at && <span>{money(i.quantity * i.price)}</span>}
                   </li>
                 ))}
               </ul>

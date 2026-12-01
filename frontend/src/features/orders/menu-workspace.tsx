@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { ImagePlus, Plus, Search } from "lucide-react";
 import { request } from "@/lib/api";
 import { publishLiveUpdate } from "@/hooks/use-live-resource";
 import { useWorkspace, useWorkspaceQuery } from "@/features/dashboard/hooks/workspace-context";
@@ -12,6 +12,10 @@ import { CatalogPairings } from "./components/catalog-pairings";
 import { money } from "./order-model";
 import "./order.css";
 import "./styles/catalog.css";
+import "./styles/service-flow.css";
+import { ModifierEditor } from "./components/modifier-editor";
+import { MenuPhoto } from "./components/menu-photo";
+import { MenuPhotoEditor } from "./components/menu-photo-editor";
 
 export function MenuWorkspace() {
   const { restaurant, branch, session, toast } = useWorkspace();
@@ -21,6 +25,8 @@ export function MenuWorkspace() {
   );
   const effective = useWorkspaceQuery<CatalogItem[]>(branch ? `/menu/branches/${branch}` : null);
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
+  const [modifiers, setModifiers] = useState<CatalogItem>();
+  const [photo, setPhoto] = useState<CatalogItem>();
   const [search, setSearch] = useState("");
   if (!owner) return <p className="order-panel">Only restaurant owners can edit the catalog.</p>;
   if (!restaurant) return <p className="order-panel">Add a restaurant before building a menu.</p>;
@@ -103,10 +109,13 @@ export function MenuWorkspace() {
           <div className="catalog-list">
             {visible.map((item) => (
               <article className="catalog-row" key={item.id}>
-                <div>
-                  <small>{item.category}</small>
-                  <h3>{item.name}</h3>
-                  {item.description && <p>{item.description}</p>}
+                <div className="catalog-item-details">
+                  <MenuPhoto version={item.photo_version} size="thumbnail" placeholder />
+                  <div>
+                    <small>{item.category}</small>
+                    <h3>{item.name}</h3>
+                    {item.description && <p>{item.description}</p>}
+                  </div>
                 </div>
                 <div>
                   <strong>{money(item.price)}</strong>
@@ -123,6 +132,13 @@ export function MenuWorkspace() {
                     onClick={() => setDialog(catalogDialog(restaurant, updated, item))}
                   >
                     Edit item
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setModifiers(item)}>
+                    Choices & allergens
+                  </button>
+                  <button type="button" className="secondary" onClick={() => setPhoto(item)}>
+                    <ImagePlus size={16} aria-hidden="true" />
+                    {item.photo_version ? "Edit photo" : "Add photo"}
                   </button>
                   {branch && (
                     <button
@@ -147,6 +163,10 @@ export function MenuWorkspace() {
         branch={branch}
         items={items}
       />
+      {modifiers && (
+        <ModifierEditor item={modifiers} saved={updated} close={() => setModifiers(undefined)} />
+      )}
+      {photo && <MenuPhotoEditor item={photo} saved={updated} close={() => setPhoto(undefined)} />}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </section>
   );

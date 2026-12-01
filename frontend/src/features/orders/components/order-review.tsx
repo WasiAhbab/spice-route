@@ -12,16 +12,22 @@ export function OrderReview({
   staff = false,
   tables = [],
   onPlaced,
+  visitCode,
+  orderingPaused,
+  rememberCode,
 }: {
   order: MenuOrder;
   staff?: boolean;
+  visitCode?: string;
+  orderingPaused?: boolean;
+  rememberCode?: (code: string) => void;
   tables?: { id: string; label: string }[];
   onPlaced: (result: { order_token: string; public_token: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      {order.count > 0 && (
+      {(order.count > 0 || order.pending) && (
         <div className="order-cart motion-cart">
           <div className="order-cart-inner">
             <div className="cart-summary" aria-live="polite" aria-atomic="true">
@@ -35,8 +41,8 @@ export function OrderReview({
                 </small>
               </div>
             </div>
-            <button onClick={() => setOpen(true)}>
-              Review order <ArrowRight size={17} />
+            <button disabled={orderingPaused && !order.pending} onClick={() => setOpen(true)}>
+              {order.pending ? "Check submission" : "Review order"} <ArrowRight size={17} />
             </button>
           </div>
         </div>
@@ -45,12 +51,18 @@ export function OrderReview({
         <ResourceDialog
           close={() => setOpen(false)}
           spec={{
-            title: staff ? "Review this ticket" : "Review your order",
-            description: staff
-              ? "Check the quantities before sending the ticket to the kitchen."
-              : "Check your items before sending them to the kitchen. Pay at the restaurant.",
-            submitLabel: staff ? "Send order" : "Place order",
-            fields: (
+            title: order.pending
+              ? "Check your submission"
+              : staff
+                ? "Review this ticket"
+                : "Review your order",
+            description: order.pending
+              ? "Check the same order with the kitchen before sending another."
+              : staff
+                ? "Check the quantities before sending the ticket to the kitchen."
+                : "Check your items before sending them to the kitchen. Pay at the restaurant.",
+            submitLabel: order.pending ? "Check submission" : staff ? "Send order" : "Place order",
+            fields: order.pending ? null : (
               <div className="cart-review">
                 {order.unavailableCount > 0 && (
                   <div className="cart-stock-notice" role="status">
@@ -73,16 +85,34 @@ export function OrderReview({
                     </select>
                   </label>
                 )}
-                {order.lines.map(({ item, quantity }) => (
-                  <div className="cart-review-line" key={item.id}>
+                {!staff && (
+                  <label>
+                    Table code
+                    <input
+                      name="visitCode"
+                      inputMode="numeric"
+                      maxLength={6}
+                      pattern="[0-9]{6}"
+                      required
+                      defaultValue={visitCode}
+                      placeholder="Six digits from your waiter"
+                    />
+                  </label>
+                )}
+                {order.lines.map((line) => (
+                  <div className="cart-review-line" key={line.key}>
                     <div>
-                      <strong>{item.name}</strong>
-                      <small>{money(item.price * quantity)}</small>
+                      <strong>{line.item.name}</strong>
+                      {!!line.options.length && (
+                        <small>{line.options.map((option) => option.name).join(" · ")}</small>
+                      )}
+                      {line.note && <small>{line.note}</small>}
+                      <small>{money(line.unitPrice * line.quantity)}</small>
                     </div>
                     <Quantity
-                      item={item}
-                      count={quantity}
-                      change={(delta) => order.changeQuantity(item.id, delta)}
+                      item={line.item}
+                      count={line.quantity}
+                      change={(delta) => order.changeLine(line, delta)}
                     />
                   </div>
                 ))}
@@ -102,9 +132,16 @@ export function OrderReview({
               </div>
             ),
             submit: async (data) => {
+              if (order.pending) {
+                onPlaced(await order.retryOrder());
+                return;
+              }
+              const submittedCode = String(data.get("visitCode") ?? "") || undefined;
+              if (submittedCode) rememberCode?.(submittedCode);
               const result = await order.place(
                 String(data.get("note") ?? ""),
                 String(data.get("tableId") ?? "") || undefined,
+                submittedCode,
               );
               onPlaced(result);
             },

@@ -39,7 +39,7 @@ public class RecommendationService {
         String sql =
                 """
 with scoped as (
-  select o.id from restaurant_orders o where o.branch_id=? and o.status <> 'CANCELLED'
+  select o.id from restaurant_orders o where o.branch_id=? and o.status='SERVED'
 ), totals as (select count(*)::numeric n from scoped),
 selected_items as (
   select id from menu_items
@@ -49,14 +49,15 @@ selected_items as (
 pairs as (
   select other.menu_item_id id, count(distinct s.id)::numeric pair_count
   from scoped s
-  join order_items seed on seed.order_id=s.id and seed.menu_item_id in (select id from selected_items)
-  join order_items other on other.order_id=s.id and other.menu_item_id is not null
+  join order_items seed on seed.order_id=s.id and seed.voided_at is null
+       and seed.menu_item_id in (select id from selected_items)
+  join order_items other on other.order_id=s.id and other.voided_at is null and other.menu_item_id is not null
        and other.menu_item_id not in (select id from selected_items)
   group by other.menu_item_id
 ),
 item_counts as (
   select oi.menu_item_id id,count(distinct oi.order_id)::numeric n
-  from order_items oi join scoped s on s.id=oi.order_id group by oi.menu_item_id
+  from order_items oi join scoped s on s.id=oi.order_id where oi.voided_at is null group by oi.menu_item_id
 ),
 curated_candidates as (
   select rp.companion_item_id id,rp.label
@@ -72,9 +73,9 @@ curated_candidates as (
           (lower(candidate.category) like '%drink%' or lower(candidate.category) like '%beverage%')))
 ), curated as (select id,min(label) label from curated_candidates group by id), seed_counts as (
   select count(distinct s.id)::numeric n from scoped s join order_items oi on oi.order_id=s.id
-  where oi.menu_item_id in (select id from selected_items)
+  where oi.voided_at is null and oi.menu_item_id in (select id from selected_items)
 )
-select m.id,m.name,m.category,coalesce(bm.price_override,m.base_price) price,m.dietary_tags,
+select m.id,m.name,m.category,coalesce(bm.price_override,m.base_price) price,m.dietary_tags,picture.version photo_version,
        coalesce(c.label,'Often ordered together') reason,
        coalesce(p.pair_count,0)::int pair_count,
        case when coalesce(sc.n,0)=0 then 0 else round(coalesce(p.pair_count,0)/sc.n,3) end confidence,
@@ -82,6 +83,7 @@ select m.id,m.name,m.category,coalesce(bm.price_override,m.base_price) price,m.d
             else round((coalesce(p.pair_count,0)*t.n)/nullif(sc.n*ic.n,0),3) end lift
 from menu_items m join branches b on b.restaurant_id=m.restaurant_id
 left join branch_menu bm on bm.branch_id=b.id and bm.item_id=m.id
+left join menu_item_photos picture on picture.item_id=m.id
 cross join totals t cross join seed_counts sc
 left join pairs p on p.id=m.id left join item_counts ic on ic.id=m.id left join curated c on c.id=m.id
 where b.id=? and m.active and coalesce(bm.available,true)

@@ -1,4 +1,10 @@
 spring:
+  config:
+    import: optional:file:./.env.local[.properties],optional:file:./backend/.env.local[.properties]
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2300KB
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/spice}
     username: ${DATABASE_USER:spice}
@@ -28,7 +34,7 @@ app:
   public-url: ${PUBLIC_URL:http://localhost:3000}
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
   secure-cookies: ${SECURE_COOKIES:false}
-  ai-key: ${AI_API_KEY:}
+  ai-key: ${AI_API_KEY:${GEMINI_API_KEY:}}
   ai-model: ${AI_MODEL:gemini-3.5-flash-lite}
   ai-fallback-model: ${AI_FALLBACK_MODEL:gemini-3.5-flash}
   admin-email: ${ADMIN_EMAIL:}

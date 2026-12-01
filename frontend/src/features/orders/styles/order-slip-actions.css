@@ -1,0 +1,146 @@
+.order-slip.order-slip-v2 {
+  display: grid;
+  gap: 19px;
+  width: 100%;
+  max-width: 540px;
+  margin: 8px auto 28px;
+  padding: clamp(15px, 4vw, 30px);
+}
+
+.receipt-heading {
+  display: grid;
+  gap: 7px;
+}
+
+.receipt-heading p,
+.receipt-heading h1,
+.receipt-heading h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.receipt-heading .receipt-heading-label {
+  color: #47624e;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.receipt-heading h1 {
+  line-height: 1.08;
+}
+
+.receipt-heading h2 {
+  color: #344b3e;
+  font:
+    700 0.95rem/1.4 ui-monospace,
+    monospace;
+}
+
+.receipt-tracking {
+  display: grid;
+  gap: 10px;
+}
+
+.receipt-tracking .receipt-progress,
+.receipt-tracking .order-arrival {
+  margin: 0;
+}
+
+.receipt-check,
+.receipt-purchase-heading,
+.receipt-total,
+.receipt-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.receipt-check p,
+.receipt-feedback p {
+  margin: 0;
+}
+
+.receipt-check p {
+  flex-basis: 100%;
+  min-height: 1.3em;
+  color: #3e5948;
+  font-size: 0.87rem;
+}
+
+.receipt-check span,
+.receipt-purchase time {
+  color: #57665b;
+  font-size: 0.8rem;
+}
+
+.receipt-purchase h3 {
+  margin: 0;
+  color: #263f32;
+}
+
+.receipt-purchase ul {
+  list-style: none;
+  margin: 6px 0 12px;
+  padding: 0;
+}
+
+.receipt-total {
+  border-radius: 12px;
+  background: #eef2e8;
+  padding: 10px 12px;
+}
+
+.receipt-action-row {
+  justify-content: flex-start;
+}
+
+.receipt-action-row .route-button-link,
+.receipt-action-row button,
+.receipt-check button {
+  min-height: 44px;
+}
+
+.receipt-feedback {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-top: 1px solid #e6e2d6;
+  padding-top: 14px;
+}
+
+.receipt-feedback-code {
+  flex: none;
+}
+
+.receipt-feedback-code img {
+  display: block;
+}
+
+.receipt-feedback[data-open="false"] .receipt-feedback-code {
+  display: none;
+}
+
+.receipt-feedback p {
+  color: #57665b;
+  font-size: 0.87rem;
+}
+
+.receipt-feedback a {
+  margin-top: 8px;
+}
+
+@media print {
+  .receipt-tracking,
+  .receipt-action-row,
+  .receipt-feedback a {
+    display: none;
+  }
+
+  .receipt-feedback[data-open] .receipt-feedback-code {
+    display: block;
+  }
+}

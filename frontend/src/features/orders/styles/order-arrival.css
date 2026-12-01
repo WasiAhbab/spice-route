@@ -1,0 +1,44 @@
+.order-arrival {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 13px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #ccd9c6;
+  border-radius: 15px;
+  background: #edf2e9;
+  color: #274837;
+}
+
+.order-arrival > svg {
+  margin-top: 2px;
+}
+
+.order-arrival small,
+.order-arrival strong {
+  display: block;
+}
+
+.order-arrival strong {
+  margin-top: 4px;
+  font-size: clamp(1.12rem, 4vw, 1.45rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.order-arrival p {
+  margin: 6px 0 0;
+}
+
+.order-arrival[data-state="waiting"] {
+  border-color: #e0cbb1;
+  background: #f7efe2;
+  color: #674a2f;
+}
+
+@media print {
+  .order-arrival:not([data-state="served"]) {
+    display: none;
+  }
+}

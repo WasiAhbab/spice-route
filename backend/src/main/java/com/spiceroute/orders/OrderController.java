@@ -44,16 +44,23 @@ public class OrderController {
         this.db = db;
     }
 
-    public record StatusUpdate(String status) {}
+    public record StatusUpdate(String status, String reason) {}
+    public record Correction(String reason) {}
+
+    public record TimingUpdate(Integer minutes) {}
 
     public record RecommendationEvent(UUID itemId, UUID companionItemId, boolean accepted) {}
 
     @PostMapping("/api/public/orders/table/{tableToken}")
     Object qrOrder(
+            @AuthenticationPrincipal AuthService.Actor actor,
             @PathVariable UUID tableToken,
             @RequestHeader("Idempotency-Key") String key,
             @RequestBody OrderService.CreateOrder input,
             HttpServletRequest request) {
+        if (actor != null && "ADMIN".equals(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+        }
         limiter.enforce("order-network", request.getRemoteAddr(), 100, Duration.ofHours(1));
         limiter.enforce("order-table", tableToken.toString(), 30, Duration.ofHours(1));
         return orders.placeFromQr(tableToken, key, input);
@@ -138,7 +145,21 @@ public class OrderController {
             @PathVariable UUID orderId,
             @RequestBody StatusUpdate input) {
         if (input.status() == null) throw new IllegalArgumentException("Choose an order status");
-        orders.status(actor, orderId, input.status());
+        orders.status(actor, orderId, input.status(), input.reason());
+        return Map.of("ok", true);
+    }
+
+    @PatchMapping("/api/orders/{orderId}/items/{lineId}/void")
+    Object voidItem(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID orderId,
+                    @PathVariable UUID lineId, @RequestBody Correction correction) {
+        orders.voidLine(actor, orderId, lineId, correction.reason());
+        return Map.of("ok", true);
+    }
+
+    @PatchMapping("/api/orders/{orderId}/estimate")
+    Object estimate(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID orderId,
+                    @RequestBody TimingUpdate update) {
+        orders.estimate(actor, orderId, update.minutes());
         return Map.of("ok", true);
     }
 

@@ -1,0 +1,72 @@
+.menu-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  color: #59664f;
+  background: radial-gradient(ellipse at center, #fbfaf6, #efeee6);
+  border-radius: 12px;
+}
+
+.menu-photo img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.menu-photo[data-size="thumbnail"] {
+  width: clamp(48px, 7vw, 68px);
+  flex: none;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.menu-suggestion .menu-photo + div {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-item-details {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.catalog-item-details h3 {
+  overflow-wrap: anywhere;
+}
+
+.menu-photo-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.menu-photo-editor .menu-photo {
+  max-width: 420px;
+}
+
+.menu-photo-editor input[type="file"] {
+  width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.menu-photo-editor .menu-photo-remove {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.menu-photo-remove input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}

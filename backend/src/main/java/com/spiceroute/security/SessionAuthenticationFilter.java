@@ -46,6 +46,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         if (authorization == null && cookieToken != null) authorization = "Bearer " + cookieToken;
         // A stale session must not prevent signing in again or using a public feedback link.
         boolean publicRoute = request.getRequestURI().startsWith("/api/public/feedback/")
+            || request.getRequestURI().startsWith("/api/public/menu/photos/")
             || request.getRequestURI().equals("/api/auth/login")
             || request.getRequestURI().equals("/api/auth/admin/login")
             || request.getRequestURI().equals("/api/auth/waiter/login")

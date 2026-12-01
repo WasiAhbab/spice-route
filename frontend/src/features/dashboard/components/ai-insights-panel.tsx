@@ -1,29 +1,99 @@
 "use client";
 import type { Report } from "../types";
-import { Sparkles } from "lucide-react";
+import { CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
+import "../styles/insights-readiness.css";
+
+export type Readiness = {
+  configured: boolean;
+  commentCount: number;
+  responseCount: number;
+  rangeTooLarge: boolean;
+};
 
 export function AiInsightsPanel({
   report,
   busy,
-  branch,
+  readiness,
+  scoped,
+  checking,
+  error,
+  onRetry,
   onGenerate,
 }: {
   report: Report | null;
   busy: boolean;
-  branch: string;
+  readiness?: Readiness;
+  scoped: boolean;
+  checking: boolean;
+  error: string;
+  onRetry: () => void;
   onGenerate: () => void;
 }) {
+  const enough = (readiness?.commentCount ?? 0) >= 5;
+  const canGenerate = readiness?.configured && enough && !readiness.rangeTooLarge;
   return (
     <section className="panel">
       <h3>Turn feedback into action</h3>
       <p className="muted">
-        Analyze the selected branch and date range. Requires at least five meaningful comments.
-        Ratings alone are excluded.
+        Find recurring themes and suggested actions in written feedback for this branch.
       </p>
-      <button disabled={busy || !branch} onClick={onGenerate}>
-        <Sparkles size={18} />
-        {busy ? "Analyzing…" : "Generate new report"}
-      </button>
+      <div className="insights-readiness">
+        {readiness ? (
+          <>
+            <p>
+              <strong>{readiness.commentCount > 500 ? "500+" : readiness.commentCount}</strong>{" "}
+              usable {readiness.commentCount === 1 ? "comment" : "comments"} ·{" "}
+              {readiness.responseCount} {readiness.responseCount === 1 ? "response" : "responses"}
+            </p>
+            {!readiness.configured && (
+              <div className="insights-connection-note" role="status">
+                <CircleAlert size={18} aria-hidden="true" />
+                <span>
+                  Gemini is disconnected. Ask your Spice Route administrator to connect it.
+                </span>
+              </div>
+            )}
+            {readiness.rangeTooLarge ? (
+              <p>Choose a shorter date range for a new report.</p>
+            ) : (
+              !enough && (
+                <p>
+                  Choose a date range with at least five usable comments. Ratings alone do not
+                  count.
+                </p>
+              )
+            )}
+          </>
+        ) : (
+          <p role="status">
+            {checking
+              ? "Checking feedback for this date range…"
+              : scoped
+                ? "Report availability could not be checked."
+                : "Choose a branch and date range."}
+          </p>
+        )}
+        <div className="insights-report-actions">
+          <button disabled={busy || checking || !canGenerate} onClick={onGenerate}>
+            {busy ? (
+              <LoaderCircle className="spin" size={18} aria-hidden="true" />
+            ) : (
+              <Sparkles size={18} aria-hidden="true" />
+            )}
+            {busy ? "Generating report…" : "Generate new report"}
+          </button>
+          {scoped && !checking && !readiness?.configured && (
+            <button type="button" className="secondary" onClick={onRetry}>
+              Check connection
+            </button>
+          )}
+        </div>
+        {error && (
+          <p className="insights-report-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
       {report && (
         <div className="ai-report">
           <div className="ai-report-header">

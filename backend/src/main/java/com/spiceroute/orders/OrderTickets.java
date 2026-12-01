@@ -21,14 +21,35 @@ import java.util.stream.Collectors;
 public class OrderTickets {
     private final NamedParameterJdbcTemplate db;
     private final AccessService access;
+    private final OrderTiming timing;
 
-    public OrderTickets(JdbcTemplate jdbc, AccessService access) {
+    public OrderTickets(JdbcTemplate jdbc, AccessService access, OrderTiming timing) {
         this.db = new NamedParameterJdbcTemplate(jdbc);
         this.access = access;
+        this.timing = timing;
     }
 
     public Map<String, Object> publicOrder(UUID token) {
-        return first(read("where o.public_token=:token", Map.of("token", token), true));
+        return guest(first(read("where o.public_token=:token", Map.of("token", token), false)));
+    }
+
+    Map<String, Object> guestCreated(UUID id) {
+        return guest(first(read("where o.id=:id", Map.of("id", id), false)));
+    }
+
+    private Map<String, Object> guest(Map<String, Object> order) {
+        var safe = new LinkedHashMap<>(order);
+        safe.keySet().removeAll(java.util.Set.of("id", "visit_id", "customer_note", "timeline", "branch_id",
+            "preparing_at", "ready_at", "served_at", "service_estimate_at"));
+        safe.put("service_estimate", timing.estimate(order));
+        @SuppressWarnings("unchecked")
+        var lines = (List<Map<String, Object>>) order.get("items");
+        safe.put("items", lines.stream().filter(item -> item.get("voided_at") == null).map(item -> {
+            var line = new LinkedHashMap<>(item);
+            line.keySet().removeAll(java.util.Set.of("id", "order_id", "line_note", "voided_at"));
+            return line;
+        }).toList());
+        return safe;
     }
 
     public Map<String, Object> detail(AuthService.Actor actor, UUID id) {
@@ -52,7 +73,6 @@ public class OrderTickets {
                 where o.branch_id=:branch and o.status not in ('SERVED','CANCELLED')
                 order by case o.status when 'NEW' then 0 when 'ACCEPTED' then 1
                                        when 'PREPARING' then 2 else 3 end, o.created_at
-                limit 100
                 """,
                 Map.of("branch", branch),
                 false);
@@ -75,7 +95,8 @@ public class OrderTickets {
         var orders =
                 db.queryForList(
                         """
-select o.id, o.order_token, o.public_token, o.status, o.subtotal, o.created_at,
+select o.id, o.visit_id, o.order_token, o.public_token, o.status, o.subtotal, o.created_at, o.branch_id,
+       o.preparing_at, o.ready_at, o.served_at, o.service_estimate_at,
        o.customer_note, r.name restaurant_name, b.name branch_name, t.label table_label
 from restaurant_orders o
 join restaurants r on r.id=o.restaurant_id
@@ -93,8 +114,8 @@ left join restaurant_tables t on t.id=o.table_id
                 group(
                         db.query(
                                 """
-select order_id, item_name name, quantity, unit_price price, dietary_tags
-from order_items where order_id in (:orderIds) order by item_name
+select id,order_id,item_name name,quantity,unit_price price,dietary_tags,modifiers,line_note,voided_at
+from order_items where order_id in (:orderIds) order by item_name,id
 """,
                                 selection,
                                 OrderRows.JSON_COLUMNS));

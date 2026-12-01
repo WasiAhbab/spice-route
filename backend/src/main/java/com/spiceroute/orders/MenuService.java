@@ -16,12 +16,19 @@ import java.util.UUID;
 
 @Service
 public class MenuService {
+    static final int DEFAULT_PREP_MINUTES = 15;
+
     public record ItemInput(
             String name,
             String category,
             String description,
             BigDecimal price,
-            List<String> dietaryTags) {}
+            List<String> dietaryTags,
+            Integer prepMinutes) {
+        public ItemInput(String name, String category, String description, BigDecimal price, List<String> dietaryTags) {
+            this(name, category, description, price, dietaryTags, null);
+        }
+    }
 
     public record BranchItemUpdate(boolean available, BigDecimal priceOverride) {}
 
@@ -76,9 +83,11 @@ public class MenuService {
         return db.query(
                 """
 select m.id, m.name, m.category, m.description, coalesce(bm.price_override,m.base_price) price,
-       m.dietary_tags, coalesce(bm.available,true) available
+       m.dietary_tags, m.modifier_groups, m.allergen_note, m.prep_minutes, p.version photo_version,
+       coalesce(bm.available,true) available
 from branches b join menu_items m on m.restaurant_id=b.restaurant_id
 left join branch_menu bm on bm.branch_id=b.id and bm.item_id=m.id
+left join menu_item_photos p on p.item_id=m.id
 where b.id=? and m.active and coalesce(bm.available,true)
 order by m.category,m.name
 """,
@@ -91,10 +100,12 @@ order by m.category,m.name
         return db.query(
                 """
                 select m.id,m.name,m.category,m.description,m.base_price,
-                       coalesce(bm.price_override,m.base_price) price,m.dietary_tags,m.active,
+                       coalesce(bm.price_override,m.base_price) price,m.dietary_tags,m.modifier_groups,m.allergen_note,
+                       m.prep_minutes,p.version photo_version,m.active,
                        coalesce(bm.available,true) available
                 from branches b join menu_items m on m.restaurant_id=b.restaurant_id
                 left join branch_menu bm on bm.branch_id=b.id and bm.item_id=m.id
+                left join menu_item_photos p on p.item_id=m.id
                 where b.id=? and m.active order by m.category,m.name
                 """,
                 OrderRows.JSON_COLUMNS,
@@ -104,8 +115,12 @@ order by m.category,m.name
     public List<Map<String, Object>> restaurantMenu(AuthService.Actor actor, UUID restaurantId) {
         access.restaurant(actor, restaurantId);
         return db.query(
-                "select id,name,category,description,base_price price,dietary_tags,active from"
-                    + " menu_items where restaurant_id=? order by category,name",
+                """
+                select m.id,m.name,m.category,m.description,m.base_price price,m.dietary_tags,m.modifier_groups,
+                       m.allergen_note,m.prep_minutes,p.version photo_version,m.active
+                from menu_items m left join menu_item_photos p on p.item_id=m.id
+                where m.restaurant_id=? order by m.category,m.name
+                """,
                 OrderRows.JSON_COLUMNS,
                 restaurantId);
     }
@@ -117,15 +132,16 @@ order by m.category,m.name
         UUID id = UUID.randomUUID();
         db.update(
                 "insert into"
-                    + " menu_items(id,restaurant_id,name,category,description,base_price,dietary_tags)"
-                    + " values(?,?,?,?,?,?,string_to_array(?,','))",
+                    + " menu_items(id,restaurant_id,name,category,description,base_price,dietary_tags,prep_minutes)"
+                    + " values(?,?,?,?,?,?,string_to_array(?,','),?)",
                 id,
                 restaurantId,
                 input.name().strip(),
                 blank(input.category(), "Other"),
                 blank(input.description(), ""),
                 input.price(),
-                input.dietaryTags() == null ? "" : String.join(",", input.dietaryTags()));
+                input.dietaryTags() == null ? "" : String.join(",", input.dietaryTags()),
+                input.prepMinutes() == null ? DEFAULT_PREP_MINUTES : input.prepMinutes());
         return id;
     }
 
@@ -144,13 +160,15 @@ order by m.category,m.name
         access.restaurant(actor, restaurantId);
         db.update(
                 "update menu_items set"
-                    + " name=?,category=?,description=?,base_price=?,dietary_tags=string_to_array(?,','),updated_at=now()"
+                    + " name=?,category=?,description=?,base_price=?,dietary_tags=string_to_array(?,','),"
+                    + " prep_minutes=coalesce(?,prep_minutes),updated_at=now()"
                     + " where id=?",
                 input.name().strip(),
                 blank(input.category(), "Other"),
                 blank(input.description(), ""),
                 input.price(),
                 input.dietaryTags() == null ? "" : String.join(",", input.dietaryTags()),
+                input.prepMinutes(),
                 itemId);
     }
 
@@ -167,6 +185,7 @@ order by m.category,m.name
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         access.restaurant(actor, restaurantId);
         db.update("update menu_items set active=false,updated_at=now() where id=?", itemId);
+        db.update("delete from menu_item_photos where item_id=?", itemId);
     }
 
     @Transactional
@@ -274,6 +293,9 @@ group by m.name,c.name order by impressions desc,m.name,c.name limit 50
                                                                 || tag.length() > 40
                                                                 || tag.contains(","))))
             throw new IllegalArgumentException("Enter a valid menu item and price");
+        if (i.prepMinutes() != null && (i.prepMinutes() < 1 || i.prepMinutes() > 180)) {
+            throw new IllegalArgumentException("Preparation time must be between 1 and 180 minutes.");
+        }
     }
 
     private String blank(String s, String fallback) {

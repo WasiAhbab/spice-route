@@ -1,6 +1,6 @@
 const API = "/api/spice";
 
-export type Session = { role: "OWNER" | "MANAGER" | "WAITER" | "ADMIN"; name: string };
+export type Session = { role: "OWNER" | "MANAGER" | "WAITER" | "ADMIN"; name: string; id?: string };
 
 export class ApiError extends Error {
   constructor(
@@ -39,15 +39,16 @@ export async function request<T>(
   extraHeaders: Record<string, string> = {},
   signal?: AbortSignal,
 ): Promise<T> {
+  const multipart = body instanceof FormData;
   const response = await fetch(API + path, {
     method,
     signal,
     credentials: "same-origin",
     headers: {
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
       ...extraHeaders,
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
     cache: "no-store",
   });
   await ensureSuccess(response);

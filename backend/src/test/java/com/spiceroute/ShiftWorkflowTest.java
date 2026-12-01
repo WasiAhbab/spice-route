@@ -1,0 +1,331 @@
+package com.spiceroute;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.spiceroute.management.ManagementService;
+import com.spiceroute.orders.MenuModifiers;
+import com.spiceroute.orders.MenuService;
+import com.spiceroute.orders.OrderService;
+import com.spiceroute.orders.OrderTickets;
+import com.spiceroute.orders.TableVisitService;
+import com.spiceroute.security.AuthService;
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Testcontainers(disabledWithoutDocker = true)
+class ShiftWorkflowTest {
+    @Container
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", postgres::getJdbcUrl);
+        properties.add("spring.datasource.username", postgres::getUsername);
+        properties.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    @Autowired AuthService auth;
+    @Autowired ManagementService locations;
+    @Autowired MenuService menu;
+    @Autowired MenuModifiers modifiers;
+    @Autowired OrderService orders;
+    @Autowired OrderTickets tickets;
+    @Autowired TableVisitService visits;
+    @Autowired JdbcTemplate db;
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+
+    @Test
+    void visitSharesRoundsCorrectsTotalsAndRecoversTheOriginalSubmissionAfterClose() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner().actor();
+        var waiter = waiter(fixture.branch());
+        UUID option = UUID.randomUUID();
+        modifiers.save(owner, fixture.item(), new MenuModifiers.Settings(List.of(
+            new MenuModifiers.Group(UUID.randomUUID(), "Size", 1, 1,
+                List.of(new MenuModifiers.Option(option, "Large", new BigDecimal("20.00"))))), "Contains wheat"));
+        var lines = List.of(new OrderService.RequestedItem(fixture.item(), 1, List.of(option), "Serve with spoon"));
+        var request = new OrderService.CreateOrder(lines, "", null, "000000", new BigDecimal("220.00"));
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> orders.placeFromQr(fixture.token(), "guest-round-first", request)).getStatusCode().value());
+
+        var opened = visits.open(waiter.actor(), fixture.branch(), fixture.table());
+        String code = (String) opened.get("code");
+        UUID visit = (UUID) opened.get("id");
+        assertEquals(visit, visits.open(owner, fixture.branch(), fixture.table()).get("id"));
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> visits.staffCheck(account("OWNER").actor(), fixture.branch(), visit)).getStatusCode().value());
+        var guestRequest = new OrderService.CreateOrder(lines, "", null, code, new BigDecimal("220.00"));
+        var withoutOptions = new OrderService.CreateOrder(
+            List.of(new OrderService.RequestedItem(fixture.item(), 1)), "", null, code, null);
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> orders.placeFromQr(fixture.token(), "invalid-modifier-order", withoutOptions)).getStatusCode().value());
+        var stalePrice = new OrderService.CreateOrder(lines, "", null, code, new BigDecimal("200.00"));
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> orders.placeFromQr(fixture.token(), "stale-price-order", stalePrice)).getStatusCode().value());
+
+        var guest = orders.placeFromQr(fixture.token(), "guest-round-first", guestRequest);
+        assertFalse(guest.containsKey("timeline"));
+        var guestToken = (UUID) guest.get("public_token");
+        UUID first = db.queryForObject("SELECT id FROM restaurant_orders WHERE public_token=?", UUID.class, guestToken);
+        assertEquals(visit, db.queryForObject("SELECT visit_id FROM restaurant_orders WHERE id=?", UUID.class, first));
+        assertEquals(guestToken, orders.placeFromQr(fixture.token(), "guest-round-first", guestRequest).get("public_token"));
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> orders.placeFromQr(fixture.token(), "guest-round-first", request)).getStatusCode().value());
+
+        UUID second = id(orders.placeForStaff(waiter.actor(), fixture.branch(), "waiter-second-round",
+            new OrderService.CreateOrder(lines, "", fixture.table())));
+        assertEquals(new BigDecimal("440.00"), visits.guestCheck(fixture.token(), code, "bill").get("total"));
+        assertEquals(true, visits.guestCheck(fixture.token(), code, "service").get("service_requested"));
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> visits.update(owner, fixture.branch(), fixture.table(), visit, "close")).getStatusCode().value());
+
+        visits.setGuestOrdering(owner, fixture.branch(), true, "Please ask a waiter");
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> orders.placeFromQr(fixture.token(), "blocked-during-pause", guestRequest)).getStatusCode().value());
+        assertEquals(guestToken, orders.placeFromQr(fixture.token(), "guest-round-first", guestRequest).get("public_token"));
+        UUID secondLine = db.queryForObject("SELECT id FROM order_items WHERE order_id=?", UUID.class, second);
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+            () -> orders.voidLine(waiter.actor(), second, secondLine, "Guest changed mind")).getStatusCode().value());
+        orders.voidLine(owner, second, secondLine, "Guest changed mind");
+        assertEquals("CANCELLED", tickets.detail(owner, second).get("status"));
+        assertEquals(new BigDecimal("220.00"), visits.staffCheck(owner, fixture.branch(), visit).get("total"));
+        markServed(waiter.actor(), first);
+        visits.update(waiter.actor(), fixture.branch(), fixture.table(), visit, "close");
+        assertNotNull(visits.staffCheck(owner, fixture.branch(), visit).get("closed_at"));
+        assertEquals(guestToken, orders.placeFromQr(fixture.token(), "guest-round-first", guestRequest).get("public_token"));
+        assertEquals(410, assertThrows(ResponseStatusException.class,
+            () -> visits.guestCheck(fixture.token(), code, "view")).getStatusCode().value());
+        assertNotEquals(code, visits.open(owner, fixture.branch(), fixture.table()).get("code"));
+        assertEquals(2, ((List<?>) db.queryForList("SELECT id FROM restaurant_orders WHERE visit_id=?", visit)).size());
+    }
+
+    @Test
+    void exportIncludesNoTableOrderFeedbackAndStaffScoresUseOnlyWaiterSpecificRatings() throws Exception {
+        var fixture = restaurant();
+        var waiter = waiter(fixture.branch());
+        var ownerSession = fixture.owner().session();
+        var request = new OrderService.CreateOrder(List.of(new OrderService.RequestedItem(fixture.item(), 1)), "");
+        for (int i = 0; i < 2; i++) {
+            var order = orders.placeForStaff(waiter.actor(), fixture.branch(), "waiter-feedback-order-" + i, request);
+            markServed(waiter.actor(), id(order));
+            var response = i == 0 ? Map.of("food", 5, "environment", 5, "staff", 5, "overall", 5, "waiter", 2)
+                : Map.of("food", 4, "environment", 4, "staff", 4, "overall", 4);
+            mvc.perform(post("/api/public/feedback/order/{token}", order.get("public_token"))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(response)))
+                .andExpect(status().isOk());
+        }
+        var other = restaurant();
+        mvc.perform(get("/api/staff/branches/{branch}", fixture.branch()).header("Authorization", ownerSession))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].average_rating").value(2.0))
+            .andExpect(jsonPath("$[0].feedback_count").value(1));
+        String serviceDate = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka")).toString();
+        mvc.perform(get("/api/analytics/summary/latest").header("Authorization", ownerSession)
+            .param("branch", fixture.branch().toString()).param("from", serviceDate).param("to", serviceDate))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.readiness.responseCount").value(2))
+            .andExpect(jsonPath("$.readiness.commentCount").value(0));
+        mvc.perform(get("/api/analytics/summary/latest").header("Authorization", other.owner().session())
+            .param("branch", fixture.branch().toString()).param("from", serviceDate).param("to", serviceDate))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/manage/subscription/backup").header("Authorization", ownerSession))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.formatVersion").value(2))
+            .andExpect(jsonPath("$.orders.length()").value(2)).andExpect(jsonPath("$.orderItems.length()").value(2))
+            .andExpect(jsonPath("$.feedback.length()").value(2)).andExpect(jsonPath("$.menuItems.length()").value(1))
+            .andExpect(jsonPath("$.orders[0].public_token").doesNotExist());
+        mvc.perform(get("/api/manage/subscription/backup").header("Authorization", other.owner().session()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.orders.length()").value(0))
+            .andExpect(jsonPath("$.feedback.length()").value(0));
+    }
+
+    @Test
+    void catalogPhotoIsOwnerManagedPublishedAndReplacedWithoutKeepingTheUpload() throws Exception {
+        var fixture = restaurant();
+        var other = restaurant();
+        var waiter = waiter(fixture.branch());
+        var photo = markedPhoto(320, 640, "portrait.png");
+        String write = "/api/menu/items/{id}/photo";
+        String published = "/api/public/menu/photos/{id}";
+
+        mvc.perform(multipart(write, fixture.item()).file(photo).header("Authorization", other.owner().session()))
+            .andExpect(status().isForbidden());
+        mvc.perform(multipart(write, fixture.item()).file(photo).header("Authorization", waiter.session()))
+            .andExpect(status().isForbidden());
+        mvc.perform(multipart(write, fixture.item())
+            .file(new MockMultipartFile("photo", "fake.jpg", "image/jpeg", new byte[] {1, 2, 3}))
+            .header("Authorization", fixture.owner().session())).andExpect(status().isBadRequest());
+
+        String initial = photoVersion(fixture, photo);
+        mvc.perform(get("/api/public/menu/{token}", fixture.token()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].photo_version").value(initial));
+        mvc.perform(get("/api/public/menu/{token}", other.token()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].photo_version").isEmpty());
+        var response = mvc.perform(get(published, initial)).andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.IMAGE_JPEG)).andReturn().getResponse();
+        var delivered = ImageIO.read(new ByteArrayInputStream(response.getContentAsByteArray()));
+        assertEquals(320, delivered.getWidth());
+        assertEquals(640, delivered.getHeight());
+        assertTrue(new Color(delivered.getRGB(160, 10)).getRed() > 225);
+        assertTrue(new Color(delivered.getRGB(160, 630)).getBlue() > 225);
+        mvc.perform(get(published, initial).header("If-None-Match", response.getHeader("ETag")))
+            .andExpect(status().isNotModified());
+
+        String replacement = photoVersion(fixture, markedPhoto(1800, 600, "landscape.png"));
+        assertNotEquals(initial, replacement);
+        mvc.perform(get(published, initial)).andExpect(status().isNotFound());
+        var wide = mvc.perform(get(published, replacement)).andExpect(status().isOk()).andReturn().getResponse();
+        var resized = ImageIO.read(new ByteArrayInputStream(wide.getContentAsByteArray()));
+        assertEquals(1200, resized.getWidth());
+        assertEquals(400, resized.getHeight());
+        mvc.perform(delete(write, fixture.item()).header("Authorization", fixture.owner().session()))
+            .andExpect(status().isOk());
+        mvc.perform(get(published, replacement)).andExpect(status().isNotFound());
+    }
+
+    private MockMultipartFile markedPhoto(int width, int height, String filename) throws Exception {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        var graphics = image.createGraphics();
+        try {
+            graphics.setColor(Color.RED);
+            graphics.fillRect(0, 0, width, height / 8);
+            graphics.setColor(Color.BLUE);
+            graphics.fillRect(0, height * 7 / 8, width, height / 8);
+        } finally {
+            graphics.dispose();
+        }
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", bytes);
+        return new MockMultipartFile("photo", filename, "image/png", bytes.toByteArray());
+    }
+
+    @Test
+    void serviceEstimateFollowsBranchQueueKitchenStagesAndStaffCorrections() throws Exception {
+        var fixture = restaurant();
+        var other = restaurant();
+        var owner = fixture.owner().actor();
+        var waiter = waiter(fixture.branch());
+        var request = new OrderService.CreateOrder(List.of(new OrderService.RequestedItem(fixture.item(), 1)), "");
+        db.update("UPDATE menu_items SET prep_minutes=25 WHERE id=?", fixture.item());
+        var older = orders.placeForStaff(waiter.actor(), fixture.branch(), "older-wait-ticket", request);
+        var order = orders.placeForStaff(waiter.actor(), fixture.branch(), "estimated-ticket", request);
+        UUID id = id(order);
+        Instant placed = ((java.sql.Timestamp) order.get("created_at")).toInstant();
+        UUID token = (UUID) order.get("public_token");
+        db.update("UPDATE menu_items SET prep_minutes=60 WHERE id=?", fixture.item());
+
+        JsonNode estimate = receipt(token).path("service_estimate");
+        // 25 minutes snapshotted at order placement, plus 2 queued, 3 for service and 5 for the window.
+        assertEquals(35, Duration.between(placed, time(estimate, "latest_at")).toMinutes());
+        orders.status(owner, id(older), "CANCELLED", "Test removed the older ticket");
+        assertEquals(33, Duration.between(placed, time(receipt(token).path("service_estimate"), "latest_at")).toMinutes());
+
+        String timing = "/api/orders/{id}/estimate";
+        mvc.perform(patch(timing, id).header("Authorization", other.owner().session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":40}")).andExpect(status().isForbidden());
+        mvc.perform(patch(timing, id).header("Authorization", waiter.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":40}")).andExpect(status().isOk());
+        var override = receipt(token).path("service_estimate");
+        long remaining = Duration.between(time(override, "server_time"), time(override, "latest_at")).toMinutes();
+        assertTrue(remaining >= 42 && remaining <= 43);
+
+        orders.status(owner, id, "ACCEPTED");
+        orders.status(owner, id, "PREPARING");
+        orders.status(owner, id, "READY");
+        var ready = receipt(token);
+        assertEquals("READY", ready.path("status").asText());
+        assertFalse(ready.has("branch_id"));
+        assertFalse(ready.has("service_estimate_at"));
+        var readyEstimate = ready.path("service_estimate");
+        assertTrue(Duration.between(time(readyEstimate, "server_time"), time(readyEstimate, "latest_at")).toMinutes() <= 5);
+
+        orders.status(owner, id, "SERVED");
+        var served = receipt(token).path("service_estimate");
+        assertNotNull(time(served, "served_at"));
+        assertTrue(served.path("latest_at").isNull());
+        mvc.perform(patch(timing, id).header("Authorization", waiter.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"minutes\":10}")).andExpect(status().isConflict());
+        assertTrue(receipt((UUID) older.get("public_token")).path("service_estimate").isNull());
+    }
+
+    private String photoVersion(Fixture fixture, MockMultipartFile photo) throws Exception {
+        var result = mvc.perform(multipart("/api/menu/items/{id}/photo", fixture.item()).file(photo)
+            .header("Authorization", fixture.owner().session())).andExpect(status().isOk()).andReturn();
+        return json.readTree(result.getResponse().getContentAsByteArray()).path("photo_version").asText();
+    }
+
+    private JsonNode receipt(UUID token) throws Exception {
+        var result = mvc.perform(get("/api/public/orders/{token}", token)).andExpect(status().isOk()).andReturn();
+        return json.readTree(result.getResponse().getContentAsByteArray());
+    }
+
+    private Instant time(JsonNode timing, String field) {
+        return Instant.parse(timing.path(field).asText());
+    }
+
+    private void markServed(AuthService.Actor actor, UUID order) {
+        for (String status : List.of("ACCEPTED", "PREPARING", "READY", "SERVED")) orders.status(actor, order, status);
+    }
+
+    private Fixture restaurant() {
+        var owner = account("OWNER");
+        UUID restaurant = id(locations.restaurant(owner.actor(), new ManagementService.Entry("Restaurant", null, null, null, null, null)));
+        UUID branch = id(locations.branch(owner.actor(), new ManagementService.Entry("Dining", "", restaurant, null, null, null)));
+        UUID table = id(locations.table(owner.actor(), new ManagementService.Entry("A1", null, null, branch, null, null)));
+        UUID token = db.queryForObject("SELECT token FROM restaurant_tables WHERE id=?", UUID.class, table);
+        UUID item = menu.addItem(owner.actor(), restaurant,
+            new MenuService.ItemInput("Biryani", "Mains", "", new BigDecimal("200.00"), List.of()));
+        return new Fixture(owner, branch, table, token, item);
+    }
+
+    private Account waiter(UUID branch) {
+        var waiter = account("WAITER");
+        db.update("INSERT INTO branch_assignments(user_id,branch_id) VALUES (?,?)", waiter.actor().id(), branch);
+        return waiter;
+    }
+
+    private Account account(String role) {
+        var credentials = new AuthService.Credentials(UUID.randomUUID() + "@example.test", "ExamplePass123!", role);
+        UUID id = auth.createUser(credentials, role);
+        String session = switch (role) {
+            case "OWNER" -> "Bearer " + auth.login(credentials).token();
+            case "WAITER" -> "Bearer " + auth.loginWaiter(credentials).token();
+            default -> "";
+        };
+        return new Account(new AuthService.Actor(id, role, role), session);
+    }
+
+    private static UUID id(Object row) {
+        return (UUID) ((Map<?, ?>) row).get("id");
+    }
+
+    record Account(AuthService.Actor actor, String session) {}
+    record Fixture(Account owner, UUID branch, UUID table, UUID token, UUID item) {}
+}

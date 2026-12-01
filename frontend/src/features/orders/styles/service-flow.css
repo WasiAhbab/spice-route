@@ -1,0 +1,255 @@
+.service-floor,
+.service-choices,
+.service-choice-group,
+.guest-table-check details[open],
+.shared-check {
+  display: grid;
+  gap: 12px;
+}
+
+.service-floor-head,
+.service-table header,
+.service-actions,
+.shared-check-total,
+.shared-check li,
+.guest-table-check summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.service-floor-head,
+.shared-check-total,
+.shared-check li {
+  justify-content: space-between;
+}
+
+.service-floor-head p,
+.service-table h3,
+.service-table p,
+.service-choices p,
+.guest-table-check p {
+  margin: 0;
+}
+
+.service-floor-head h2 {
+  margin: 0 0 4px;
+}
+
+.service-floor-head > span,
+.service-table header > span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #e6efe3;
+  color: #345345;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.service-table header > span {
+  margin-left: auto;
+}
+
+.service-table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+}
+
+.service-table {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.service-table[data-active="true"] {
+  border-color: #9fb6a1;
+}
+
+.service-table[data-attention="true"] {
+  border-color: #be8e62;
+  background: #fffaf0;
+}
+
+.service-code {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f0f4ed;
+  color: #234539;
+}
+
+.service-code strong {
+  font-size: 1.45rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-table-total,
+.shared-check-heading span {
+  color: #526256;
+}
+
+.service-actions {
+  flex-wrap: wrap;
+}
+.service-actions button {
+  min-height: 44px;
+}
+
+.service-request {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #794625;
+  font-weight: 650;
+}
+
+.service-choice-group {
+  margin: 0;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid #dde4d8;
+  border-radius: 10px;
+}
+
+.service-choice-group legend {
+  padding: 0 5px;
+  font-weight: 700;
+}
+.service-choice-group label:has(input[type="radio"], input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+}
+
+.service-choice-group label > small {
+  margin-left: auto;
+}
+
+.service-two,
+.service-option-edit {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.service-option-edit {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 0.5fr) auto;
+  align-items: end;
+}
+
+.service-two input,
+.service-option-edit input {
+  width: 100%;
+  min-width: 0;
+}
+
+.guest-table-check {
+  margin: 14px 0;
+}
+.guest-table-check summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 650;
+}
+.guest-table-check input {
+  max-width: 13rem;
+}
+.shared-check-heading {
+  display: grid;
+  gap: 4px;
+}
+.shared-check ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shared-check li small {
+  display: block;
+}
+.shared-check-total {
+  padding: 12px 0;
+  border-top: 1px solid #cfd9cc;
+}
+
+@media (max-width: 620px) {
+  .service-floor-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media print {
+  body:has(.service-check-print) * {
+    visibility: hidden;
+  }
+  body:has(.service-check-print) .service-check-print,
+  body:has(.service-check-print) .service-check-print * {
+    visibility: visible;
+  }
+  body:has(.service-check-print) .resource-dialog {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    overflow: visible;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+  }
+  body:has(.service-check-print) .resource-dialog::backdrop {
+    display: none;
+  }
+  .service-check-print .service-no-print {
+    display: none;
+  }
+}
+
+.service-shift {
+  display: grid;
+  gap: 12px;
+}
+
+.service-shift > label {
+  max-width: 18rem;
+}
+
+.service-shift-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.service-shift-stats > div {
+  padding: 10px;
+  border-radius: 9px;
+  background: #eef3eb;
+}
+
+.service-shift-stats dd {
+  margin: 5px 0 0;
+  font-weight: 700;
+}
+.service-close-list {
+  list-style: none;
+  padding: 0;
+}
+.service-close-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 620px) {
+  .service-shift-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

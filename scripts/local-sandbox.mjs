@@ -113,6 +113,8 @@ async function main() {
   const tunnelEnv = { ...process.env };
   delete tunnelEnv.SSLCOMMERZ_STORE_ID;
   delete tunnelEnv.SSLCOMMERZ_STORE_PASSWORD;
+  delete tunnelEnv.AI_API_KEY;
+  delete tunnelEnv.GEMINI_API_KEY;
   const relayPort = relay.address().port;
   const useSsh = process.env.SPICE_SANDBOX_TUNNEL === "ssh";
   const [command, args, originPattern] = useSsh

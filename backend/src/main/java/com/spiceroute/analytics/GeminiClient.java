@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -36,28 +37,43 @@ public class GeminiClient {
     private final ObjectMapper json;
     private final String key;
     private final List<String> models;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(20)).build();
+    private final URI endpoint;
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
+    @Autowired
     public GeminiClient(ObjectMapper json, @Value("${app.ai-key}") String key,
                         @Value("${app.ai-model}") String model, @Value("${app.ai-fallback-model}") String fallback) {
+        this(json, key, model, fallback, ENDPOINT);
+    }
+
+    GeminiClient(ObjectMapper json, String key, String model, String fallback, URI endpoint) {
         this.json = json;
-        this.key = key;
+        this.key = key.strip();
+        this.endpoint = endpoint;
         this.models = java.util.stream.Stream.of(model, fallback).map(String::trim)
             .filter(value -> !value.isEmpty()).distinct().toList();
     }
 
+    public boolean configured() {
+        return !key.isBlank() && !models.isEmpty();
+    }
+
     public SummaryReport analyze(List<String> comments, SummaryValidator validator) {
-        if (key.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "AI is not configured. Set AI_API_KEY on the server.");
+        if (!configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+            "AI Insights is not connected. Add a Gemini API key on the server.");
         List<Map<String, Object>> indexed = new ArrayList<>();
         for (int index = 0; index < comments.size(); index++) {
             indexed.add(Map.of("id", index, "comment", comments.get(index)));
         }
-        for (String model : models) {
+        boolean throttled = false;
+        for (int index = 0; index < models.size(); index++) {
+            String model = models.get(index);
             try {
-                JsonNode result = request(model, indexed);
+                JsonNode result = request(model, indexed, Duration.ofSeconds(index == 0 ? 17 : 9));
                 return validator.validate(result, comments);
-            } catch (RetryableProviderException | IOException | IllegalArgumentException exception) {
+            } catch (RetryableProviderException exception) {
+                throttled |= exception.status == 429;
+            } catch (IOException | IllegalArgumentException exception) {
                 log.warn("AI generation failed for model {}: {}", model, exception.getClass().getSimpleName());
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
@@ -65,35 +81,61 @@ public class GeminiClient {
             }
         }
         throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-            "AI could not produce a complete report. Please try again later.");
+            throttled ? "Gemini is at its request limit. Wait a minute and try again."
+                : "Gemini could not finish the report. Try again or choose a shorter date range.");
     }
 
-    private JsonNode request(String model, List<Map<String, Object>> indexed)
+    private JsonNode request(String model, List<Map<String, Object>> indexed, Duration timeout)
             throws IOException, InterruptedException, RetryableProviderException {
-        var body = Map.of("model", model, "response_format", Map.of("type", "json_object"),
+        var body = new java.util.LinkedHashMap<String, Object>(Map.of(
+            "model", model, "response_format", Map.of("type", "json_object"),
             "messages", List.of(Map.of("role", "system", "content", INSTRUCTIONS),
-                Map.of("role", "user", "content", json.writeValueAsString(indexed))));
-        HttpRequest request = HttpRequest.newBuilder(ENDPOINT).timeout(Duration.ofSeconds(120))
+                Map.of("role", "user", "content", json.writeValueAsString(indexed)))));
+        if (model.startsWith("gemini-3") && model.contains("flash")) body.put("reasoning_effort", "minimal");
+        HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(timeout)
             .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() == 401 || response.statusCode() == 403) {
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI credentials or permissions are invalid");
+        int status = response.statusCode();
+        if (status == 401 || status == 403 || (status == 400 && invalidKey(response.body()))) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Gemini rejected the server credentials. Check the API key and project access.");
         }
-        if (response.statusCode() != 200) {
-            log.warn("AI provider returned HTTP {} for model {}", response.statusCode(), model);
-            throw new RetryableProviderException();
+        if (status != 200) {
+            log.warn("AI provider returned HTTP {} for model {}", status, model);
+            throw new RetryableProviderException(status);
         }
         JsonNode envelope = json.readTree(response.body());
         JsonNode choice = envelope.path("choices").path(0);
         if ("length".equals(choice.path("finish_reason").asText())) {
             log.warn("AI response was truncated for model {}", model);
-            throw new RetryableProviderException();
+            throw new RetryableProviderException(status);
         }
         String content = choice.path("message").path("content").asText();
-        if (content.isBlank()) throw new RetryableProviderException();
+        if (content.isBlank()) throw new RetryableProviderException(status);
         return json.readTree(content);
     }
 
-    private static class RetryableProviderException extends Exception {}
+    private boolean invalidKey(String body) {
+        try {
+            JsonNode root = json.readTree(body);
+            if (root == null) return false;
+            JsonNode error = (root.isArray() ? root.path(0) : root).path("error");
+            if ("API_KEY_INVALID".equals(error.path("code").asText())) return true;
+            for (JsonNode detail : error.path("details")) {
+                if ("API_KEY_INVALID".equals(detail.path("reason").asText())) return true;
+            }
+        } catch (IOException exception) {
+            return false;
+        }
+        return false;
+    }
+
+    private static class RetryableProviderException extends Exception {
+        private final int status;
+
+        private RetryableProviderException(int status) {
+            this.status = status;
+        }
+    }
 }

@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLayoutMotion } from "@/components/motion/use-layout-motion";
 import { ArrowRight, ChefHat } from "lucide-react";
 import { useTicketBoard } from "../hooks/use-ticket-board";
-import { money, statusLabel, type Ticket } from "../order-model";
+import { money, statusLabel, tableName, type Ticket, type TicketLine } from "../order-model";
+import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
+import { TicketLineDetails } from "./ticket-line-details";
+import { ticketCorrection } from "./ticket-correction";
+import { ticketEstimate } from "./ticket-estimate";
 import "../styles/ticket-board.css";
 
 const lanes = [
@@ -20,15 +24,32 @@ const time = new Intl.DateTimeFormat("en-BD", {
   minute: "2-digit",
 });
 
-function TicketCard({ ticket, action }: { ticket: Ticket; action?: React.ReactNode }) {
+function TicketCard({
+  ticket,
+  action,
+  correct,
+  updateEstimate,
+}: {
+  ticket: Ticket;
+  action?: ReactNode;
+  correct?: (line?: TicketLine) => void;
+  updateEstimate?: () => void;
+}) {
+  const age = Math.max(0, Math.floor((Date.now() - Date.parse(ticket.created_at)) / 60_000));
   return (
     <article className="ticket-card" data-motion-id={ticket.id}>
       <div className="ticket-heading">
         <div>
           <strong>{ticket.order_token}</strong>
           <small>
-            {ticket.table_label ? `Table ${ticket.table_label}` : "Waiter order"} ·{" "}
+            {ticket.table_label ? tableName(ticket.table_label) : "Waiter order"} ·{" "}
             {time.format(new Date(ticket.created_at))}
+            {action && (
+              <span className="ticket-age" data-late={age >= 15}>
+                {" "}
+                · {age} min
+              </span>
+            )}
           </small>
         </div>
         <span className="order-status" data-status={ticket.status}>
@@ -37,13 +58,40 @@ function TicketCard({ ticket, action }: { ticket: Ticket; action?: React.ReactNo
       </div>
       <ul>
         {ticket.items.map((item, index) => (
-          <li key={index}>
-            <strong>{item.quantity}×</strong> {item.name}
+          <li key={item.id ?? index} data-voided={!!item.voided_at}>
+            <div>
+              <strong>{item.quantity}×</strong> {item.name}
+              <TicketLineDetails line={item} />
+            </div>
+            {correct && item.id && !item.voided_at && (
+              <button
+                type="button"
+                className="secondary ticket-void"
+                aria-label={`Void ${item.name}`}
+                onClick={() => correct(item)}
+              >
+                Void
+              </button>
+            )}
           </li>
         ))}
       </ul>
       {ticket.customer_note && <p className="ticket-note">{ticket.customer_note}</p>}
       {action ?? <strong>{money(ticket.subtotal)}</strong>}
+      {(updateEstimate || (correct && ticket.status !== "READY")) && (
+        <div className="ticket-secondary-actions">
+          {updateEstimate && (
+            <button type="button" className="secondary" onClick={updateEstimate}>
+              {ticket.service_estimate_at ? "Edit guest wait" : "Update guest wait"}
+            </button>
+          )}
+          {correct && ticket.status !== "READY" && (
+            <button type="button" className="secondary" onClick={() => correct()}>
+              Cancel ticket
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 }
@@ -51,12 +99,15 @@ function TicketCard({ ticket, action }: { ticket: Ticket; action?: React.ReactNo
 export function TicketBoard({
   branch,
   view = "kitchen",
+  corrections = false,
 }: {
   branch: string;
+  corrections?: boolean;
   view?: "kitchen" | "history";
 }) {
   const { tickets, loading, error, actionError, announcement, paused, busy, advance, refresh } =
     useTicketBoard(branch, view);
+  const [dialog, setDialog] = useState<DialogSpec>();
   const layout = useLayoutMotion(
     tickets.map((ticket) => `${ticket.id}:${ticket.status}`).join("|"),
   );
@@ -137,6 +188,12 @@ export function TicketBoard({
                     <TicketCard
                       key={ticket.id}
                       ticket={ticket}
+                      updateEstimate={() => setDialog(ticketEstimate(ticket, branch, refresh))}
+                      correct={
+                        corrections
+                          ? (line) => setDialog(ticketCorrection(ticket, line, branch, refresh))
+                          : undefined
+                      }
                       action={
                         <button
                           disabled={!!busy}
@@ -158,6 +215,7 @@ export function TicketBoard({
           </div>
         </>
       )}
+      {dialog && <ResourceDialog spec={dialog} close={() => setDialog(undefined)} />}
     </div>
   );
 }
