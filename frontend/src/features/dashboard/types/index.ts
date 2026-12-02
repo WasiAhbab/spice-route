@@ -41,6 +41,8 @@ export type Overview = {
   branches: Row[];
 };
 
+export type TableRow = { id: string; label: string; active: boolean; token?: string };
+
 export type OverviewSummary = {
   metrics: { average: number | null; responses: number; positive: number; attention: number };
   ratings: { rating: number; count: number }[];

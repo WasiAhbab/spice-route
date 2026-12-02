@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Copy, Printer, ExternalLink, X, Share2 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
-import type { Row } from "@/features/dashboard/types";
+import type { TableRow } from "@/features/dashboard/types";
 
-type Props = { table?: Row; branch: string; close: () => void };
+type Props = { table?: TableRow; branch: string; close: () => void };
 export function QrPreviewDialog({ table, branch, close }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [asset, setAsset] = useState<{ url: string; blob: Blob } | null>(null);

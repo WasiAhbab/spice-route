@@ -6,9 +6,9 @@ import { TablePanel } from "./table-panel";
 import { ManagerPanel } from "./manager-panel";
 import { SettingsPanel } from "./settings-panel";
 import { useRouter } from "next/navigation";
-import type { Row } from "../types";
+import type { Row, TableRow } from "../types";
 import type { Subscription } from "@/features/billing/types";
-import { CapacityNote } from "@/features/billing/components/workspace-capacity";
+import { ApiError, request } from "@/lib/api";
 
 export function RestaurantSection() {
   const w = useWorkspace();
@@ -29,39 +29,57 @@ export function RestaurantSection() {
 }
 export function TableSection() {
   const w = useWorkspace();
-  const query = useWorkspaceQuery<Row[]>(w.branch ? `/manage/tables/${w.branch}` : null);
-  const { data: subscription } = useWorkspaceQuery<Subscription>(
+  const query = useWorkspaceQuery<TableRow[]>(w.branch ? `/manage/tables/${w.branch}` : null);
+  const capacity = useWorkspaceQuery<Subscription>(
     w.session?.role === "OWNER" ? "/manage/subscription" : null,
   );
+  const subscription = capacity.data;
+  const branch = w.overview.branches.find((item) => item.id === w.branch);
+  const restaurant = w.overview.restaurants.find((item) => item.id === branch?.restaurant_id);
+
+  function refreshTables() {
+    query.retry();
+    capacity.retry();
+  }
+
+  async function createTable(label: string) {
+    try {
+      const { id } = await request<{ id: string }>("/manage/tables", undefined, "POST", {
+        branchId: w.branch,
+        name: label,
+      });
+      refreshTables();
+      return { id, label, active: true };
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) w.fail(failure);
+      if (failure instanceof ApiError && [402, 409].includes(failure.status)) refreshTables();
+      throw failure;
+    }
+  }
+
   return (
     <>
       <ScopeSelector />
-      {subscription?.tablesUsed !== undefined && (
-        <CapacityNote
-          label="Tables across the workspace"
-          used={subscription.tablesUsed}
-          limit={subscription.tableLimit}
-        />
-      )}
-      {query.loading && !query.data ? (
-        <p>Loading tables…</p>
-      ) : query.error ? (
-        <button onClick={query.retry}>Retry tables</button>
-      ) : (
-        <TablePanel
-          tables={query.data || []}
-          branch={w.branch}
-          token="authenticated"
-          busy={w.busy}
-          limitReached={
-            subscription?.tablesUsed !== undefined &&
-            subscription.tablesUsed >= subscription.tableLimit
-          }
-          add={w.add}
-          action={w.action}
-          refresh={w.refresh}
-        />
-      )}
+      <TablePanel
+        key={w.branch}
+        tables={query.data ?? []}
+        branch={w.branch}
+        branchName={branch?.name}
+        restaurantName={restaurant?.name}
+        capacity={
+          subscription?.tablesUsed === undefined
+            ? undefined
+            : {
+                used: subscription.tablesUsed,
+                limit: subscription.tableLimit,
+              }
+        }
+        busy={w.busy || (!!w.branch && query.loading && !query.data)}
+        loading={!!w.branch && query.loading && !query.data}
+        error={query.error}
+        create={createTable}
+        refresh={refreshTables}
+      />
     </>
   );
 }
