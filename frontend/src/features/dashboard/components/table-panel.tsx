@@ -1,56 +1,46 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-
-import { Download, Pencil, QrCode, RefreshCw, Search, Eye, ExternalLink } from "lucide-react";
+import { useState } from "react";
 
 import { request } from "@/lib/api";
 import { QrPreviewDialog } from "@/features/qr-studio/components/qr-preview-dialog";
-import type { Row } from "../types";
+import type { TableRow } from "../types";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
-
-type AddHandler = (
-  path: string,
-  extra?: object,
-) => (event: FormEvent<HTMLFormElement>) => Promise<void>;
-
-type ActionHandler = (work: () => Promise<unknown>) => Promise<void>;
+import { TableSetup } from "./table-setup";
+import { allTables, TableDirectory } from "./table-directory";
 
 type TablePanelProps = {
-  tables: Row[];
+  tables: TableRow[];
   branch: string;
-  token: string;
+  branchName?: string;
+  restaurantName?: string;
+  capacity?: { used: number; limit: number };
   busy: boolean;
-  limitReached: boolean;
-  add: AddHandler;
-  action: ActionHandler;
-  refresh: () => Promise<void>;
+  loading: boolean;
+  error: string;
+  create: (label: string) => Promise<TableRow>;
+  refresh: () => void;
 };
 
 export function TablePanel({
   tables,
   branch,
-  token,
+  branchName,
+  restaurantName,
+  capacity,
   busy,
-  limitReached,
-  add,
+  loading,
+  error,
+  create,
   refresh,
 }: TablePanelProps) {
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState(allTables);
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
-  const [qr, setQr] = useState<{ table?: Row } | null>(null);
+  const [qr, setQr] = useState<{ table?: TableRow } | null>(null);
 
-  const searchQuery = search.trim().toLowerCase();
-
-  const filtered = tables.filter((table) =>
-    (table.label || "").toLowerCase().includes(searchQuery),
-  );
-
-  const hasActiveTables = tables.some((table) => table.active);
-
-  function edit(table: Row) {
+  function edit(table: TableRow) {
     setDialog({
-      title: "Edit table",
+      title: "Rename table",
 
       description: "Renaming this table preserves its existing QR code and all customer feedback.",
 
@@ -76,14 +66,14 @@ export function TablePanel({
           throw new Error("Table label cannot be empty.");
         }
 
-        await request(`/manage/tables/${table.id}`, token, "PATCH", { name });
+        await request(`/manage/tables/${table.id}`, undefined, "PATCH", { name });
 
-        await refresh();
+        refresh();
       },
     });
   }
 
-  function confirm(table: Row, rotate: boolean) {
+  function confirm(table: TableRow, rotate: boolean) {
     setDialog({
       title: rotate
         ? `Regenerate QR for ${table.label}?`
@@ -92,8 +82,8 @@ export function TablePanel({
       description: rotate
         ? "The existing printed QR code will stop working immediately. Download and replace every old copy. Historical feedback will be preserved."
         : table.active
-          ? "Guests will no longer be able to submit feedback from this table. Existing responses will be retained."
-          : "The existing QR code will accept new customer feedback again.",
+          ? "Guests will lose access to this table’s menu and feedback links. Existing orders and feedback will be retained."
+          : "Guests can use this table’s existing menu and feedback links again.",
 
       destructive: rotate || !!table.active,
 
@@ -101,175 +91,52 @@ export function TablePanel({
 
       submit: async () => {
         if (rotate) {
-          await request(`/manage/tables/${table.id}/rotate-qr`, token, "POST");
+          await request(`/manage/tables/${table.id}/rotate-qr`, undefined, "POST");
         } else {
-          await request(`/manage/tables/${table.id}`, token, "PATCH", {
+          await request(`/manage/tables/${table.id}`, undefined, "PATCH", {
             active: !table.active,
           });
         }
 
-        await refresh();
+        refresh();
       },
     });
   }
 
   return (
-    <section className="panel directory-panel">
-      <div className="section-head">
-        <div>
-          <h3>Table directory</h3>
-
-          <p className="muted">
-            Manage tables, preview customer forms and download printable QR codes.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="secondary"
-          disabled={!branch || busy || !hasActiveTables}
-          onClick={() => setQr({})}
-        >
-          <Download size={16} /> View bulk PDF
-        </button>
-      </div>
-
-      <form
-        className="inline-form"
-        onSubmit={add("tables", {
-          branchId: branch,
-        })}
-      >
-        <label>
-          Table label
-          <input
-            name="name"
-            placeholder="T-01"
-            required
-            maxLength={120}
-            autoComplete="off"
-            disabled={!branch || busy || limitReached}
-          />
-        </label>
-
-        <button type="submit" disabled={!branch || busy || limitReached}>
-          Add table
-        </button>
-      </form>
-
-      <label className="search-field">
-        <Search size={17} aria-hidden="true" />
-
-        <input
-          type="search"
-          aria-label="Search tables"
-          placeholder="Search tables"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-      </label>
-
-      {!filtered.length && (
-        <div className="directory-empty">
-          <QrCode size={28} />
-
-          <strong>
-            {!branch ? "Choose a branch" : searchQuery ? "No matching tables" : "No tables yet"}
-          </strong>
-
-          <p>
-            {!branch
-              ? "Select a restaurant branch to manage its tables."
-              : searchQuery
-                ? "Try searching with a different table label."
-                : "Add a table to generate its unique customer feedback QR code."}
-          </p>
-        </div>
-      )}
-
-      {filtered.map((table) => (
-        <article className="directory-row" key={table.id}>
-          <div className="directory-main">
-            <span className="directory-icon">
-              <QrCode size={21} />
-            </span>
-
-            <span>
-              <strong>{table.label}</strong>
-
-              <small>{table.active ? "Taking orders" : "Disabled"}</small>
-            </span>
-          </div>
-
-          <div className="directory-actions">
-            {table.active && table.token && (
-              <>
-                <a
-                  className="table-preview-link"
-                  href={`/feedback/${table.token}/preview`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Preview the customer form without recording feedback"
-                  aria-label={`Preview feedback form for ${table.label}`}
-                >
-                  <Eye size={15} />
-                  Feedback preview
-                </a>
-
-                <a
-                  className="table-preview-link"
-                  href={`/menu/${table.token}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open the live table menu"
-                  aria-label={`Open menu for ${table.label}`}
-                >
-                  <ExternalLink size={14} />
-                  Open menu
-                </a>
-              </>
-            )}
-
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || !table.active}
-              title="Preview table QR code"
-              onClick={() => setQr({ table })}
-            >
-              <QrCode size={15} /> View QR
-            </button>
-
-            <button type="button" className="secondary" disabled={busy} onClick={() => edit(table)}>
-              <Pencil size={15} />
-              Edit
-            </button>
-
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              onClick={() => confirm(table, false)}
-            >
-              {table.active ? "Disable" : "Enable"}
-            </button>
-
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy}
-              title="Regenerate the table QR code"
-              onClick={() => confirm(table, true)}
-            >
-              <RefreshCw size={15} />
-              New QR
-            </button>
-          </div>
-        </article>
-      ))}
-
+    <div className="table-workspace">
+      <TableSetup
+        branchName={branchName}
+        restaurantName={restaurantName}
+        tables={tables}
+        capacity={capacity}
+        busy={busy}
+        create={async (label) => {
+          const table = await create(label);
+          setFilters(allTables);
+          return table;
+        }}
+        openQr={(table) => setQr({ table })}
+        refresh={refresh}
+      />
+      <TableDirectory
+        branch={branch}
+        branchName={branchName}
+        tables={tables}
+        busy={busy}
+        loading={loading}
+        error={error}
+        filters={filters}
+        onFilter={setFilters}
+        onRetry={refresh}
+        onSheet={() => setQr({})}
+        onQr={(table) => setQr({ table })}
+        onRename={edit}
+        onToggle={(table) => confirm(table, false)}
+        onRotate={(table) => confirm(table, true)}
+      />
       {qr && <QrPreviewDialog table={qr.table} branch={branch} close={() => setQr(null)} />}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
-    </section>
+    </div>
   );
 }
