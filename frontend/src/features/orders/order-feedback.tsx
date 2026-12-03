@@ -10,6 +10,10 @@ import {
   MessageCircle,
   ReceiptText,
 } from "lucide-react";
+import {
+  GuestContactFields,
+  useGuestContact,
+} from "@/features/feedback/components/guest-contact-fields";
 import { request } from "@/lib/api";
 import { useLiveResource } from "@/hooks/use-live-resource";
 import { ReviewRating } from "./components/review-rating";
@@ -23,6 +27,7 @@ type Info = {
   status: string;
   reviewed: boolean;
   waiterName?: string;
+  collectContact: boolean;
 };
 
 const questions = [
@@ -38,7 +43,7 @@ export function OrderFeedback() {
   const { token } = useParams<{ token: string }>();
   const live = useLiveResource<Info>(`/public/feedback/order/${token}`, {
     interval: 3_000,
-    complete: (data) => data.reviewed || ["READY", "SERVED", "CANCELLED"].includes(data.status),
+    complete: (data) => data.reviewed || ["SERVED", "CANCELLED"].includes(data.status),
     topic: "order-receipts",
   });
   const info = live.data;
@@ -47,6 +52,7 @@ export function OrderFeedback() {
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const contact = useGuestContact();
 
   function rate(key: RatingKey, value: number) {
     setRatings((current) => ({ ...current, [key]: value }));
@@ -55,10 +61,16 @@ export function OrderFeedback() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ratings.overall || busy || done) return;
-    setBusy(true);
     setError("");
+    const details = info?.collectContact ? contact.validated() : {};
+    if (!details) return;
+    setBusy(true);
     try {
-      await request(`/public/feedback/order/${token}`, undefined, "POST", { ...ratings, comment });
+      await request(`/public/feedback/order/${token}`, undefined, "POST", {
+        ...ratings,
+        comment,
+        ...details,
+      });
       setDone(true);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not send feedback. Try again.");
@@ -120,7 +132,11 @@ export function OrderFeedback() {
             <form className="order-review-form" onSubmit={submit}>
               <p className="order-review-private">
                 <LockKeyhole size={16} aria-hidden="true" />
-                <span>Your feedback is anonymous. You only need to rate your visit overall.</span>
+                <span>
+                  {info.collectContact
+                    ? "You can stay anonymous. Only the overall rating is required."
+                    : "Your feedback is anonymous. Only the overall rating is required."}
+                </span>
               </p>
               {questions.map(({ key, label }) => (
                 <ReviewRating
@@ -158,6 +174,15 @@ export function OrderFeedback() {
                   placeholder="What stood out, or what could we do better?"
                 />
               </div>
+              {info.collectContact && (
+                <fieldset className="order-review-contact" aria-describedby="review-contact-help">
+                  <legend>Contact details</legend>
+                  <p id="review-contact-help">
+                    Share your details if you’d like the restaurant to be able to follow up.
+                  </p>
+                  <GuestContactFields contact={contact} language="en" busy={busy} />
+                </fieldset>
+              )}
               {error && (
                 <p className="order-review-error" role="alert">
                   {error}

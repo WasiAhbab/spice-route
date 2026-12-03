@@ -63,6 +63,27 @@
   line-height: 1.5;
 }
 
+.subscription-backup {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.subscription-backup p {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.subscription-backup button {
+  max-width: 100%;
+  text-align: left;
+}
+
 .checkout-plan-details {
   display: grid;
   gap: 14px;

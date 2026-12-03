@@ -1,5 +1,6 @@
 package com.spiceroute.orders;
 
+import com.spiceroute.feedback.GuestContact;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -18,7 +19,13 @@ public class OrderFeedbackController {
             Integer staff,
             Integer overall,
             Integer waiter,
-            String comment) {}
+            String comment,
+            String name,
+            String phone) {}
+
+    private record FeedbackOrder(UUID id, UUID tableId, UUID waiterId, String orderToken,
+            String status, java.sql.Timestamp createdAt, String restaurant, String branch,
+            String table, String waiterName, boolean reviewed, boolean collectContact) {}
 
     private final JdbcTemplate db;
     private final com.spiceroute.common.RateLimiter limiter;
@@ -40,37 +47,24 @@ public class OrderFeedbackController {
             @org.springframework.security.core.annotation.AuthenticationPrincipal
                     com.spiceroute.security.AuthService.Actor actor) {
         denyAdmin(actor);
-        var rows =
-                db.query(
-                        """
-select o.id,o.order_token,o.status,o.created_at,r.name restaurant,b.name branch,t.label table_label,u.name waiter_name,
-       exists(select 1 from feedback f where f.order_id=o.id) reviewed
-from restaurant_orders o join restaurants r on r.id=o.restaurant_id join branches b on b.id=o.branch_id
-left join restaurant_tables t on t.id=o.table_id left join users u on u.id=o.waiter_id where o.public_token=?
-""",
-                        (rs, n) -> {
-                            var data = new LinkedHashMap<String, Object>();
-                            data.put("id", rs.getObject("id"));
-                            data.put("orderToken", rs.getString("order_token"));
-                            data.put("status", rs.getString("status"));
-                            data.put("createdAt", rs.getTimestamp("created_at"));
-                            data.put("restaurant", rs.getString("restaurant"));
-                            data.put("branch", rs.getString("branch"));
-                            data.put("table", rs.getString("table_label"));
-                            data.put("waiterName", rs.getString("waiter_name"));
-                            data.put("reviewed", rs.getBoolean("reviewed"));
-                            return data;
-                        },
-                        token);
-        if (rows.isEmpty())
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
-        var result = rows.getFirst();
+        var order = findOrder(token);
+        var result = new LinkedHashMap<String, Object>();
+        result.put("id", order.id());
+        result.put("orderToken", order.orderToken());
+        result.put("status", order.status());
+        result.put("createdAt", order.createdAt());
+        result.put("restaurant", order.restaurant());
+        result.put("branch", order.branch());
+        result.put("table", order.table());
+        result.put("waiterName", order.waiterName());
+        result.put("reviewed", order.reviewed());
+        result.put("collectContact", order.collectContact());
         result.put(
                 "items",
                 db.queryForList(
                         "select item_name name,quantity,unit_price price from order_items where"
                             + " order_id=? and voided_at is null order by item_name",
-                        result.get("id")));
+                        order.id()));
         return result;
     }
 
@@ -123,53 +117,70 @@ left join restaurant_tables t on t.id=o.table_id left join users u on u.id=o.wai
                 || ratings.food() != null && !valid(ratings.food())
                 || ratings.environment() != null && !valid(ratings.environment())
                 || ratings.staff() != null && !valid(ratings.staff())
-                || ratings.waiter() != null && !valid(ratings.waiter())
-                || ratings.comment() != null && ratings.comment().length() > 1000)
+                || ratings.waiter() != null && !valid(ratings.waiter()))
             throw new IllegalArgumentException(
                     "Choose an overall rating from 1 to 5. Other category ratings are optional.");
-        Object[] details =
-                db
-                        .query(
-                                "select id,table_id,waiter_id,status from restaurant_orders where"
-                                    + " public_token=?",
-                                (rs, n) ->
-                                        new Object[] {
-                                            rs.getObject("id"),
-                                            rs.getObject("table_id"),
-                                            rs.getObject("waiter_id"),
-                                            rs.getString("status")
-                                        },
-                                token)
-                        .stream()
-                        .findFirst()
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND, "Order not found"));
-        if (!"SERVED".equals(details[3]) && !("READY".equals(details[3])))
+        if (ratings.comment() != null && ratings.comment().length() > 1000)
+            throw new IllegalArgumentException("Keep your comment to 1,000 characters or fewer.");
+        var order = findOrder(token);
+        if (!"SERVED".equals(order.status()) && !"READY".equals(order.status()))
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Feedback opens after the order is ready");
+        String name = order.collectContact() ? GuestContact.name(ratings.name()) : null;
+        String phone = order.collectContact() ? GuestContact.phone(ratings.phone()) : null;
         try {
             db.update(
-                    "insert into"
-                        + " feedback(id,table_id,rating,comment,language,created_at,order_id,food_rating,environment_rating,staff_rating,overall_rating,waiter_user_id,waiter_rating)"
-                        + " values(?,?,?,?, 'en',now(),?,?,?,?,?,?,?)",
+                    """
+                    insert into feedback(id,table_id,rating,comment,language,created_at,order_id,
+                        food_rating,environment_rating,staff_rating,overall_rating,waiter_user_id,
+                        waiter_rating,customer_name,phone)
+                    values(?,?,?,?,'en',now(),?,?,?,?,?,?,?,?,?)
+                    """,
                     UUID.randomUUID(),
-                    details[1],
+                    order.tableId(),
                     ratings.overall(),
                     ratings.comment() == null ? "" : ratings.comment().strip(),
-                    details[0],
+                    order.id(),
                     ratings.food(),
                     ratings.environment(),
                     ratings.staff(),
                     ratings.overall(),
-                    details[2],
-                    ratings.waiter());
+                    order.waiterId(),
+                    order.waiterId() == null ? null : ratings.waiter(),
+                    name,
+                    phone);
         } catch (org.springframework.dao.DuplicateKeyException e) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Feedback has already been submitted for this order");
         }
         return Map.of("ok", true);
+    }
+
+    private FeedbackOrder findOrder(UUID token) {
+        return db.query("""
+                select o.id,o.table_id,o.order_token,o.status,o.created_at,r.name restaurant,
+                       b.name branch,t.label table_label,waiter.id waiter_id,waiter.name waiter_name,
+                       r.collect_contact,exists(select 1 from feedback f where f.order_id=o.id) reviewed
+                from restaurant_orders o
+                join restaurants r on r.id=o.restaurant_id
+                join branches b on b.id=o.branch_id
+                left join restaurant_tables t on t.id=o.table_id
+                left join users waiter on waiter.id=coalesce(o.waiter_id, (
+                    select e.actor_id from order_audit_events e
+                    join users server on server.id=e.actor_id and server.role='WAITER'
+                    where e.order_id=o.id and e.event_type='STATUS' and e.to_status='SERVED'
+                    order by e.created_at limit 1
+                ))
+                where o.public_token=?
+                """,
+                (rs, n) -> new FeedbackOrder(
+                        rs.getObject("id", UUID.class), rs.getObject("table_id", UUID.class),
+                        rs.getObject("waiter_id", UUID.class), rs.getString("order_token"),
+                        rs.getString("status"), rs.getTimestamp("created_at"), rs.getString("restaurant"),
+                        rs.getString("branch"), rs.getString("table_label"), rs.getString("waiter_name"),
+                        rs.getBoolean("reviewed"), rs.getBoolean("collect_contact")),
+                token).stream().findFirst().orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
     }
 
     private void denyAdmin(com.spiceroute.security.AuthService.Actor actor) {

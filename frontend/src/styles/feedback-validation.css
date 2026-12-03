@@ -1,6 +1,6 @@
 /* Inline customer feedback validation */
 
-.guest-card .field-warning {
+.guest-contact-fields .field-warning {
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -13,19 +13,17 @@
   animation: field-warning-enter 160ms ease-out;
 }
 
-.guest-card .field-warning svg {
+.guest-contact-fields .field-warning svg {
   flex-shrink: 0;
   margin-top: 2px;
 }
 
-.guest-card input.invalid-field,
-.guest-card .phone-field input.invalid-field {
+.guest-contact-fields input.invalid-field {
   border-color: #cb554c;
   background-color: #fffaf8;
 }
 
-.guest-card input.invalid-field:focus,
-.guest-card .phone-field input.invalid-field:focus {
+.guest-contact-fields input.invalid-field:focus {
   outline: none;
   border-color: #cb554c;
   box-shadow: 0 0 0 3px rgba(203, 85, 76, 0.12);
@@ -44,7 +42,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guest-card .field-warning {
+  .guest-contact-fields .field-warning {
     animation: none;
   }
 }

@@ -65,14 +65,16 @@ export default function Feedback({ token, preview = false }: FeedbackProps) {
       return;
     }
 
+    setError("");
+    const details = info.collect_contact !== false ? contact.validated() : {};
+    if (!details) return;
+
     const formData = new FormData(event.currentTarget);
 
     submitting.current = true;
     setBusy(true);
-    setError("");
 
     try {
-      const details = info.collect_contact !== false ? contact.validated(c) : {};
       await request(`/public/feedback/${token}`, undefined, "POST", {
         comment: String(formData.get("comment") || "").trim(),
         ...details,

@@ -100,19 +100,21 @@ export function SubscriptionSummary({ subscription, error, onRefresh, loading }:
               </p>
             </div>
           )}
-          <small>
-            After the seven-day grace period, excess resources are locked, not deleted. Saved data
-            remains available in your private backup.
-          </small>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => void backup()}
-            disabled={exporting}
-          >
-            {exporting ? "Preparing backup…" : "Download workspace backup"}
-          </button>
-          {backupError && <p role="alert">{backupError}</p>}
+          <div className="subscription-backup">
+            <p className="muted">
+              After the seven-day grace period, excess resources are locked, not deleted. Saved data
+              remains available in your private backup.
+            </p>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => void backup()}
+              disabled={exporting}
+            >
+              {exporting ? "Preparing backup…" : "Download workspace backup"}
+            </button>
+            {backupError && <p role="alert">{backupError}</p>}
+          </div>
           {error && (
             <p role="alert" className="muted">
               Could not refresh: {error}

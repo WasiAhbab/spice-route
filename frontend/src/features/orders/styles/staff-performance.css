@@ -1,0 +1,562 @@
+.staff-performance {
+  --staff-forest: #224536;
+  --staff-soft: #ebf1e8;
+  --staff-line: #dce3d7;
+  --staff-note: #536658;
+
+  display: grid;
+  gap: 20px;
+  container-type: inline-size;
+  color: var(--staff-forest);
+}
+
+.staff-performance :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.staff-performance .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.staff-performance-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: clamp(22px, 4vw, 36px);
+  color: #f9f8ed;
+  background: radial-gradient(ellipse at 95% 0, #4c7055, transparent 65%), #1f4032;
+  border: 1px solid #345545;
+  border-radius: 22px;
+  box-shadow: 0 12px 30px #223f3019;
+}
+
+.staff-performance-intro {
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+
+.staff-performance-symbol,
+.staff-total-icon,
+.waiter-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.staff-performance-symbol {
+  background: #f8f7ea19;
+  color: #d9e7d6;
+}
+
+.staff-performance-hero h2,
+.staff-team-header h2 {
+  font-size: clamp(1.65rem, 3.6vw, 2.55rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.staff-performance-hero h2 {
+  color: inherit;
+}
+
+.staff-performance-hero p {
+  max-width: 46ch;
+  margin-top: 8px;
+  color: #e0eade;
+  line-height: 1.5;
+}
+
+.staff-performance-hero button {
+  min-height: 44px;
+  padding-inline: 15px;
+  color: #204333;
+  background: #f1f3e6;
+  border-color: #f1f3e6;
+}
+
+.staff-performance-hero button:hover:not(:disabled) {
+  color: #162f25;
+  background: #fffdf1;
+}
+
+.staff-panel,
+.staff-total,
+.waiter-scorecard {
+  min-width: 0;
+  border: 1px solid var(--staff-line);
+  border-radius: 18px;
+  background: #fffdf7;
+}
+
+.staff-panel {
+  padding: clamp(15px, 2.5vw, 22px);
+}
+
+.staff-performance-scope {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 14px 18px;
+}
+
+.staff-performance-scope .filters,
+.staff-period {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin: 0;
+}
+
+.staff-performance-scope label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.staff-performance-scope :is(input, select) {
+  min-width: 0;
+  min-height: 43px;
+  font-size: 0.92rem;
+}
+
+.staff-scope-note,
+.staff-inline-error {
+  grid-column: 1 / -1;
+}
+
+.staff-scope-note,
+.staff-state-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.staff-scope-note p,
+.staff-sign-in {
+  color: var(--staff-note);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.staff-sign-in a {
+  color: var(--staff-forest);
+  text-underline-offset: 3px;
+}
+
+.staff-inline-error,
+.staff-state-error p {
+  color: #9c372b;
+}
+
+.staff-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.staff-total {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: clamp(13px, 2vw, 20px);
+  background: linear-gradient(150deg, #f2f5eb, #fffdf7 75%);
+}
+
+.staff-total-icon,
+.waiter-avatar {
+  color: #2c5340;
+  background: #dfebdf;
+}
+
+.staff-total dt,
+.waiter-metrics dt {
+  color: var(--staff-note);
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.32;
+}
+
+.staff-total dd {
+  margin-top: 3px;
+  font-size: clamp(1.4rem, 3vw, 2.08rem);
+  font-weight: 760;
+  line-height: 1.13;
+}
+
+.staff-measurement {
+  padding: 0 2px;
+  color: var(--staff-note);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.staff-measurement summary,
+.waiter-scorecard-details summary {
+  width: fit-content;
+  color: var(--staff-forest);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.staff-measurement p {
+  max-width: 82ch;
+  margin-top: 8px;
+}
+
+.staff-team {
+  display: grid;
+  gap: 16px;
+}
+
+.staff-team-header,
+.staff-team-controls {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.staff-team-header h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+
+.staff-team-header p {
+  margin-top: 6px;
+  color: var(--staff-note);
+  font-size: 0.9rem;
+}
+
+.staff-team-controls label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-left: 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.staff-team-controls input {
+  width: 100%;
+  min-width: 0;
+  padding-left: 0;
+  border: 0;
+  background: transparent;
+}
+
+.staff-team-controls label:focus-within {
+  outline: 2px solid var(--olive);
+  outline-offset: 2px;
+}
+
+.staff-team-controls input:focus-visible {
+  outline: none;
+}
+
+.staff-team-controls :is(input, select) {
+  min-height: 43px;
+  font-size: 0.88rem;
+}
+
+.staff-team-controls select {
+  width: auto;
+}
+
+.staff-scorecard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.waiter-scorecard {
+  display: grid;
+  gap: 15px;
+  padding: clamp(14px, 3vw, 22px);
+  background: linear-gradient(140deg, #f3f6ef, #fffdf9 56%);
+  box-shadow: 0 5px 20px #223f3008;
+  transition:
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.waiter-scorecard:focus-within {
+  border-color: #aebfae;
+  box-shadow: 0 8px 24px #223f3015;
+}
+
+.waiter-scorecard-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.waiter-avatar {
+  text-transform: uppercase;
+  font-size: 0.91rem;
+  font-weight: 750;
+}
+
+.waiter-scorecard-header h3 {
+  font-size: 1.27rem;
+  line-height: 1.12;
+}
+
+.waiter-scorecard-header p {
+  margin-top: 5px;
+  color: var(--staff-note);
+  font-size: 0.8rem;
+}
+
+.waiter-scorecard-header :is(h3, p) {
+  overflow-wrap: anywhere;
+}
+
+.waiter-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 99px;
+  color: #64533d;
+  background: #f1eadb;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.waiter-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.waiter-status[data-active="true"] {
+  color: #325d45;
+  background: #e5eee2;
+}
+
+.waiter-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #e5e9de;
+  border-radius: 13px;
+  background: #f3f5ed;
+}
+
+.waiter-metrics > div {
+  padding: 10px;
+}
+
+.waiter-metrics > div + div {
+  border-left: 1px solid #e2e8dd;
+}
+
+.waiter-metrics dd {
+  margin-top: 4px;
+  font-size: 1.23rem;
+  font-weight: 750;
+  line-height: 1.22;
+}
+
+.waiter-metrics dd small,
+.waiter-unrated {
+  color: var(--staff-note);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.waiter-metrics dd small {
+  display: inline;
+  white-space: nowrap;
+}
+
+.waiter-review-progress {
+  display: grid;
+  gap: 7px;
+}
+
+.waiter-review-progress > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.waiter-progress-track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e6ece2;
+}
+
+.waiter-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #56856b;
+  transition: width 240ms ease;
+}
+
+.waiter-scorecard-details {
+  border-top: 1px solid #e7ebdf;
+  border-bottom: 1px solid #e7ebdf;
+  font-size: 0.84rem;
+}
+
+.waiter-scorecard-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 1px;
+  list-style: none;
+}
+
+.waiter-scorecard-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.waiter-scorecard-details summary svg {
+  transition: transform 160ms ease;
+}
+
+.waiter-scorecard-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.waiter-scorecard-breakdown {
+  padding: 0 1px 12px;
+  color: var(--staff-note);
+}
+
+.waiter-rating-bars {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.waiter-rating-bars li {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.waiter-rating-bars li > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.waiter-rating-bars svg {
+  color: #886230;
+}
+
+.waiter-scorecard footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.waiter-scorecard footer button,
+.staff-scope-note button {
+  min-height: 40px;
+  font-size: 0.82rem;
+}
+
+.staff-empty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  color: var(--staff-note);
+  line-height: 1.5;
+}
+
+@container (max-width: 740px) {
+  .staff-performance-scope {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 580px) {
+  .staff-total {
+    display: grid;
+    gap: 6px;
+  }
+
+  .staff-total-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .waiter-metrics dt {
+    min-height: 2.64em;
+  }
+
+  .staff-team-controls {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .staff-team-controls label {
+    flex: 1 1 145px;
+  }
+
+  .staff-team-controls select {
+    flex: 1 1 125px;
+  }
+}
+
+@container (max-width: 390px) {
+  .staff-performance-symbol {
+    display: none;
+  }
+
+  .staff-overview {
+    gap: 6px;
+  }
+
+  .staff-total {
+    padding: 8px;
+  }
+
+  .staff-total dt,
+  .waiter-metrics dt {
+    font-size: 0.73rem;
+  }
+
+  .staff-performance-hero button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiter-scorecard,
+  .waiter-progress-track > span,
+  .waiter-scorecard-details summary svg {
+    transition: none;
+  }
+}

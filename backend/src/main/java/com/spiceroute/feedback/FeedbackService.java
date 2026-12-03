@@ -1,7 +1,5 @@
 package com.spiceroute.feedback;
 
-import com.google.i18n.phonenumbers.NumberParseException;
-import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import com.spiceroute.management.DiningTable;
 import com.spiceroute.management.DiningTableRepository;
 
@@ -18,9 +16,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class FeedbackService {
-
-    private static final PhoneNumberUtil PHONE_UTIL =
-        PhoneNumberUtil.getInstance();
 
     private static final Set<String> SUPPORTED_LANGUAGES =
         Set.of("en", "bn", "mixed");
@@ -84,11 +79,11 @@ public class FeedbackService {
         String comment = clean(submission.comment(), 2000);
 
         String customerName = collectContact
-            ? validateName(submission.name())
+            ? GuestContact.name(submission.name())
             : null;
 
         String customerPhone = collectContact
-            ? validatePhone(submission.phone())
+            ? GuestContact.phone(submission.phone())
             : null;
 
         CustomerFeedback customerFeedback = new CustomerFeedback(
@@ -122,63 +117,6 @@ public class FeedbackService {
         }
     }
 
-    private String validateName(String value) {
-        String name = clean(value, 120); 
-
-    
-
-
-        if (name == null) {
-            return null;
-        }
-
-        name = name.replaceAll(" +", " ");
-
-        if (!name.matches(
-                "\\p{L}[\\p{L}\\p{M}]*(?: +\\p{L}[\\p{L}\\p{M}]*)*")) {
-            throw new IllegalArgumentException(
-                "Name must contain only letters and spaces."
-            );
-        }
-
-        return name;
-    }
-
-    private String validatePhone(String value) {
-        String phone = clean(value, 16);
-
-        if (phone == null) {
-            return null;
-        }
-
-        if (!phone.matches("\\+[1-9][0-9]{1,14}")) {
-            throw new IllegalArgumentException(
-                "Enter a valid international phone number."
-            );
-        }
-
-        try {
-            var parsedPhone = PHONE_UTIL.parse(phone, "ZZ");
-
-            if (!PHONE_UTIL.isValidNumber(parsedPhone)) {
-                throw new IllegalArgumentException(
-                    "Invalid phone number for the selected country."
-                );
-            }
-
-            return PHONE_UTIL.format(
-                parsedPhone,
-                PhoneNumberUtil.PhoneNumberFormat.E164
-            );
-
-        } catch (NumberParseException exception) {
-            throw new IllegalArgumentException(
-                "Invalid phone number."
-            );
-        }
-    } 
-
-    
     private DiningTable availableTable(UUID token) {
         return tables.findAvailableByToken(token)
             .orElseThrow(() -> new ResponseStatusException(
