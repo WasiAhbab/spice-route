@@ -49,6 +49,8 @@ public class OrderController {
 
     public record TimingUpdate(Integer minutes) {}
 
+    public record ServiceAssignment(UUID waiterId) {}
+
     public record RecommendationEvent(UUID itemId, UUID companionItemId, boolean accepted) {}
 
     @PostMapping("/api/public/orders/table/{tableToken}")
@@ -137,6 +139,30 @@ public class OrderController {
     @GetMapping("/api/orders/branches/{branchId}/history")
     Object history(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID branchId) {
         return tickets.history(actor, branchId);
+    }
+
+    @GetMapping("/api/orders/branches/{branchId}/service")
+    Object service(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID branchId) {
+        return tickets.service(actor, branchId);
+    }
+
+    @GetMapping("/api/orders/branches/{branchId}/waiters")
+    Object serviceWaiters(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID branchId) {
+        access.branch(actor, branchId);
+        if ("WAITER".equals(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only managers and owners can assign other waiters.");
+        }
+        return db.queryForList("""
+                select u.id,u.name from branch_assignments a join users u on u.id=a.user_id
+                where a.branch_id=? and u.role='WAITER' and u.active order by lower(u.name),u.id
+                """, branchId);
+    }
+
+    @PatchMapping("/api/orders/{orderId}/service-waiter")
+    Object assignService(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID orderId,
+                         @RequestBody ServiceAssignment input) {
+        orders.assignService(actor, orderId, input.waiterId());
+        return Map.of("ok", true);
     }
 
     @PatchMapping("/api/orders/{orderId}/status")

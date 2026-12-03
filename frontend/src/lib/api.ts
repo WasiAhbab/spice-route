@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+function workspaceHeaders(): Record<string, string> {
+  return typeof window !== "undefined" && window.location.pathname.startsWith("/waiter/")
+    ? { "X-Workspace-Scope": "waiter" }
+    : {};
+}
+
 async function ensureSuccess(response: Response): Promise<void> {
   if (response.ok) return;
   let message = `Request failed (${response.status})`;
@@ -47,6 +53,7 @@ export async function request<T>(
     headers: {
       ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
       ...extraHeaders,
+      ...workspaceHeaders(),
     },
     ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
     cache: "no-store",
@@ -56,7 +63,11 @@ export async function request<T>(
 }
 
 export async function download(path: string, _session: string, filename: string) {
-  const response = await fetch(API + path, { credentials: "same-origin", cache: "no-store" });
+  const response = await fetch(API + path, {
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: workspaceHeaders(),
+  });
   await ensureSuccess(response);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");

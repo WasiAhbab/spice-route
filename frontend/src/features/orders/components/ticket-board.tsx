@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLayoutMotion } from "@/components/motion/use-layout-motion";
-import { ArrowRight, ChefHat } from "lucide-react";
-import { useTicketBoard } from "../hooks/use-ticket-board";
+import { publishLiveUpdate } from "@/hooks/use-live-resource";
+import { ApiError, request } from "@/lib/api";
+import { ArrowRight, ChefHat, ConciergeBell, ReceiptText } from "lucide-react";
+import { useTicketBoard, type TicketView } from "../hooks/use-ticket-board";
 import { money, statusLabel, tableName, type Ticket, type TicketLine } from "../order-model";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { TicketLineDetails } from "./ticket-line-details";
@@ -18,6 +22,27 @@ const lanes = [
   { status: "READY", title: "Ready to serve", next: "SERVED", action: "Mark served" },
 ] as const;
 
+const serviceLanes = [
+  {
+    statuses: ["READY"],
+    status: "READY",
+    title: "Ready to serve",
+    empty: "Nothing is ready for delivery yet.",
+  },
+  {
+    statuses: ["ACCEPTED", "PREPARING"],
+    status: "PREPARING",
+    title: "Confirmed orders",
+    empty: "Accepted orders appear here while the kitchen works.",
+  },
+  {
+    statuses: ["NEW"],
+    status: "NEW",
+    title: "Awaiting confirmation",
+    empty: "Orders you enter appear here until accepted.",
+  },
+];
+
 const time = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
   hour: "numeric",
@@ -29,20 +54,39 @@ function TicketCard({
   action,
   correct,
   updateEstimate,
+  assign,
+  waiterId,
+  receipt,
 }: {
   ticket: Ticket;
   action?: ReactNode;
   correct?: (line?: TicketLine) => void;
   updateEstimate?: () => void;
+  assign?: () => void;
+  waiterId?: string;
+  receipt?: boolean;
 }) {
   const age = Math.max(0, Math.floor((Date.now() - Date.parse(ticket.created_at)) / 60_000));
+  const serviceLabel =
+    ticket.status === "SERVED"
+      ? ticket.waiter_name && `Served by ${ticket.waiter_name}`
+      : ticket.status === "CANCELLED"
+        ? null
+        : ticket.service_waiter_id === waiterId && waiterId
+          ? "Assigned to you"
+          : ticket.waiter_active === false || !ticket.waiter_name
+            ? ticket.status === "NEW"
+              ? "Unassigned"
+              : "Available to claim"
+            : `Assigned to ${ticket.waiter_name}`;
   return (
     <article className="ticket-card" data-motion-id={ticket.id}>
       <div className="ticket-heading">
         <div>
           <strong>{ticket.order_token}</strong>
           <small>
-            {ticket.table_label ? tableName(ticket.table_label) : "Waiter order"} ·{" "}
+            {ticket.table_label ? tableName(ticket.table_label) : "Counter order"} ·{" "}
+            {ticket.source === "QR" ? "Guest QR" : "Staff"} ·{" "}
             {time.format(new Date(ticket.created_at))}
             {action && (
               <span className="ticket-age" data-late={age >= 15}>
@@ -56,6 +100,7 @@ function TicketCard({
           {statusLabel(ticket.status)}
         </span>
       </div>
+      {serviceLabel && <p className="ticket-assignee">{serviceLabel}</p>}
       <ul>
         {ticket.items.map((item, index) => (
           <li key={item.id ?? index} data-voided={!!item.voided_at}>
@@ -78,8 +123,13 @@ function TicketCard({
       </ul>
       {ticket.customer_note && <p className="ticket-note">{ticket.customer_note}</p>}
       {action ?? <strong>{money(ticket.subtotal)}</strong>}
-      {(updateEstimate || (correct && ticket.status !== "READY")) && (
+      {(assign || updateEstimate || (correct && ticket.status !== "READY")) && (
         <div className="ticket-secondary-actions">
+          {assign && (
+            <button type="button" className="secondary" onClick={assign}>
+              {ticket.waiter_name ? "Change waiter" : "Assign waiter"}
+            </button>
+          )}
           {updateEstimate && (
             <button type="button" className="secondary" onClick={updateEstimate}>
               {ticket.service_estimate_at ? "Edit guest wait" : "Update guest wait"}
@@ -92,6 +142,14 @@ function TicketCard({
           )}
         </div>
       )}
+      {receipt && ticket.public_token && (
+        <Link
+          className="route-button-link ticket-receipt-link"
+          href={`/order/${ticket.public_token}`}
+        >
+          <ReceiptText size={16} aria-hidden="true" /> Guest receipt
+        </Link>
+      )}
     </article>
   );
 }
@@ -100,20 +158,144 @@ export function TicketBoard({
   branch,
   view = "kitchen",
   corrections = false,
+  waiterId,
+  onReadyCount,
 }: {
   branch: string;
   corrections?: boolean;
-  view?: "kitchen" | "history";
+  view?: TicketView;
+  waiterId?: string;
+  onReadyCount?: (count: number) => void;
 }) {
-  const { tickets, loading, error, actionError, announcement, paused, busy, advance, refresh } =
-    useTicketBoard(branch, view);
+  const router = useRouter();
+  const {
+    tickets,
+    loading,
+    error,
+    actionError,
+    announcement,
+    paused,
+    busy,
+    advance,
+    claim,
+    refresh,
+  } = useTicketBoard(branch, view);
   const [dialog, setDialog] = useState<DialogSpec>();
+  const [assignmentError, setAssignmentError] = useState("");
   const layout = useLayoutMotion(
-    tickets.map((ticket) => `${ticket.id}:${ticket.status}`).join("|"),
+    tickets
+      .map((ticket) => `${ticket.id}:${ticket.status}:${ticket.service_waiter_id ?? ""}`)
+      .join("|"),
   );
-  const issue = actionError || error;
+  const issue = actionError || assignmentError || error;
   const focusTicket = useRef<string>(undefined);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const settingAssignment = useRef(false);
+  const assignmentField = useId();
+  const readyCount = tickets.filter((ticket) => ticket.status === "READY").length;
+
+  useEffect(() => {
+    onReadyCount?.(readyCount);
+  }, [onReadyCount, readyCount]);
+
+  async function openAssignment(ticket: Ticket) {
+    if (settingAssignment.current) return;
+    settingAssignment.current = true;
+    setAssignmentError("");
+    try {
+      const waiters = await request<{ id: string; name: string }[]>(
+        `/orders/branches/${branch}/waiters`,
+      );
+      setDialog({
+        title: `Assign waiter · ${ticket.order_token}`,
+        description:
+          "Choose who will take this order to the guest, or return it to the shared service queue.",
+        submitLabel: "Save assignment",
+        fields: (
+          <div className="ticket-assignment-field">
+            <label htmlFor={assignmentField}>Waiter</label>
+            <select
+              id={assignmentField}
+              name="waiter"
+              defaultValue={
+                waiters.some((waiter) => waiter.id === ticket.service_waiter_id)
+                  ? (ticket.service_waiter_id ?? "")
+                  : ""
+              }
+            >
+              <option value="">Shared service queue</option>
+              {waiters.map((waiter) => (
+                <option key={waiter.id} value={waiter.id}>
+                  {waiter.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ),
+        submit: async (form) => {
+          await request(`/orders/${ticket.id}/service-waiter`, undefined, "PATCH", {
+            waiterId: form.get("waiter") || null,
+          });
+          publishLiveUpdate(`orders:${branch}`);
+        },
+      });
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      setAssignmentError(failure instanceof Error ? failure.message : "Could not load waiters.");
+    } finally {
+      settingAssignment.current = false;
+    }
+  }
+
+  function rememberFocus(element: HTMLButtonElement, ticket: Ticket) {
+    if (element.matches(":focus-visible")) focusTicket.current = ticket.id;
+  }
+
+  function serviceAction(ticket: Ticket) {
+    const mine = ticket.service_waiter_id === waiterId;
+    if (ticket.status === "NEW")
+      return <p className="ticket-service-note">Waiting for the kitchen to accept.</p>;
+    if (waiterId && !mine) {
+      return (
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={(event) => {
+            rememberFocus(event.currentTarget, ticket);
+            void claim(ticket, waiterId);
+          }}
+        >
+          {busy === ticket.id ? "Claiming…" : "Claim order"}{" "}
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      );
+    }
+    if (ticket.status !== "READY") {
+      return (
+        <p className="ticket-service-note">
+          {ticket.status === "PREPARING"
+            ? "The kitchen is preparing this order."
+            : "The kitchen has confirmed this order."}
+        </p>
+      );
+    }
+    return (
+      <button
+        type="button"
+        disabled={!!busy}
+        onClick={(event) => {
+          rememberFocus(event.currentTarget, ticket);
+          void advance(ticket, "SERVED");
+        }}
+      >
+        {busy === ticket.id ? "Updating…" : "Mark served"}{" "}
+        <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    );
+  }
 
   useEffect(() => {
     const id = focusTicket.current;
@@ -139,19 +321,74 @@ export function TicketBoard({
       {issue && (
         <div className="error" role="alert">
           {issue}
-          <button onClick={refresh}>Retry</button>
+          <button
+            onClick={() => {
+              setAssignmentError("");
+              refresh();
+            }}
+          >
+            Retry
+          </button>
         </div>
       )}
       {view === "history" ? (
         tickets.length ? (
           <div className="ticket-history" ref={layout}>
             {tickets.map((ticket) => (
-              <TicketCard key={ticket.id} ticket={ticket} />
+              <TicketCard key={ticket.id} ticket={ticket} waiterId={waiterId} receipt />
             ))}
           </div>
         ) : (
           <p className="order-panel">No recent orders for this branch.</p>
         )
+      ) : view === "service" ? (
+        <section className="waiter-service" aria-labelledby="waiter-service-title">
+          <header className="order-panel waiter-service-intro">
+            <ConciergeBell size={25} aria-hidden="true" />
+            <div>
+              <h2 id="waiter-service-title">Your service queue</h2>
+              <p>
+                Confirmed orders appear here automatically. Claim an available order and mark it
+                served after delivery. Completed orders move to Recent.
+              </p>
+            </div>
+          </header>
+          <div className="ticket-toolbar">
+            <p className="live-state" data-state={paused || error ? "paused" : "live"}>
+              <span aria-hidden="true" /> {paused || error ? "Updates paused" : "Live service"} ·{" "}
+              {readyCount} ready
+            </p>
+            <button type="button" className="secondary" onClick={refresh} ref={refreshButton}>
+              Refresh orders
+            </button>
+          </div>
+          <div className="ticket-board waiter-service-board" ref={layout}>
+            {serviceLanes.map((lane) => {
+              const rows = tickets.filter((ticket) => lane.statuses.includes(ticket.status));
+              return (
+                <section
+                  className="ticket-lane"
+                  key={lane.status}
+                  data-status={lane.status}
+                  aria-label={lane.title}
+                >
+                  <h2>
+                    {lane.title} <span>{rows.length}</span>
+                  </h2>
+                  {!rows.length && <p className="ticket-lane-empty">{lane.empty}</p>}
+                  {rows.map((ticket) => (
+                    <TicketCard
+                      key={ticket.id}
+                      ticket={ticket}
+                      waiterId={waiterId}
+                      action={serviceAction(ticket)}
+                    />
+                  ))}
+                </section>
+              );
+            })}
+          </div>
+        </section>
       ) : (
         <>
           <div className="ticket-toolbar">
@@ -188,6 +425,8 @@ export function TicketBoard({
                     <TicketCard
                       key={ticket.id}
                       ticket={ticket}
+                      waiterId={waiterId}
+                      assign={corrections ? () => void openAssignment(ticket) : undefined}
                       updateEstimate={() => setDialog(ticketEstimate(ticket, branch, refresh))}
                       correct={
                         corrections
@@ -195,17 +434,26 @@ export function TicketBoard({
                           : undefined
                       }
                       action={
-                        <button
-                          disabled={!!busy}
-                          onClick={(event) => {
-                            if (event.currentTarget.matches(":focus-visible"))
-                              focusTicket.current = ticket.id;
-                            void advance(ticket, lane.next);
-                          }}
-                        >
-                          {busy === ticket.id ? "Updating…" : lane.action}{" "}
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </button>
+                        lane.next === "SERVED" &&
+                        waiterId &&
+                        ticket.service_waiter_id &&
+                        ticket.service_waiter_id !== waiterId &&
+                        ticket.waiter_active !== false ? (
+                          <p className="ticket-service-note">
+                            The assigned waiter can mark this order served.
+                          </p>
+                        ) : (
+                          <button
+                            disabled={!!busy}
+                            onClick={(event) => {
+                              rememberFocus(event.currentTarget, ticket);
+                              void advance(ticket, lane.next);
+                            }}
+                          >
+                            {busy === ticket.id ? "Updating…" : lane.action}{" "}
+                            <ArrowRight size={16} aria-hidden="true" />
+                          </button>
+                        )
                       }
                     />
                   ))}

@@ -46,6 +46,11 @@ export type Suggestion = MenuItem & { reason: string };
 export type Ticket = {
   id: string;
   order_token: string;
+  public_token?: string;
+  source?: "QR" | "WAITER";
+  service_waiter_id?: string | null;
+  waiter_name?: string | null;
+  waiter_active?: boolean | null;
   status: string;
   subtotal: number;
   created_at: string;

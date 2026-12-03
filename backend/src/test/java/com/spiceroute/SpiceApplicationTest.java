@@ -100,7 +100,9 @@ class SpiceApplicationTest {
         assertThrows(ResponseStatusException.class,()->menus.branchMenu(actorManager,branch));
 
         UUID staffOrder=(UUID)order.get("id");
-        jdbc.update("update restaurant_orders set status='SERVED' where id=?",staffOrder);
+        for (String step : java.util.List.of("ACCEPTED", "PREPARING", "READY", "SERVED")) {
+            orders.status(waiter, staffOrder, step);
+        }
         var feedbackRequest=org.springframework.test.web.servlet.request.MockMvcRequestBuilders
             .post("/api/public/feedback/order/"+publicToken).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content(json.writeValueAsString(Map.of("food",5,"environment",4,"staff",5,"overall",5,"waiter",5,"comment","Good service")));

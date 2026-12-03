@@ -176,3 +176,73 @@
 .ticket-secondary-actions button {
   min-height: 44px;
 }
+
+.ticket-assignee {
+  margin: 9px 0 0;
+  color: #355643;
+  font-size: 0.78rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ticket-service-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.ticket-receipt-link {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.ticket-assignment-field {
+  display: grid;
+  gap: 7px;
+}
+
+.waiter-service-intro {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  border-color: #d5e0d5;
+  background: #f0f5ec;
+  color: #294a38;
+}
+
+.waiter-service-intro svg {
+  flex: none;
+}
+
+.waiter-service-intro h2 {
+  margin: 0 0 6px;
+  font-size: 1.52rem;
+}
+
+.waiter-service-intro p {
+  max-width: 67ch;
+  margin: 0;
+  line-height: 1.53;
+}
+
+.waiter-service-board {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .waiter-service-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.waiter-ready-badge {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: #254b37;
+  background: #f0f5e6;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}

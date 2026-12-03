@@ -64,10 +64,10 @@ public class StaffController {
         if (from != null && to != null && from.isAfter(to))
             throw new IllegalArgumentException("From date must not be after To date");
         var zone = java.time.ZoneId.of("Asia/Dhaka");
-        String startOrders = from == null ? "" : " AND ro.created_at >= ?";
-        String endOrders = to == null ? "" : " AND ro.created_at < ?";
-        String startFeedback = from == null ? "" : " AND ro.created_at >= ?";
-        String endFeedback = to == null ? "" : " AND ro.created_at < ?";
+        String startOrders = from == null ? "" : " AND ro.served_at >= ?";
+        String endOrders = to == null ? "" : " AND ro.served_at < ?";
+        String startFeedback = from == null ? "" : " AND f.created_at >= ?";
+        String endFeedback = to == null ? "" : " AND f.created_at < ?";
         java.util.List<Object> args = new java.util.ArrayList<>();
         if (from != null) args.add(java.sql.Timestamp.from(from.atStartOfDay(zone).toInstant()));
         if (to != null)
@@ -86,7 +86,7 @@ left join lateral (
   select count(*) filter(where status='SERVED') served_orders,
          coalesce(sum((select sum(oi.quantity) from order_items oi where oi.order_id=ro.id and oi.voided_at is null))
                   filter(where status='SERVED'),0) items_served
-  from restaurant_orders ro where ro.waiter_id=u.id and ro.branch_id=a.branch_id\
+  from restaurant_orders ro where ro.served_waiter_id=u.id and ro.branch_id=a.branch_id\
 """
                         + startOrders
                         + endOrders
@@ -95,7 +95,7 @@ left join lateral (
 left join lateral (
   select round(avg(f.waiter_rating),2) average_rating,count(f.waiter_rating) feedback_count
   from feedback f join restaurant_orders ro on ro.id=f.order_id
-  where ro.waiter_id=u.id and ro.branch_id=a.branch_id and f.waiter_user_id=u.id\
+  where ro.branch_id=a.branch_id and f.waiter_user_id=u.id\
 """
                         + startFeedback
                         + endFeedback
@@ -124,14 +124,13 @@ left join lateral (
                     select cast(? as uuid) branch_id, cast(? as timestamptz) start_at,
                            cast(? as timestamptz) end_at
                 ), deliveries as (
-                    select e.actor_id waiter_id, count(distinct o.id) delivered_orders
+                    select o.served_waiter_id waiter_id, count(*) delivered_orders
                     from scope s
                     join restaurant_orders o on o.branch_id=s.branch_id and o.status='SERVED'
-                    join order_audit_events e on e.order_id=o.id
-                        and e.event_type='STATUS' and e.to_status='SERVED'
-                    where (s.start_at is null or coalesce(o.served_at,e.created_at)>=s.start_at)
-                      and (s.end_at is null or coalesce(o.served_at,e.created_at)<s.end_at)
-                    group by e.actor_id
+                      and o.served_waiter_id is not null
+                    where (s.start_at is null or o.served_at>=s.start_at)
+                      and (s.end_at is null or o.served_at<s.end_at)
+                    group by o.served_waiter_id
                 ), reviews as (
                     select f.waiter_user_id, count(*) reviews_received,
                            count(*) filter (where f.review_status<>'NEW') reviews_reviewed,

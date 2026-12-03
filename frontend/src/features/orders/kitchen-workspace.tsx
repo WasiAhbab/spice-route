@@ -19,6 +19,12 @@ export function KitchenWorkspace() {
           ))}
         </select>
       </label>
+      {branch && (
+        <p className="order-muted">
+          Accept an incoming order to send it to the service queue. Waiters can claim it, or you can
+          assign it here. Mark it ready when the kitchen finishes.
+        </p>
+      )}
       <TicketBoard
         key={branch}
         branch={branch}
