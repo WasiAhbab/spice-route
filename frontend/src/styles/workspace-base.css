@@ -88,14 +88,14 @@
 .panel {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-surface);
   padding: 22px;
   margin-bottom: 18px;
   min-width: 0;
 }
 .metric strong {
   display: block;
-  font: 36px Georgia;
+  font: 400 36px var(--font-heading);
   margin: 13px 0;
 }
 .metric span {

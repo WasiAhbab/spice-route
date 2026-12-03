@@ -74,6 +74,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const page = currentWorkspacePage(path);
+  const PageIcon = page?.Icon;
   if (!session || !ready) {
     return (
       <main className="center">
@@ -121,10 +122,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <span className="route-role">{session.role.toLowerCase()}</span>
         </header>
         <div className="route-content">
-          <div className="route-page-heading" data-motion="enter" key={path}>
-            <h1>{page?.label ?? "Workspace"}</h1>
-            {page?.description && <p>{page.description}</p>}
-          </div>
+          {!page?.customHeading && (
+            <div className="route-page-heading" data-motion="enter" key={path}>
+              <div>
+                <h1>{page?.label ?? "Workspace"}</h1>
+                {page?.description && <p>{page.description}</p>}
+              </div>
+              {PageIcon && (
+                <span className="route-heading-mark" aria-hidden="true">
+                  <PageIcon size={29} strokeWidth={1.45} />
+                </span>
+              )}
+            </div>
+          )}
           <LifecycleBanner />
           {children}
         </div>

@@ -5,7 +5,7 @@
   padding: 24px 16px 110px;
 }
 .order-wrap {
-  max-width: 900px;
+  max-width: 1040px;
   margin: auto;
 }
 .order-head {
@@ -18,28 +18,11 @@
   margin-bottom: 24px;
 }
 .order-head strong {
-  font:
-    bold 22px Georgia,
-    serif;
+  font: 700 22px var(--font-heading);
 }
 .order-head span,
 .order-muted {
   color: #73776e;
-}
-.order-cats {
-  display: flex;
-  gap: 8px;
-  overflow: auto;
-  padding: 4px 0 14px;
-}
-.order-cats button {
-  min-height: 44px;
-  white-space: nowrap;
-  border-radius: 24px;
-  padding: 9px 16px;
-}
-.order-cats button[aria-pressed="true"] {
-  background: #a75b42;
 }
 .order-grid {
   display: grid;
@@ -66,9 +49,7 @@
   margin: 0 0 6px;
 }
 .order-card h2 {
-  font:
-    600 18px Georgia,
-    serif;
+  font: 600 18px var(--font-heading);
 }
 .order-card button,
 .order-qty button {
@@ -247,7 +228,9 @@
 }
 
 .order-page {
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse at 100% 2%, #ead5c4, transparent 33rem),
+    radial-gradient(ellipse at 0% 26%, #ede8d7, transparent 41rem), var(--bg);
   color: var(--ink);
 }
 .order-panel,
@@ -259,8 +242,7 @@
 }
 .order-slip,
 .waiter-form {
-  border-top: 4px solid var(--olive);
-  box-shadow: 0 13px 38px #2b321417;
+  box-shadow: 0 15px 40px #4f30171a;
 }
 .order-slip {
   padding: clamp(16px, 5vw, 30px);
@@ -288,12 +270,43 @@
   background: #f7e4df;
   color: #8b3e36;
 }
-.waiter-form > .route-brand {
-  justify-self: start;
-}
 .waiter-form input {
   min-height: 46px;
   font-size: 16px;
+}
+.order-page.waiter-sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(14px, 4vw, 54px);
+}
+.waiter-sign-in .waiter-form {
+  width: min(100%, 440px);
+  max-width: none;
+  margin: 0;
+  padding: clamp(14px, 4vw, 23px);
+  border-radius: 24px;
+}
+.waiter-sign-in-header {
+  padding: clamp(15px, 4vw, 24px);
+  border-radius: 16px;
+}
+.waiter-sign-in-header h1 {
+  margin: 17px 0 5px;
+  font-size: clamp(28px, 8vw, 39px);
+  line-height: 1.08;
+}
+.waiter-sign-in-header p {
+  margin: 0;
+  color: var(--spice-muted);
+}
+.waiter-sign-in-header .route-brand-mark {
+  background: #f4e4cb;
+  color: #61412e;
+}
+.waiter-form > button {
+  min-height: 46px;
+  justify-content: space-between;
 }
 @media print {
   .order-slip {

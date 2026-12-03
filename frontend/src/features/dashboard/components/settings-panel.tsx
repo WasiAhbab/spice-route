@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
-import { ShieldCheck, UserRound } from "lucide-react";
+import { KeyRound, Pencil, ShieldCheck, UserRound } from "lucide-react";
 import { request, type Session } from "@/lib/api";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
+import { initials } from "./workspace-identity";
+import "../styles/workspace-management.css";
 
 export function SettingsPanel({
   session,
@@ -41,7 +43,7 @@ export function SettingsPanel({
     setDialog({
       title: "Change password",
       description:
-        "Changing your password signs you out on all devices. Sign in again using the new password.",
+        "Use at least 8 characters. Changing your password signs you out on all devices.",
       submitLabel: "Change password",
       fields: (
         <>
@@ -89,47 +91,60 @@ export function SettingsPanel({
     });
   }
   return (
-    <div className="charts">
-      <section className="panel directory-panel">
-        <div className="directory-main">
-          <span className="directory-icon">
-            <UserRound size={22} />
+    <div className="workspace-management">
+      <header className="settings-identity spice-banner" data-motion="enter">
+        <div className="workspace-person">
+          <span className="workspace-avatar" aria-hidden="true">
+            {initials(session.name)}
           </span>
-          <span>
-            <h3>Personal profile</h3>
-            <small>Manage your workspace identity</small>
-          </span>
-        </div>
-        <div className="directory-row">
           <div>
-            <strong>{session.name}</strong>
-            <p className="muted">{session.role.toLowerCase()}</p>
+            <span className="workspace-status">{session.role.toLowerCase()}</span>
+            <h2>{session.name}</h2>
           </div>
-          <button className="secondary" onClick={profile}>
-            Edit profile
-          </button>
         </div>
-      </section>
-      <section className="panel directory-panel">
-        <div className="directory-main">
-          <span className="directory-icon">
-            <ShieldCheck size={22} />
+      </header>
+      <div className="settings-sections">
+        <section
+          className="panel workspace-card settings-card"
+          aria-labelledby="settings-profile"
+          data-motion="enter"
+        >
+          <span className="workspace-card-icon">
+            <UserRound size={23} aria-hidden="true" />
           </span>
-          <span>
-            <h3>Security</h3>
-            <small>Keep your account protected</small>
-          </span>
-        </div>
-        <div className="directory-row">
           <div>
-            <strong>Password</strong>
-            <p className="muted">Change your sign-in credentials.</p>
+            <h2 id="settings-profile">Personal profile</h2>
+            <p>Update the name shown to your team in the workspace.</p>
           </div>
-          <button className="secondary" onClick={password}>
-            Change password
+          <dl className="settings-detail">
+            <dt>Display name</dt>
+            <dd>{session.name}</dd>
+          </dl>
+          <button type="button" className="secondary" onClick={profile}>
+            <Pencil size={16} aria-hidden="true" /> Edit profile
           </button>
-        </div>
-      </section>
+        </section>
+        <section
+          className="panel workspace-card settings-card"
+          aria-labelledby="settings-security"
+          data-motion="enter"
+        >
+          <span className="workspace-card-icon">
+            <ShieldCheck size={23} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="settings-security">Sign-in &amp; security</h2>
+            <p>Manage the password for your Spice Route account.</p>
+          </div>
+          <dl className="settings-detail">
+            <dt>Password</dt>
+            <dd>Updating it signs you out on all devices.</dd>
+          </dl>
+          <button type="button" className="secondary" onClick={password}>
+            <KeyRound size={16} aria-hidden="true" /> Change password
+          </button>
+        </section>
+      </div>
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </div>
   );

@@ -9,6 +9,7 @@ export type MenuItem = {
   allergen_note?: string;
   prep_minutes?: number;
   photo_version?: string | null;
+  available?: boolean;
 };
 
 export type ModifierOption = { id: string; name: string; price: number };
@@ -63,6 +64,7 @@ export type Ticket = {
 const currency = new Intl.NumberFormat("en-BD", {
   style: "currency",
   currency: "BDT",
+  currencyDisplay: "narrowSymbol",
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
 });

@@ -1,0 +1,60 @@
+.spice-banner {
+  --spice-light: #fff2dc;
+  --spice-muted: #eddcc2;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--spice-light);
+  background: #251d16;
+}
+
+.spice-banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #1f1912 0%, #231a13 22%, #271c12d1 51%, #2a211624 100%),
+    url("/images/spice-counter.webp") right 55% / cover no-repeat;
+}
+
+.spice-banner:focus-within {
+  --accent: #f1c08a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spice-banner[data-motion="enter"]::before,
+  .spice-banner[data-revealed="true"]::before {
+    animation: spice-settle 730ms var(--motion-out) both;
+  }
+}
+
+@keyframes spice-settle {
+  from {
+    transform: scale(1.05);
+    opacity: 0.78;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .spice-banner::before {
+    background:
+      linear-gradient(90deg, #211912f2 0%, #221911e0 45%, #3225197a 100%),
+      url("/images/spice-counter.webp") 78% 55% / cover no-repeat;
+  }
+}
+
+@media print {
+  .spice-banner {
+    color: #202020;
+    background: #fff;
+  }
+  .spice-banner::before {
+    display: none;
+  }
+}

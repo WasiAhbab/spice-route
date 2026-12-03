@@ -7,6 +7,7 @@ import { money, type MenuItem } from "../order-model";
 import { ItemChoices } from "./item-choices";
 import { MenuPhoto } from "./menu-photo";
 import { MenuItemCard } from "./menu-item-card";
+import { CategoryArt, MenuCategories, categoryName, groupMenuItems } from "./menu-categories";
 import "../styles/menu-item-detail.css";
 
 export function Quantity({
@@ -64,14 +65,13 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
   const [query, setQuery] = useState("");
   const [customizing, setCustomizing] = useState<{ item: MenuItem; suggested: boolean }>();
   const { items, amounts, dietary, setDietary, suggestions } = order;
-  const categories = [...new Set(items.map((item) => item.category))];
+  const categories = groupMenuItems(items);
+  const activeCategory = categories.has(category) ? category : "";
   const needle = query.trim().toLocaleLowerCase();
-  const visible = items.filter(
-    (item) =>
-      (!category || item.category === category) &&
-      [item.name, item.description, item.category].some((text) =>
-        text?.toLocaleLowerCase().includes(needle),
-      ),
+  const visible = (categories.get(activeCategory) ?? items).filter((item) =>
+    [item.name, item.description, categoryName(item.category)].some((text) =>
+      text?.toLocaleLowerCase().includes(needle),
+    ),
   );
   const detail = customizing && items.find((item) => item.id === customizing.item.id);
 
@@ -154,50 +154,50 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           </fieldset>
         </details>
       </div>
-      <nav className="order-cats" aria-label="Menu categories">
-        <button aria-pressed={!category} onClick={() => setCategory("")}>
-          All items
-        </button>
-        {categories.map((value) => (
-          <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
-            {value}
-          </button>
-        ))}
-      </nav>
+      {categories.size > 0 && (
+        <div className="menu-categories">
+          <MenuCategories groups={categories} value={activeCategory} onChange={setCategory} />
+        </div>
+      )}
       {!visible.length && (
         <p className="order-panel">No matching items. Try another category or search.</p>
       )}
-      <div className="order-grid">
-        {visible.map((item) => {
-          const open = () => setCustomizing({ item, suggested: false });
-          return (
-            <MenuItemCard
-              key={item.id}
-              item={item}
-              open={open}
-              actions={
-                item.modifier_groups?.length ? (
-                  <button
-                    type="button"
-                    className="menu-add"
-                    disabled={order.pending}
-                    onClick={open}
-                  >
-                    <Plus size={17} aria-hidden="true" /> Choose options
-                  </button>
-                ) : (
-                  <Quantity
-                    item={item}
-                    disabled={order.pending}
-                    count={amounts[item.id] ?? 0}
-                    change={(delta) => order.changeQuantity(item.id, delta)}
-                  />
-                )
-              }
-            />
-          );
-        })}
-      </div>
+      {visible.length > 0 && (
+        <section className="menu-group" aria-label={activeCategory || "Menu items"}>
+          {activeCategory && (
+            <div className="menu-group-heading">
+              <CategoryArt name={activeCategory} />
+              <h2>{activeCategory}</h2>
+            </div>
+          )}
+          <div className="order-grid">
+            {visible.map((item) => {
+              const open = () => setCustomizing({ item, suggested: false });
+              const actions = item.modifier_groups?.length ? (
+                <button type="button" className="menu-add" disabled={order.pending} onClick={open}>
+                  <Plus size={17} aria-hidden="true" /> Choose options
+                </button>
+              ) : (
+                <Quantity
+                  item={item}
+                  disabled={order.pending}
+                  count={amounts[item.id] ?? 0}
+                  change={(delta) => order.changeQuantity(item.id, delta)}
+                />
+              );
+              return (
+                <MenuItemCard
+                  key={item.id}
+                  item={item}
+                  open={open}
+                  actions={actions}
+                  showCategory={!activeCategory}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
       {!!suggestions.length && (
         <section className="order-suggestions" data-motion="enter">
           <h2>
@@ -234,7 +234,12 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
         <ItemChoices
           key={customizing.item.id}
           item={detail ?? customizing.item}
-          canAdd={!!detail && !order.pending && (amounts[detail.id] ?? 0) < 50}
+          canAdd={
+            !!detail &&
+            detail.available !== false &&
+            !order.pending &&
+            (amounts[detail.id] ?? 0) < 50
+          }
           close={() => setCustomizing(undefined)}
           add={(choices, note) => {
             if (detail) order.add(detail, choices, note, customizing.suggested);

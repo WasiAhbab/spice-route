@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
 import { useDateRange } from "../hooks/date-range";
 import type { OverviewSummary, Row } from "../types";
@@ -46,13 +46,30 @@ export function OverviewSection() {
 
   return (
     <div className="location-overview">
-      <OverviewStart hasBranches={overview.branches.length > 0} owner={session?.role === "OWNER"} />
+      <OverviewStart
+        hasBranches={overview.branches.length > 0}
+        owner={session?.role === "OWNER"}
+        name={session?.name}
+      />
       {overview.restaurants.length > 0 && (
         <section className="overview-report" aria-label="Guest feedback overview">
           <div className="panel overview-filters">
             <div className="overview-filter-heading">
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              <h2>Filter overview</h2>
+              <div>
+                <h2>
+                  <SlidersHorizontal size={19} aria-hidden="true" /> Feedback snapshot
+                </h2>
+                <p>Compare the same period across branches or narrow the view to a table.</p>
+              </div>
+              <button
+                type="button"
+                className="secondary"
+                onClick={refresh}
+                disabled={!path || summary.loading}
+              >
+                <RefreshCw size={15} aria-hidden="true" />{" "}
+                {summary.loading && path ? "Refreshing…" : "Refresh"}
+              </button>
             </div>
             <div className="overview-filter-fields">
               <label>
@@ -96,11 +113,21 @@ export function OverviewSection() {
               </label>
               <label>
                 From
-                <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                <input
+                  type="date"
+                  max={to || undefined}
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                />
               </label>
               <label>
                 To
-                <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                <input
+                  type="date"
+                  min={from || undefined}
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                />
               </label>
               <label>
                 Rating

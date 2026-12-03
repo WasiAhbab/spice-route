@@ -1,15 +1,15 @@
 .order-review-page {
   padding: clamp(18px, 5vw, 58px) 14px 54px;
-  background: radial-gradient(ellipse at top, #e8eee1 0, #f7f5ee 440px);
+  background: radial-gradient(ellipse at top, #eedcc8, var(--bg) 560px);
 }
 
 .order-review-sheet {
   max-width: 620px;
   margin-inline: auto;
-  border: 1px solid #dedfd1;
+  border: 1px solid var(--line);
   border-radius: clamp(18px, 3vw, 28px);
-  background: #fffdf7;
-  box-shadow: 0 18px 60px #243a2612;
+  background: var(--paper);
+  box-shadow: 0 18px 50px #5135211a;
 }
 
 .order-review-header {
@@ -18,7 +18,6 @@
   border-radius: inherit;
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
-  background: linear-gradient(143deg, #e9f0e4, #f3f3e5 62%, #f7ebd8);
 }
 
 .order-review-venue,
@@ -30,7 +29,7 @@
 }
 
 .order-review-venue {
-  color: #294b37;
+  color: var(--spice-light);
 }
 
 .order-review-icon {
@@ -39,9 +38,9 @@
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 13px;
-  color: #fffdf5;
-  background: #284e3a;
+  border-radius: 50%;
+  color: #744d36;
+  background: #f6e6cd;
 }
 
 .order-review-venue p {
@@ -51,12 +50,11 @@
 }
 
 .order-review-venue small {
-  color: #4f6355;
+  color: var(--spice-muted);
 }
 
 .order-review-header h1 {
   margin: 19px 0 8px;
-  color: #1d3929;
   font-size: clamp(1.95rem, 6.8vw, 3rem);
   letter-spacing: -0.035em;
   line-height: 1.04;
@@ -64,7 +62,7 @@
 
 .order-review-reference {
   margin: 0;
-  color: #4f6355;
+  color: var(--spice-muted);
   font-size: 0.82rem;
   overflow-wrap: anywhere;
 }

@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ArrowUpRight, Info } from "lucide-react";
 import { money, type MenuItem } from "../order-model";
 import { MenuPhoto } from "./menu-photo";
+import { StockBadge } from "./stock-badge";
+import { CategoryArt, categoryName } from "./menu-categories";
 
 export function MenuItemInformation({ item }: { item: MenuItem }) {
   return (
@@ -31,24 +33,29 @@ export function MenuItemCard({
   item,
   open,
   actions,
+  showCategory,
 }: {
   item: MenuItem;
   open: () => void;
   actions: ReactNode;
+  showCategory: boolean;
 }) {
+  const available = item.available !== false;
   return (
     <article className="menu-item">
-      <h2>
+      <h3>
         <button
           type="button"
           className="menu-item-open"
           aria-label={`View ${item.name} details`}
           onClick={open}
         >
-          <MenuPhoto version={item.photo_version} />
+          <MenuPhoto version={item.photo_version} fallback={<CategoryArt name={item.category} />} />
           <span className="menu-item-title-row">
             <span>
-              <small className="menu-category">{item.category}</small>
+              {showCategory && (
+                <small className="menu-item-category">{categoryName(item.category)}</small>
+              )}
               <span className="menu-item-title">{item.name}</span>
             </span>
             <span className="menu-item-detail-icon">
@@ -56,13 +63,16 @@ export function MenuItemCard({
             </span>
           </span>
         </button>
-      </h2>
+      </h3>
       <div className="menu-item-copy">
         <MenuItemInformation item={item} />
       </div>
       <div className="menu-item-actions">
-        <strong>{money(item.price)}</strong>
-        {actions}
+        <div className="menu-item-price">
+          <strong>{money(item.price)}</strong>
+          <StockBadge available={available} />
+        </div>
+        {available && actions}
       </div>
     </article>
   );

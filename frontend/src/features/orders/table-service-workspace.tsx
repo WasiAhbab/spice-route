@@ -11,10 +11,9 @@ import "./styles/service-flow.css";
 export function TableServiceWorkspace() {
   const { branch } = useWorkspace();
   return (
-    <div className="service-floor">
-      <ScopeSelector />
+    <div className="service-floor service-workspace">
       <Fragment key={branch}>
-        <TableFloor branch={branch} />
+        <TableFloor branch={branch} location={<ScopeSelector />} />
         {branch && <ServiceControls branch={branch} />}
       </Fragment>
     </div>

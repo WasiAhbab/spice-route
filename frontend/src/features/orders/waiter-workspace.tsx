@@ -112,7 +112,7 @@ export function WaiterWorkspace() {
   return (
     <main className="order-page">
       <div className="waiter-shell">
-        <header className="menu-hero waiter-hero">
+        <header className="menu-hero waiter-hero spice-banner" data-motion="enter">
           <div>
             <p className="menu-hero-label">Spice Route</p>
             <h1>Waiter workspace</h1>

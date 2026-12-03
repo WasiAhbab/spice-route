@@ -52,7 +52,7 @@ function TableMenu({ token }: { token: string }) {
     }
   }
   const order = useMenuOrder({
-    menu: path,
+    menu: path + "?includeOutOfStock=true",
     submit: `/public/orders/table/${token}`,
     suggestions: path + "/suggestions",
     event: path + "/recommendation-event",
@@ -74,7 +74,7 @@ function TableMenu({ token }: { token: string }) {
   return (
     <main className="order-page">
       <div className="order-wrap">
-        <header className="menu-hero" data-motion="enter">
+        <header className="menu-hero spice-banner" data-motion="enter">
           <span className="menu-hero-icon">
             <UtensilsCrossed size={24} aria-hidden="true" />
           </span>

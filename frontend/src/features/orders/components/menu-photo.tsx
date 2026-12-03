@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ImageIcon } from "lucide-react";
 import "../styles/menu-photos.css";
 
@@ -15,18 +15,20 @@ export function MenuPhoto({
   size = "card",
   placeholder = false,
   alt = "",
+  fallback,
 }: {
   version?: string | null;
   size?: PhotoSize;
   placeholder?: boolean;
   alt?: string;
+  fallback?: ReactNode;
 }) {
   const [failedVersion, setFailedVersion] = useState<string>();
   const visible = version && failedVersion !== version;
-  if (!visible && !placeholder) return null;
+  if (!visible && !placeholder && !fallback) return null;
 
   return (
-    <span className="menu-photo" data-size={size}>
+    <span className="menu-photo" data-size={size} data-has-photo={Boolean(visible)}>
       {visible ? (
         <img
           src={photoUrl(version)}
@@ -36,7 +38,7 @@ export function MenuPhoto({
           onError={() => setFailedVersion(version)}
         />
       ) : (
-        <ImageIcon size={21} aria-hidden="true" />
+        (fallback ?? <ImageIcon size={21} aria-hidden="true" />)
       )}
     </span>
   );

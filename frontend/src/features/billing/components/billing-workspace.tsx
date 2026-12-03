@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   CircleHelp,
   FlaskConical,
+  MessageSquareWarning,
   ReceiptText,
   Wallet,
 } from "lucide-react";
@@ -118,24 +119,36 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
           }}
         />
       )}
-      <div className="billing-overview">
-        <section className="billing-hero" aria-labelledby="billing-intro-title">
-          <div className="billing-hero-icon">
+      <section
+        className="billing-hero spice-banner"
+        aria-labelledby="billing-intro-title"
+        data-motion="enter"
+      >
+        <div className="billing-hero-copy">
+          <span className="billing-hero-icon">
             <Wallet size={23} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="billing-intro-title">Plan &amp; billing</h2>
+            <p>See what your workspace includes, compare plans, and track payments.</p>
           </div>
-          <h2 id="billing-intro-title">Plan & billing</h2>
-          <p>See what your workspace includes, compare plans, and track subscription activity.</p>
+        </div>
+        <nav aria-label="Billing shortcuts">
           <a href="#workspace-plans">
             Compare plans <ArrowDown size={15} aria-hidden="true" />
           </a>
-        </section>
-        <SubscriptionSummary
-          subscription={subscription}
-          error={current.error}
-          loading={current.loading}
-          onRefresh={() => refresh.current()}
-        />
-      </div>
+          <a href="#payment-activity">
+            Payment activity <ArrowDown size={15} aria-hidden="true" />
+          </a>
+        </nav>
+      </section>
+
+      <SubscriptionSummary
+        subscription={subscription}
+        error={current.error}
+        loading={current.loading}
+        onRefresh={() => refresh.current()}
+      />
 
       {subscription &&
         subscription.lockedRestaurants + subscription.lockedBranches + subscription.lockedTables >
@@ -181,13 +194,14 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
       )}
 
       {subscription && subscription.plan !== "FREE" && (
-        <section className="panel directory-toolbar">
+        <section className="billing-banner billing-priority">
+          <MessageSquareWarning aria-hidden="true" />
           <div>
             <h3>Priority complaint inbox</h3>
             <p className="muted">Focus on unresolved low-rating feedback from every location.</p>
           </div>
           <Link className="marketing-button" href="/dashboard/feedback?attention=true">
-            Open inbox
+            Open inbox <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </section>
       )}
@@ -209,7 +223,11 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
           disabled={!ready}
         />
       </section>
-      <section className="panel billing-activity" aria-labelledby="payment-activity-title">
+      <section
+        id="payment-activity"
+        className="panel billing-activity"
+        aria-labelledby="payment-activity-title"
+      >
         <div className="billing-section-heading">
           <h2 id="payment-activity-title">Payment activity</h2>
           <p>Open a transaction to check its status or resume checkout.</p>

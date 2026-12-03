@@ -1,8 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import { Bell, Printer, ReceiptText, Table2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  Bell,
+  CircleCheck,
+  ConciergeBell,
+  DoorOpen,
+  Printer,
+  ReceiptText,
+  Table2,
+  XCircle,
+} from "lucide-react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
+import { WorkspaceIntro } from "@/features/dashboard/components/workspace-intro";
+import { useLayoutMotion } from "@/components/motion/use-layout-motion";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
 import { money, tableName, type TableCheck } from "../order-model";
@@ -19,7 +30,14 @@ type Table = {
   service_requested_at: string | null;
 };
 
-export function TableFloor({ branch }: { branch: string }) {
+const hasRequest = (table: Table) => Boolean(table.bill_requested_at || table.service_requested_at);
+const floorViews = [
+  { id: "all", label: "All tables", Icon: Table2 },
+  { id: "open", label: "Open visits", Icon: DoorOpen },
+  { id: "requests", label: "Guest requests", Icon: Bell },
+] as const;
+
+export function TableFloor({ branch, location }: { branch: string; location?: ReactNode }) {
   const path = `/orders/branches/${branch}`;
   const live = useLiveResource<Table[]>(branch ? path + "/visits" : null, {
     interval: 5_000,
@@ -29,10 +47,17 @@ export function TableFloor({ branch }: { branch: string }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [dialog, setDialog] = useState<DialogSpec>();
-  const active = live.data?.filter((table) => table.visit_id) ?? [];
-  const needsAttention = active.filter(
-    (table) => table.bill_requested_at || table.service_requested_at,
-  ).length;
+  const [view, setView] = useState<(typeof floorViews)[number]["id"]>("all");
+  const tables = live.data ?? [];
+  const active = tables.filter((table) => table.visit_id);
+  const requests = active.filter(hasRequest);
+  const visible = view === "requests" ? requests : view === "open" ? active : tables;
+  const layout = useLayoutMotion(visible.map((table) => table.id).join("|"));
+  const metrics = [
+    { label: "Available tables", total: tables.length - active.length, Icon: Table2 },
+    { label: "Open visits", total: active.length, Icon: DoorOpen },
+    { label: "Tables with requests", total: requests.length, Icon: Bell },
+  ];
 
   async function work(table: Table, task: () => Promise<void>) {
     setBusy(table.id);
@@ -59,20 +84,35 @@ export function TableFloor({ branch }: { branch: string }) {
     publishLiveUpdate(`orders:${branch}`);
   }
 
-  if (!branch) return <p className="order-panel">Choose a branch to open its table floor.</p>;
+  if (!branch) {
+    return (
+      <div className="order-panel service-location-picker">
+        {location}
+        <p>Choose a branch to open its table floor.</p>
+      </div>
+    );
+  }
   return (
-    <section className="service-floor">
-      <header className="order-panel service-floor-head">
-        <div>
-          <h2>Floor status</h2>
-          <p>
-            Open a visit, share its six-digit code with guests, and close the check after service.
-          </p>
-        </div>
-        <span aria-live="polite">
-          {active.length} open · {needsAttention} requesting help or a bill
-        </span>
-      </header>
+    <section className="service-floor table-floor" aria-label="Dining room floor">
+      <WorkspaceIntro
+        title="Floor status"
+        description="Open table visits, share guest codes, and manage requests and checks during service."
+        icon={ConciergeBell}
+        tone="garden"
+      >
+        {location && <div className="service-location-picker">{location}</div>}
+      </WorkspaceIntro>
+      <dl className="service-floor-metrics">
+        {metrics.map(({ label, total, Icon }) => (
+          <div key={label}>
+            <dt>
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{live.data ? total : "—"}</dd>
+          </div>
+        ))}
+      </dl>
       {(error || live.error) && (
         <p className="error" role="alert">
           {error || live.error}{" "}
@@ -81,7 +121,12 @@ export function TableFloor({ branch }: { branch: string }) {
           </button>
         </p>
       )}
-      {message && <p role="status">{message}</p>}
+      {message && (
+        <p className="service-floor-message" role="status">
+          <CircleCheck size={17} aria-hidden="true" />
+          {message}
+        </p>
+      )}
       {live.loading && (
         <p className="order-panel" role="status">
           Loading tables…
@@ -90,18 +135,43 @@ export function TableFloor({ branch }: { branch: string }) {
       {live.data?.length === 0 && (
         <p className="order-panel">Add a table and enable it in Tables & QR to begin.</p>
       )}
-      <div className="service-table-grid">
-        {live.data?.map((table) => (
+      {!!tables.length && (
+        <div className="service-floor-views" role="group" aria-label="Filter tables">
+          {floorViews.map(({ id, label, Icon }) => (
+            <button
+              className="secondary"
+              type="button"
+              key={id}
+              aria-pressed={view === id}
+              onClick={() => setView(id)}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {!!tables.length && !visible.length && (
+        <p className="order-panel" role="status">
+          {view === "open" ? "No tables are open." : "No tables are requesting service."}
+        </p>
+      )}
+      <div className="service-table-grid" ref={layout}>
+        {visible.map((table) => (
           <article
             className="order-panel service-table"
             key={table.id}
+            data-motion-id={table.id}
             data-active={!!table.visit_id}
-            data-attention={!!(table.bill_requested_at || table.service_requested_at)}
+            data-attention={hasRequest(table)}
+            aria-busy={busy === table.id}
           >
             <header>
-              <Table2 size={18} aria-hidden="true" />
+              <span className="service-table-icon">
+                <Table2 size={18} aria-hidden="true" />
+              </span>
               <h3>{table.label}</h3>
-              <span>{table.visit_id ? "Open" : "Available"}</span>
+              <span className="service-table-state">{table.visit_id ? "Open" : "Available"}</span>
             </header>
             {table.visit_id ? (
               <>
@@ -110,7 +180,8 @@ export function TableFloor({ branch }: { branch: string }) {
                   <strong>{table.code}</strong>
                 </div>
                 <p className="service-table-total">
-                  {money(table.total)} · {table.open_tickets} in progress
+                  <strong>{money(table.total)}</strong>
+                  <span>{table.open_tickets} in progress</span>
                 </p>
                 {table.bill_requested_at && (
                   <p className="service-request">
@@ -150,7 +221,7 @@ export function TableFloor({ branch }: { branch: string }) {
                       })
                     }
                   >
-                    View check
+                    <ReceiptText size={16} aria-hidden="true" /> View check
                   </button>
                   {(table.bill_requested_at || table.service_requested_at) && (
                     <button
@@ -159,7 +230,7 @@ export function TableFloor({ branch }: { branch: string }) {
                       disabled={!!busy}
                       onClick={() => void work(table, () => update(table, "acknowledge"))}
                     >
-                      Clear requests
+                      <CircleCheck size={16} aria-hidden="true" /> Clear requests
                     </button>
                   )}
                   <button
@@ -176,7 +247,7 @@ export function TableFloor({ branch }: { branch: string }) {
                       })
                     }
                   >
-                    Close check
+                    <XCircle size={16} aria-hidden="true" /> Close check
                   </button>
                 </div>
               </>
@@ -193,7 +264,8 @@ export function TableFloor({ branch }: { branch: string }) {
                   })
                 }
               >
-                Open visit
+                <DoorOpen size={17} aria-hidden="true" />{" "}
+                {busy === table.id ? "Opening…" : "Open visit"}
               </button>
             )}
           </article>

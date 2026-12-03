@@ -14,7 +14,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type Page = { label: string; path: string; Icon: LucideIcon; description: string; owner?: boolean };
+type Page = {
+  label: string;
+  path: string;
+  Icon: LucideIcon;
+  description: string;
+  owner?: boolean;
+  customHeading?: boolean;
+};
 type Group = { label: string; pages: Page[] };
 
 export const workspaceNavigation: Group[] = [
@@ -85,6 +92,7 @@ export const workspaceNavigation: Group[] = [
         path: "/dashboard/restaurants",
         Icon: Store,
         description: "Manage restaurants, branches, and guest branding.",
+        customHeading: true,
       },
       {
         label: "Staff & service",

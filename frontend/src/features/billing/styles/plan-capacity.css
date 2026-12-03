@@ -1,21 +1,104 @@
 .plan-capacity {
+  min-width: 0;
+  margin: 18px 0 0;
+  container: plan-limits / inline-size;
+}
+
+.plan-limit-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin: 18px 0 0;
-  border: 1px solid #dbe2d5;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #dbe2d5;
+  gap: 7px;
+  margin: 0;
 }
 
-.plan-capacity > div {
+.plan-limit {
+  --limit-ink: #315441;
+  --limit-tint: #e4ecdd;
+  --limit-line: #d8e1d0;
+  --limit-paper: #f3f6ed;
   min-width: 0;
-  padding: 9px 8px;
-  background: #f1f5ee;
+  padding: 10px 9px;
+  border: 1px solid var(--limit-line);
+  border-radius: 13px;
+  background: linear-gradient(152deg, var(--limit-paper), var(--paper) 90%);
 }
 
-.plan-capacity dt,
+.plan-limit[data-kind="branches"] {
+  --limit-ink: #824b30;
+  --limit-tint: #f5e3d2;
+  --limit-line: #ebd9c7;
+  --limit-paper: #fbf0e5;
+}
+
+.plan-limit[data-kind="tables"] {
+  --limit-ink: #73551f;
+  --limit-tint: #f2ead1;
+  --limit-line: #e7ddc2;
+  --limit-paper: #faf4e3;
+}
+
+.plan-limit dt {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  color: var(--limit-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.plan-limit-icon {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 9px;
+  background: var(--limit-tint);
+  color: var(--limit-ink);
+}
+
+.plan-limit dd {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+}
+
+.plan-limit strong {
+  color: var(--ink);
+  font: 600 clamp(1.55rem, 11cqi, 2.1rem)/1 var(--font-heading);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.plan-limit small {
+  color: var(--muted);
+  font-size: 0.735rem;
+  line-height: 1.3;
+}
+
+@container plan-limits (max-width: 270px) {
+  .plan-limit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-limit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .plan-limit dt {
+    display: flex;
+    align-items: center;
+    overflow-wrap: anywhere;
+  }
+  .plan-limit-icon {
+    flex: none;
+  }
+  .plan-limit dd {
+    margin: 0;
+    justify-items: end;
+    text-align: end;
+  }
+}
+
 .capacity-label {
   display: flex;
   align-items: center;
@@ -25,18 +108,10 @@
   font-weight: 700;
 }
 
-.plan-capacity dt svg,
 .capacity-label svg {
   flex: none;
 }
 
-.plan-capacity dd {
-  display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
-}
-
-.plan-capacity strong,
 .capacity-count strong {
   color: #1f4738;
   font-size: clamp(1.25rem, 2.4vw, 1.65rem);
@@ -44,7 +119,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.plan-capacity small,
 .capacity-meter small {
   color: #4e6155;
   font-size: 0.72rem;
@@ -101,9 +175,6 @@
 }
 
 @media (max-width: 360px) {
-  .plan-capacity dt svg {
-    display: none;
-  }
   .capacity-meter {
     padding: 9px;
   }

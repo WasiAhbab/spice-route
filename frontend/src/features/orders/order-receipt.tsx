@@ -92,7 +92,7 @@ export function OrderReceipt() {
   return (
     <main className="order-page">
       <article className="order-slip order-slip-v2" data-motion="enter">
-        <header className="receipt-heading">
+        <header className="receipt-heading spice-banner">
           <p className="receipt-heading-label">Order slip</p>
           {order && (
             <>

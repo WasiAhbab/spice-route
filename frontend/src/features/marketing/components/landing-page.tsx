@@ -14,6 +14,7 @@ import { RevealSections } from "@/components/motion/reveal-sections";
 import { Hero } from "./hero";
 import { LandingPricing } from "./landing-pricing";
 import { ProductDemo } from "./product-demo";
+import { SectionNavigation } from "./section-navigation";
 import "../styles/marketing.css";
 
 const highlights = [
@@ -78,11 +79,7 @@ export default function LandingPage() {
       <header className="marketing-header">
         <div className="marketing-container marketing-nav">
           <Brand />
-          <nav className="marketing-nav-links" aria-label="Main navigation">
-            <a href="#features">Features</a>
-            <a href="#demo">Live demo</a>
-            <a href="#pricing">Pricing</a>
-          </nav>
+          <SectionNavigation />
           <div className="marketing-nav-actions">
             <Link href="/login" className="marketing-sign-in">
               Sign in
@@ -155,7 +152,11 @@ export default function LandingPage() {
         </section>
 
         <div className="marketing-container">
-          <section className="marketing-final" aria-labelledby="start-title" data-reveal>
+          <section
+            className="marketing-final spice-banner"
+            aria-labelledby="start-title"
+            data-reveal
+          >
             <div>
               <h2 id="start-title">Set up your first table.</h2>
               <p>Create a workspace and print a menu QR for your guests.</p>

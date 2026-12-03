@@ -7,6 +7,7 @@
   display: flex;
   flex-direction: column;
   padding: clamp(22px, 4vw, 64px);
+  background: radial-gradient(ellipse at 0% 3%, #eedbca, transparent 38rem), var(--bg);
 }
 .auth-inner {
   width: min(100%, 430px);
@@ -16,7 +17,7 @@
 .auth-inner h1 {
   font-size: clamp(38px, 5vw, 62px);
   line-height: 1;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.048em;
 }
 .auth-inner > p {
   line-height: 1.6;
@@ -27,6 +28,9 @@
 }
 .auth-inner form > button {
   justify-content: space-between;
+}
+.auth-inner form > button svg {
+  flex: none;
 }
 .auth-password {
   display: grid;
@@ -71,9 +75,9 @@
   align-items: flex-end;
   margin: 16px 16px 16px 0;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: clamp(26px, 5vw, 70px) 20px 20px 20px;
   background: #253d31;
-  color: #fff4e3;
+  color: #fff1db;
 }
 .auth-art img {
   object-fit: cover;
@@ -83,7 +87,7 @@
   content: "";
   position: absolute;
   inset: 36% 0 0;
-  background: linear-gradient(transparent, #101b13e8);
+  background: linear-gradient(transparent, #20180fe8);
 }
 .auth-art-caption {
   position: relative;
@@ -107,6 +111,23 @@
   }
   .auth-form {
     min-height: 100dvh;
+  }
+  .auth-form::before {
+    content: "";
+    display: block;
+    order: 1;
+    width: 100%;
+    height: clamp(62px, 16vw, 115px);
+    margin-top: 15px;
+    border-radius: 20px 20px 20px 7px;
+    background: #271c13 url("/images/spice-counter.webp") 70% 52% / cover no-repeat;
+  }
+  .auth-inner {
+    order: 2;
+    padding-block: 28px;
+  }
+  .auth-role-links {
+    order: 3;
   }
   .auth-art {
     display: none;

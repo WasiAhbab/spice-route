@@ -150,24 +150,20 @@
   flex-wrap: wrap;
 }
 .plan-heading h3 {
-  font-size: 22px;
+  font: 600 1.55rem/1.1 var(--font-heading);
   margin: 0;
 }
 .plan-card > p {
   margin: 12px 0;
 }
 .plan-price {
-  font:
-    clamp(26px, 3vw, 40px) Georgia,
-    serif;
+  font: 500 clamp(26px, 3vw, 40px)/1.08 var(--font-heading);
   color: var(--olive);
   display: block;
 }
 .plan-price small {
   display: inline;
-  font:
-    12px Arial,
-    sans-serif;
+  font: 500 0.8rem var(--font-body);
   color: var(--muted);
 }
 .plan-features {

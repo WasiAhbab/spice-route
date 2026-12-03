@@ -19,6 +19,23 @@
   transform: none;
 }
 
+.menu-item-open .menu-photo[data-has-photo="false"] {
+  aspect-ratio: 3.2 / 1;
+  background:
+    radial-gradient(
+      circle at center,
+      #fffaf0 0 35px,
+      #e8d8c5 36px,
+      #fbf1e3 37px 44px,
+      transparent 45px
+    ),
+    linear-gradient(145deg, #f7efe0, #eee0d0);
+}
+
+.menu-item-open .menu-photo[data-has-photo="false"] .category-art {
+  width: clamp(57px, 19vw, 83px);
+}
+
 .menu-item-title-row {
   display: flex;
   align-items: center;
@@ -42,6 +59,27 @@
   border-radius: 50%;
   background: #f2f4ea;
   color: #365e46;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .menu-item {
+    transition:
+      transform 220ms var(--motion-out),
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  .menu-item:has(.menu-item-open:hover) {
+    transform: translateY(-3px);
+    border-color: #c2a487;
+    box-shadow: 0 12px 25px #5f422821;
+  }
+  .menu-item-detail-icon svg {
+    transition: transform 180ms var(--motion-out);
+  }
+  .menu-item-open:hover .menu-item-detail-icon svg,
+  .menu-item-open:focus-visible .menu-item-detail-icon svg {
+    transform: translate(2px, -2px);
+  }
 }
 
 .menu-item-copy,
@@ -109,7 +147,7 @@
 
 .menu-detail-dialog::backdrop {
   background: #16291de0;
-  backdrop-filter: blur(7px);
+  backdrop-filter: blur(4px);
 }
 
 .menu-detail-dialog .menu-detail-media {
@@ -124,6 +162,23 @@
   align-self: center;
   background: transparent;
   border-radius: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .resource-dialog.menu-detail-dialog[open] .menu-detail-media img {
+    animation: menu-photo-arrival 360ms var(--motion-out) both;
+  }
+}
+
+@keyframes menu-photo-arrival {
+  from {
+    opacity: 0.72;
+    transform: translateY(4px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .menu-detail-dialog form {

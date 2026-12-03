@@ -1,12 +1,35 @@
+import { useId } from "react";
 import type { DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { request } from "@/lib/api";
 import type { MenuItem } from "../order-model";
 
 export type CatalogItem = MenuItem & { available: boolean; base_price: number; active: boolean };
 
+function CategoryField({ value, categories }: { value?: string; categories: readonly string[] }) {
+  const suggestions = useId();
+  return (
+    <label>
+      Category
+      <input
+        name="category"
+        list={suggestions}
+        maxLength={80}
+        defaultValue={value}
+        placeholder="Mains, sides, or drinks"
+      />
+      <datalist id={suggestions}>
+        {categories.map((category) => (
+          <option key={category} value={category} />
+        ))}
+      </datalist>
+    </label>
+  );
+}
+
 export function catalogDialog(
   restaurant: string,
   done: () => void,
+  categories: readonly string[],
   item?: CatalogItem,
 ): DialogSpec {
   return {
@@ -20,15 +43,7 @@ export function catalogDialog(
           Name
           <input name="name" required maxLength={120} defaultValue={item?.name} />
         </label>
-        <label>
-          Category
-          <input
-            name="category"
-            maxLength={80}
-            defaultValue={item?.category}
-            placeholder="Mains, sides, or drinks"
-          />
-        </label>
+        <CategoryField value={item?.category} categories={categories} />
         <label>
           Catalog price (BDT)
           <input
@@ -115,7 +130,7 @@ export function branchItemDialog(branch: string, item: CatalogItem, done: () => 
         <label>
           Availability
           <select name="available" defaultValue={item.available ? "yes" : "no"}>
-            <option value="yes">Available</option>
+            <option value="yes">In stock</option>
             <option value="no">Out of stock</option>
           </select>
         </label>

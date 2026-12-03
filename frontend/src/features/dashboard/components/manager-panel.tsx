@@ -1,30 +1,72 @@
 "use client";
-import { useState, type FormEvent } from "react";
-import { Pencil, Users, UserPlus } from "lucide-react";
+import { useState } from "react";
+import {
+  KeyRound,
+  Mail,
+  MapPin,
+  Pencil,
+  ShieldBan,
+  ShieldCheck,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
 import { request } from "@/lib/api";
-import type { Row } from "../types";
+import type { Overview, Row } from "../types";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
+import { initials } from "./workspace-identity";
+import "../styles/workspace-management.css";
 
-type AddHandler = (
-  path: string,
-  extra?: object,
-) => (event: FormEvent<HTMLFormElement>) => Promise<void>;
 export function ManagerPanel({
   managers,
-  branches,
+  locations,
   branch,
-  busy,
-  add,
   refresh,
 }: {
   managers: Row[];
-  branches: Row[];
-  branch: string;
-  busy: boolean;
-  add: AddHandler;
+  locations: Overview;
+  branch: Row;
   refresh: () => Promise<void>;
 }) {
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
+  const otherBranches = locations.branches.filter((item) => item.id !== branch.id);
+  const restaurantNames = new Map(locations.restaurants.map((item) => [item.id, item.name]));
+  function create() {
+    setDialog({
+      title: "Create manager",
+      description: `Create a sign-in for the manager at ${branch.name}.`,
+      submitLabel: "Create manager",
+      fields: (
+        <>
+          <label>
+            Name
+            <input name="name" required maxLength={120} autoComplete="off" />
+          </label>
+          <label>
+            Email
+            <input name="email" type="email" required maxLength={254} autoComplete="off" />
+          </label>
+          <label>
+            Temporary password <small>(at least 8 characters)</small>
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={72}
+              required
+            />
+          </label>
+        </>
+      ),
+      submit: async (data) => {
+        await request("/manage/managers", undefined, "POST", {
+          ...Object.fromEntries(data),
+          branchId: branch.id,
+        });
+        await refresh();
+      },
+    });
+  }
   function edit(manager: Row) {
     setDialog({
       title: "Edit manager",
@@ -71,20 +113,24 @@ export function ManagerPanel({
       fields: remove ? undefined : (
         <label>
           Branch
-          <select name="branch" required>
-            {branches
-              .filter((b) => b.id !== branch)
-              .map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
+          <select name="branch" aria-label="Branch" defaultValue="" required>
+            <option value="" disabled>
+              Select a branch
+            </option>
+            {otherBranches.map((item) => {
+              const restaurant = restaurantNames.get(item.restaurant_id ?? "");
+              return (
+                <option key={item.id} value={item.id}>
+                  {restaurant ? `${item.name} · ${restaurant}` : item.name}
                 </option>
-              ))}
+              );
+            })}
           </select>
         </label>
       ),
       submit: async (data) => {
         await request(
-          `/manage/managers/${manager.id}/branches/${remove ? branch : data.get("branch")}`,
+          `/manage/managers/${manager.id}/branches/${remove ? branch.id : data.get("branch")}`,
           undefined,
           remove ? "DELETE" : "POST",
         );
@@ -93,81 +139,99 @@ export function ManagerPanel({
     });
   }
   return (
-    <section className="panel directory-panel">
-      <div className="section-head">
+    <section
+      className="panel workspace-card manager-panel"
+      aria-labelledby="branch-managers-title"
+      data-motion="enter"
+    >
+      <div className="workspace-card-heading">
         <div>
-          <h3>Branch managers</h3>
-          <p className="muted">Manage your team's access and assigned branches.</p>
+          <h2 id="branch-managers-title">{branch.name}</h2>
+          <p>Branch manager</p>
         </div>
-        <span className="tag">{managers.length} / 1 assigned</span>
+        <span className="workspace-status" data-active={managers.length > 0}>
+          {managers.length ? "Manager assigned" : "Manager slot open"}
+        </span>
       </div>
-      {!managers.length && (
-        <div className="directory-empty">
-          <Users size={28} />
-          <strong>No managers in this branch</strong>
-          <p>Create a manager to delegate daily operations.</p>
-        </div>
-      )}
-      {managers.map((m) => (
-        <article className="directory-row" key={m.id}>
-          <div className="directory-main">
-            <span className="directory-icon">{m.name.slice(0, 1).toUpperCase()}</span>
-            <span>
-              <strong>{m.name}</strong>
-              <small>
-                {m.email} ·{" "}
-                {m.platform_active === false
+      {managers.map((manager) => {
+        const active = manager.platform_active !== false && Boolean(manager.active);
+        return (
+          <article className="manager-card" key={manager.id}>
+            <div className="workspace-person">
+              <span className="workspace-avatar" aria-hidden="true">
+                {initials(manager.name)}
+              </span>
+              <div>
+                <h3>{manager.name}</h3>
+                <p>
+                  <Mail size={15} aria-hidden="true" /> {manager.email}
+                </p>
+              </div>
+              <span className="workspace-status" data-active={active}>
+                {manager.platform_active === false
                   ? "Platform suspended"
-                  : m.active
+                  : active
                     ? "Active"
                     : "Suspended"}
-              </small>
-            </span>
-          </div>
-          <div className="directory-actions">
-            <button className="secondary" disabled={busy} onClick={() => edit(m)}>
-              <Pencil size={15} /> Edit
-            </button>
-            <button className="secondary" disabled={busy} onClick={() => status(m)}>
-              {m.active ? "Suspend" : "Reactivate"}
-            </button>
-            <button
-              className="secondary"
-              disabled={busy || branches.length < 2}
-              onClick={() => assignment(m, false)}
-            >
-              Assign branch
-            </button>
-            <button className="secondary" disabled={busy} onClick={() => assignment(m, true)}>
-              Remove access
-            </button>
-          </div>
-        </article>
-      ))}
-      {managers.length===0 && <form className="directory-add" onSubmit={add("managers", { branchId: branch })}>
-        <label>
-          Name
-          <input name="name" required maxLength={120} />
-        </label>
-        <label>
-          Email
-          <input name="email" type="email" required maxLength={254} />
-        </label>
-        <label>
-          Temporary password
-          <input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={72}
-            required
-          />
-        </label>
-        <button disabled={busy || !branch}>
-          <UserPlus size={16} /> Create manager
-        </button>
-      </form>}
+              </span>
+            </div>
+            <div className="workspace-actions">
+              <button type="button" className="secondary" onClick={() => edit(manager)}>
+                <Pencil size={16} aria-hidden="true" /> Edit name
+              </button>
+              {otherBranches.length > 0 && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => assignment(manager, false)}
+                >
+                  <MapPin size={16} aria-hidden="true" /> Assign another branch
+                </button>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                data-danger={!!manager.active}
+                onClick={() => status(manager)}
+              >
+                {manager.active ? (
+                  <ShieldBan size={16} aria-hidden="true" />
+                ) : (
+                  <ShieldCheck size={16} aria-hidden="true" />
+                )}
+                {manager.active ? "Suspend account" : "Reactivate account"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                data-danger="true"
+                onClick={() => assignment(manager, true)}
+              >
+                <UserMinus size={16} aria-hidden="true" /> Remove branch access
+              </button>
+            </div>
+          </article>
+        );
+      })}
+      {!managers.length && (
+        <div className="workspace-empty manager-empty">
+          <span className="workspace-card-icon">
+            <UserPlus size={24} aria-hidden="true" />
+          </span>
+          <h3>No manager assigned</h3>
+          <p>
+            Create a branch manager here, or open another branch to assign its manager to this
+            location.
+          </p>
+          <button type="button" onClick={create}>
+            <UserPlus size={17} aria-hidden="true" /> Create manager
+          </button>
+        </div>
+      )}
+      <aside className="manager-access-note">
+        <KeyRound size={19} aria-hidden="true" />
+        <p>A branch can have one manager. A manager can be assigned to multiple branches.</p>
+      </aside>
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </section>
   );

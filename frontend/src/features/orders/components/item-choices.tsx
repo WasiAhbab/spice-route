@@ -58,7 +58,11 @@ export function ItemChoices({
           </label>
         </>
       ) : (
-        <p role="status">This item can’t be added to the current order right now.</p>
+        <p role="status">
+          {item.available === false
+            ? "This item is out of stock at this branch."
+            : "This item can’t be added to the current order right now."}
+        </p>
       )}
     </div>
   );

@@ -93,6 +93,10 @@
   background: #f6f7f1;
 }
 
+.checkout-plan-details .plan-capacity {
+  margin-top: 0;
+}
+
 .checkout-plan-price {
   display: flex;
   align-items: center;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Plus, Search } from "lucide-react";
+import { CircleCheck, CircleMinus, Layers3, Plus, Search } from "lucide-react";
 import { request } from "@/lib/api";
 import { publishLiveUpdate } from "@/hooks/use-live-resource";
 import { useWorkspace, useWorkspaceQuery } from "@/features/dashboard/hooks/workspace-context";
@@ -9,16 +9,27 @@ import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components
 import { ScopeSelector } from "@/features/dashboard/components/scope-selector";
 import { branchItemDialog, catalogDialog, type CatalogItem } from "./components/catalog-dialogs";
 import { CatalogPairings } from "./components/catalog-pairings";
-import { money } from "./order-model";
+import { CatalogItemRow } from "./components/catalog-item-row";
+import {
+  CategoryArt,
+  MenuCategories,
+  categoryName,
+  groupMenuItems,
+} from "./components/menu-categories";
 import "./order.css";
 import "./styles/catalog.css";
 import "./styles/service-flow.css";
 import { ModifierEditor } from "./components/modifier-editor";
-import { MenuPhoto } from "./components/menu-photo";
 import { MenuPhotoEditor } from "./components/menu-photo-editor";
 
+const stockOptions = [
+  { value: "all", label: "All stock", Icon: Layers3 },
+  { value: "in", label: "In stock", Icon: CircleCheck },
+  { value: "out", label: "Out of stock", Icon: CircleMinus },
+] as const;
+
 export function MenuWorkspace() {
-  const { restaurant, branch, session, toast } = useWorkspace();
+  const { restaurant, branch, session, toast, fail } = useWorkspace();
   const owner = session?.role === "OWNER";
   const catalog = useWorkspaceQuery<CatalogItem[]>(
     owner && restaurant ? `/menu/restaurants/${restaurant}` : null,
@@ -28,6 +39,8 @@ export function MenuWorkspace() {
   const [modifiers, setModifiers] = useState<CatalogItem>();
   const [photo, setPhoto] = useState<CatalogItem>();
   const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("");
+  const [stockFilter, setStockFilter] = useState<(typeof stockOptions)[number]["value"]>("all");
   if (!owner) return <p className="order-panel">Only restaurant owners can edit the catalog.</p>;
   if (!restaurant) return <p className="order-panel">Add a restaurant before building a menu.</p>;
 
@@ -37,8 +50,18 @@ export function MenuWorkspace() {
     .map(
       (item) => branchItems.get(item.id) ?? { ...item, base_price: item.price, available: true },
     );
-  const visible = items.filter((item) =>
-    `${item.name} ${item.category}`.toLowerCase().includes(search.trim().toLowerCase()),
+  const groups = groupMenuItems(items);
+  const categories = Array.from(groups.keys());
+  const selectedCategory = groups.has(category) ? category : "";
+  const branchReady = Boolean(branch && effective.data);
+  const needle = search.trim().toLocaleLowerCase();
+  const shown = groupMenuItems(
+    items.filter(
+      (item) =>
+        (!selectedCategory || categoryName(item.category) === selectedCategory) &&
+        (!branchReady || stockFilter === "all" || item.available === (stockFilter === "in")) &&
+        `${item.name} ${categoryName(item.category)}`.toLocaleLowerCase().includes(needle),
+    ),
   );
   const error = catalog.error || effective.error;
 
@@ -47,8 +70,8 @@ export function MenuWorkspace() {
     effective.retry();
   }
 
-  function updated() {
-    toast("Menu updated");
+  function updated(message = "Menu updated") {
+    toast(message);
     publishLiveUpdate("menu-availability");
     refresh();
   }
@@ -70,7 +93,7 @@ export function MenuWorkspace() {
   return (
     <section className="catalog-workspace">
       <ScopeSelector />
-      <section className="panel">
+      <section className="panel catalog-panel">
         <div className="catalog-toolbar">
           <div>
             <h2>Restaurant catalog</h2>
@@ -78,22 +101,51 @@ export function MenuWorkspace() {
               {items.length} {items.length === 1 ? "item" : "items"}
             </p>
           </div>
-          <button onClick={() => setDialog(catalogDialog(restaurant, updated))}>
+          <button
+            type="button"
+            className="catalog-add"
+            onClick={() => setDialog(catalogDialog(restaurant, updated, categories))}
+          >
             <Plus size={18} /> Add item
           </button>
         </div>
-        <label className="catalog-search">
-          <span>Find an item</span>
-          <span>
-            <Search size={17} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Search names or categories"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </span>
-        </label>
+        {groups.size > 0 && (
+          <MenuCategories
+            groups={groups}
+            value={selectedCategory}
+            onChange={setCategory}
+            showCounts
+          />
+        )}
+        <div className="catalog-filters">
+          <label className="catalog-search">
+            <span className="motion-sr-status">Find an item</span>
+            <span>
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Search names or categories"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </span>
+          </label>
+          {branchReady && (
+            <div className="catalog-stock-filters" role="group" aria-label="Filter by stock">
+              {stockOptions.map(({ value, label, Icon }) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={stockFilter === value}
+                  onClick={() => setStockFilter(value)}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {error && (
           <p className="error" role="alert">
             {error} <button onClick={refresh}>Retry</button>
@@ -101,58 +153,43 @@ export function MenuWorkspace() {
         )}
         {!catalog.data && catalog.loading ? (
           <p role="status">Loading menu…</p>
-        ) : !visible.length ? (
+        ) : !shown.size ? (
           <p className="catalog-empty">
-            {items.length ? "No items match your search." : "Add your first dish, side, or drink."}
+            {items.length
+              ? "No items match these filters."
+              : "Add your first dish, side, or drink."}
           </p>
         ) : (
           <div className="catalog-list">
-            {visible.map((item) => (
-              <article className="catalog-row" key={item.id}>
-                <div className="catalog-item-details">
-                  <MenuPhoto version={item.photo_version} size="thumbnail" placeholder />
-                  <div>
-                    <small>{item.category}</small>
-                    <h3>{item.name}</h3>
-                    {item.description && <p>{item.description}</p>}
-                  </div>
+            {Array.from(shown, ([name, entries]) => (
+              <section className="catalog-category" key={name} aria-label={name}>
+                <div className="menu-group-heading">
+                  <CategoryArt name={name} />
+                  <h3>{name}</h3>
                 </div>
-                <div>
-                  <strong>{money(item.price)}</strong>
-                  {branch && (
-                    <small>
-                      {item.available ? "Available" : "Out of stock"}
-                      {item.price !== item.base_price ? " · Branch price" : ""}
-                    </small>
-                  )}
-                </div>
-                <div className="catalog-actions">
-                  <button
-                    className="secondary"
-                    onClick={() => setDialog(catalogDialog(restaurant, updated, item))}
-                  >
-                    Edit item
-                  </button>
-                  <button type="button" className="secondary" onClick={() => setModifiers(item)}>
-                    Choices & allergens
-                  </button>
-                  <button type="button" className="secondary" onClick={() => setPhoto(item)}>
-                    <ImagePlus size={16} aria-hidden="true" />
-                    {item.photo_version ? "Edit photo" : "Add photo"}
-                  </button>
-                  {branch && (
-                    <button
-                      className="secondary"
-                      onClick={() => setDialog(branchItemDialog(branch, item, updated))}
-                    >
-                      Branch settings
-                    </button>
-                  )}
-                  <button className="secondary" onClick={() => remove(item)}>
-                    Remove
-                  </button>
-                </div>
-              </article>
+                {entries.map((item) => (
+                  <CatalogItemRow
+                    key={`${branch}:${item.id}`}
+                    item={item}
+                    branchReady={branchReady}
+                    edit={() => setDialog(catalogDialog(restaurant, updated, categories, item))}
+                    choices={() => setModifiers(item)}
+                    photo={() => setPhoto(item)}
+                    settings={() => setDialog(branchItemDialog(branch, item, updated))}
+                    stock={async (available) => {
+                      await request(
+                        `/menu/branches/${branch}/items/${item.id}/stock`,
+                        undefined,
+                        "PATCH",
+                        { available },
+                      );
+                      updated(available ? "Item is back in stock" : "Item marked out of stock");
+                    }}
+                    remove={() => remove(item)}
+                    fail={fail}
+                  />
+                ))}
+              </section>
             ))}
           </div>
         )}

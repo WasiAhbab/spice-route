@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, X } from "lucide-react";
+import { Building2, Check, Leaf, Store, X } from "lucide-react";
 import {
   formatPrice,
   planBenefits,
@@ -19,6 +19,8 @@ type PlanCardsProps = {
   renewalAvailable?: boolean;
   inGrace?: boolean;
 };
+
+const planIcons = { FREE: Leaf, PRO: Store, ENTERPRISE: Building2 };
 
 const unavailableFeatures: Record<PlanName, string[]> = {
   FREE: [
@@ -41,6 +43,7 @@ export function PlanCards({
   return (
     <div className="plan-grid">
       {plans.map((plan) => {
+        const PlanIcon = planIcons[plan.id];
         const active = current === plan.id;
         const renewal = active && plan.id !== "FREE";
         const downgrade = current !== undefined && planRank(plan.id) < planRank(current);
@@ -60,7 +63,14 @@ export function PlanCards({
           <article
             className={`plan-card ${active ? "active-plan" : plan.id === "PRO" ? "recommended-plan" : ""}`}
             key={plan.id}
+            data-plan={onChoose ? plan.id : undefined}
+            data-motion={onChoose ? "enter" : undefined}
           >
+            {onChoose && (
+              <span className="billing-plan-icon">
+                <PlanIcon size={22} strokeWidth={1.65} aria-hidden="true" />
+              </span>
+            )}
             <div className="plan-heading">
               <h3>{plan.name}</h3>
               {active ? (

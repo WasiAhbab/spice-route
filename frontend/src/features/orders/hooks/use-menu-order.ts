@@ -23,7 +23,10 @@ export function useMenuOrder(routes: Routes) {
     topic: "menu-availability",
   });
   const items = menu.data ?? emptyMenu;
-  const catalog = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+  const catalog = useMemo(
+    () => new Map(items.filter((item) => item.available !== false).map((item) => [item.id, item])),
+    [items],
+  );
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pending, setPending] = useState<OrderIntent | null>(null);
   const [draftReady, setDraftReady] = useState(false);
@@ -89,6 +92,7 @@ export function useMenuOrder(routes: Routes) {
 
   function revise(line: CartLine, delta: number) {
     if (!draftReady || pending || submitting.current) return;
+    if (delta > 0 && !catalog.has(line.itemId)) return;
     setCart((current) => {
       const old = current.find((entry) => entry.key === line.key);
       const total = current.reduce(
