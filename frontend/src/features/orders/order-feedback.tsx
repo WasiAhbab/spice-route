@@ -79,7 +79,7 @@ export function OrderFeedback() {
     }
   }
 
-  const ready = info?.status === "READY" || info?.status === "SERVED";
+  const served = info?.status === "SERVED";
 
   return (
     <main className="order-page order-review-page">
@@ -128,7 +128,7 @@ export function OrderFeedback() {
                 <p>Your feedback has been sent to the restaurant.</p>
               </div>
             </div>
-          ) : ready ? (
+          ) : served ? (
             <form className="order-review-form" onSubmit={submit}>
               <p className="order-review-private">
                 <LockKeyhole size={16} aria-hidden="true" />
@@ -202,7 +202,7 @@ export function OrderFeedback() {
               <p>
                 {info.status === "CANCELLED"
                   ? "This order was canceled."
-                  : "You can leave feedback when your order is ready."}
+                  : "You can leave feedback once your order has been served."}
               </p>
             </div>
           ))}

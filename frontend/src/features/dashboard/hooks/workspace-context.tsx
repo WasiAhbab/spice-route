@@ -34,7 +34,6 @@ function useWorkspaceState() {
   const toast = useToast();
   const [session, setSession] = useState<Session | null>(null);
   const [overview, setOverview] = useState<Overview>(empty);
-  const [directory, setDirectory] = useState<Overview>(empty);
   const [restaurant, setRestaurant] = useState("");
   const [branch, setBranch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,6 +42,17 @@ function useWorkspaceState() {
   const [revision, setRevision] = useState(0);
   // This cache lives only inside an authenticated workspace layout. It is discarded on sign-out.
   const cache = useRef(new Map<string, unknown>());
+  const pendingReads = useRef(new Map<string, Promise<unknown>>());
+  const read = useCallback(function readWorkspaceResource<T>(path: string, fresh = false) {
+    const pending = pendingReads.current.get(path);
+    if (pending && !fresh) return pending as Promise<T>;
+
+    const result = request<T>(path).finally(() => {
+      if (pendingReads.current.get(path) === result) pendingReads.current.delete(path);
+    });
+    pendingReads.current.set(path, result);
+    return result;
+  }, []);
   const notifyRef = useRef(toast);
   notifyRef.current = toast;
   const fail = useCallback(
@@ -57,7 +67,7 @@ function useWorkspaceState() {
   );
   useEffect(() => {
     let active = true;
-    request<Session>("/auth/me")
+    read<Session>("/auth/me")
       .then((s) => {
         if (!active) return;
         if (s.role === "ADMIN") {
@@ -74,20 +84,19 @@ function useWorkspaceState() {
     return () => {
       active = false;
     };
-  }, [router]);
-  const load = useCallback(async () => {
-    if (!session) return;
-    const [data, all] = await Promise.all([
-      request<Overview>("/manage"),
-      session.role === "OWNER" ? request<Overview>("/manage/directory") : Promise.resolve(empty),
-    ]);
-    setOverview(data);
-    setDirectory(all);
-    setRestaurant((old) =>
-      data.restaurants.some((r) => r.id === old) ? old : data.restaurants[0]?.id || "",
-    );
-    setReady(true);
-  }, [session]);
+  }, [read, router]);
+  const load = useCallback(
+    async (fresh = false) => {
+      if (!session) return;
+      const data = await read<Overview>("/manage", fresh);
+      setOverview(data);
+      setRestaurant((old) =>
+        data.restaurants.some((r) => r.id === old) ? old : data.restaurants[0]?.id || "",
+      );
+      setReady(true);
+    },
+    [read, session],
+  );
   useEffect(() => {
     load().catch((e) => {
       setError(e instanceof Error ? e.message : "Could not load workspace");
@@ -109,10 +118,11 @@ function useWorkspaceState() {
   }
   function invalidate() {
     cache.current.clear();
+    pendingReads.current.clear();
     setRevision((n) => n + 1);
   }
   async function refresh() {
-    await load();
+    await load(true);
     invalidate();
     notifyRef.current("Workspace updated");
   }
@@ -136,7 +146,7 @@ function useWorkspaceState() {
       await action(async () => {
         await request("/manage/" + path, undefined, "POST", { ...data, ...extra });
         form.reset();
-        await load();
+        await load(true);
         invalidate();
       });
     };
@@ -148,6 +158,7 @@ function useWorkspaceState() {
       return;
     }
     cache.current.clear();
+    pendingReads.current.clear();
     setSession(null);
     router.replace("/login");
   }
@@ -155,7 +166,6 @@ function useWorkspaceState() {
     session,
     setSession,
     overview,
-    directory,
     restaurant,
     branch,
     chooseRestaurant,
@@ -165,6 +175,7 @@ function useWorkspaceState() {
     ready,
     revision,
     cache,
+    read,
     fail,
     refresh,
     action,
@@ -186,7 +197,7 @@ export function useWorkspace() {
 }
 
 export function useWorkspaceQuery<T>(path: string | null) {
-  const { cache, revision, fail } = useWorkspace();
+  const { cache, revision, fail, read } = useWorkspace();
   const [state, setState] = useState<{
     key: string | null;
     data: T | undefined;
@@ -199,6 +210,7 @@ export function useWorkspaceQuery<T>(path: string | null) {
     error: "",
   }));
   const [retry, setRetry] = useState(0);
+  const lastRetry = useRef(0);
   const refreshQuery = useCallback(() => setRetry((n) => n + 1), []);
   useEffect(() => {
     if (!path) {
@@ -212,7 +224,9 @@ export function useWorkspaceQuery<T>(path: string | null) {
       loading: true,
       error: "",
     });
-    request<T>(path)
+    const fresh = lastRetry.current !== retry;
+    lastRetry.current = retry;
+    read<T>(path, fresh)
       .then((data) => {
         if (!active) return;
         cache.current.delete(path);
@@ -235,7 +249,7 @@ export function useWorkspaceQuery<T>(path: string | null) {
     return () => {
       active = false;
     };
-  }, [path, revision, retry, cache, fail]);
+  }, [path, revision, retry, cache, fail, read]);
   return {
     data:
       state.key === path

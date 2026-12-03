@@ -1,141 +1,181 @@
 import Link from "next/link";
-import { RevealSections } from "@/components/motion/reveal-sections";
-import { ArrowUpRight, ChefHat, MessageSquareHeart, QrCode, Store } from "lucide-react";
+import {
+  ArrowRight,
+  ChefHat,
+  ChevronDown,
+  MessageSquareHeart,
+  QrCode,
+  ShieldCheck,
+  Smartphone,
+  Store,
+} from "lucide-react";
 import { Brand } from "@/components/brand/brand";
-import { PlanCards } from "@/features/billing/components/plan-cards";
+import { RevealSections } from "@/components/motion/reveal-sections";
 import { Hero } from "./hero";
+import { LandingPricing } from "./landing-pricing";
 import { ProductDemo } from "./product-demo";
 import "../styles/marketing.css";
+
+const highlights = [
+  { Icon: Smartphone, label: "No app or account for guests" },
+  { Icon: ChefHat, label: "Live kitchen and order updates" },
+  { Icon: ShieldCheck, label: "Access by role and branch" },
+];
 
 const features = [
   {
     Icon: QrCode,
-    title: "From table scan to order",
-    text: "Give each table a QR menu guests can browse and order from. Update prices and availability by branch.",
+    title: "Menus made for the table",
+    text: "Guests scan, browse, and order from their phones. Update prices and availability by branch.",
   },
   {
     Icon: ChefHat,
-    title: "Keep service moving",
-    text: "Waiters take orders from their phones. Kitchen tickets show what’s new, in progress, and ready to serve.",
+    title: "A clear view of the kitchen",
+    text: "Waiters and kitchen staff see which orders are new, preparing, ready, or served.",
   },
   {
     Icon: MessageSquareHeart,
-    title: "Learn from each visit",
-    text: "Collect feedback after an order and use saved AI reports to find recurring themes in guest comments.",
+    title: "Feedback you can act on",
+    text: "Collect reviews after service, track waiter performance, and find recurring themes with saved AI reports.",
   },
   {
     Icon: Store,
-    title: "Run every location together",
-    text: "Manage branches, staff accounts, and QR codes from one workspace with access scoped to each role.",
+    title: "Every location in one place",
+    text: "Manage your menus, table QR codes, and staff across locations from one workspace.",
   },
 ];
 
 const questions = [
   [
     "Do guests need an app or account?",
-    "No. Guests scan a table QR code and use their phone browser to browse, order, and share feedback.",
+    "Guests scan a table QR code and use their phone browser to read the menu, order, or leave feedback.",
   ],
   [
     "Can I manage more than one location?",
-    "Yes. Restaurant, branch, and table allowances are listed with each plan.",
+    "Yes. Each plan lists how many restaurants, branches, and tables you can manage.",
   ],
   [
     "Do my existing feedback QR codes still work?",
-    "Yes. Existing feedback links keep working. Print the new menu QR to offer browsing and ordering at the table.",
+    "Existing feedback links keep working. Print a menu QR code if you also want to offer browsing and ordering at the table.",
   ],
   [
-    "Will a sandbox checkout charge me?",
-    "No. Sandbox checkout demonstrates paid plan activation without a real charge.",
+    "Will a test checkout charge me?",
+    "Test checkout lets you try paid plan activation without a real charge.",
   ],
   [
     "What happens when a paid plan expires?",
-    "Paid access continues during a seven-day grace period. Free allowances then apply. You can still export a private workspace backup.",
+    "Paid access continues during a seven-day grace period. Free allowances apply afterward. You can still download a private workspace backup.",
   ],
 ];
 
 export default function LandingPage() {
   return (
-    <main className="marketing">
+    <div className="marketing">
       <RevealSections />
-      <header className="marketing-nav">
-        <Brand />
-        <nav className="marketing-nav-links" aria-label="Public navigation">
-          <a href="#features">Features</a>
-          <a href="#demo">Guest demo</a>
-          <a href="#pricing">Pricing</a>
-        </nav>
-        <div className="marketing-nav-actions">
-          <Link href="/login">Sign in</Link>
-          <Link className="marketing-button" href="/register">
-            Get started <ArrowUpRight size={16} />
-          </Link>
+      <a className="marketing-skip" href="#landing-content">
+        Skip to content
+      </a>
+      <header className="marketing-header">
+        <div className="marketing-container marketing-nav">
+          <Brand />
+          <nav className="marketing-nav-links" aria-label="Main navigation">
+            <a href="#features">Features</a>
+            <a href="#demo">Live demo</a>
+            <a href="#pricing">Pricing</a>
+          </nav>
+          <div className="marketing-nav-actions">
+            <Link href="/login" className="marketing-sign-in">
+              Sign in
+            </Link>
+            <Link className="marketing-button" href="/register">
+              Get started <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </header>
-      <Hero />
-      <section
-        className="marketing-features marketing-section"
-        id="features"
-        aria-labelledby="features-title"
-      >
-        <div className="marketing-section-intro">
-          <p className="marketing-kicker">Tools for the whole shift</p>
-          <h2 id="features-title">From the first order to the last check.</h2>
+
+      <main id="landing-content" tabIndex={-1}>
+        <Hero />
+        <div className="marketing-container">
+          <ul className="marketing-highlights" aria-label="Spice Route at a glance">
+            {highlights.map(({ Icon, label }) => (
+              <li key={label}>
+                <Icon size={19} aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="marketing-feature-grid">
-          {features.map(({ Icon, title, text }) => (
-            <article key={title} data-reveal>
-              <span className="marketing-feature-icon">
-                <Icon size={23} aria-hidden="true" />
-              </span>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
+
+        <section
+          className="marketing-container marketing-section marketing-features"
+          id="features"
+          aria-labelledby="features-title"
+        >
+          <div className="marketing-section-intro" data-reveal>
+            <p className="marketing-kicker">Built for the whole shift</p>
+            <h2 id="features-title">One workspace for the whole restaurant.</h2>
+            <p>Connect the dining room, kitchen, and back office in the same service flow.</p>
+          </div>
+          <div className="marketing-feature-grid">
+            {features.map(({ Icon, title, text }) => (
+              <article className="marketing-feature" key={title} data-reveal>
+                <span className="marketing-feature-icon">
+                  <Icon size={23} aria-hidden="true" />
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <ProductDemo />
+        <LandingPricing />
+
+        <section
+          className="marketing-container marketing-section marketing-faq"
+          aria-labelledby="faq-title"
+        >
+          <div className="marketing-section-intro" data-reveal>
+            <p className="marketing-kicker">Before you get started</p>
+            <h2 id="faq-title">Frequently asked questions</h2>
+          </div>
+          <div className="marketing-faq-list">
+            {questions.map(([question, answer]) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <ChevronDown size={19} aria-hidden="true" />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <div className="marketing-container">
+          <section className="marketing-final" aria-labelledby="start-title" data-reveal>
+            <div>
+              <h2 id="start-title">Set up your first table.</h2>
+              <p>Create a workspace and print a menu QR for your guests.</p>
+            </div>
+            <Link className="marketing-button" href="/register">
+              Start for free <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </section>
         </div>
-      </section>
-      <ProductDemo />
-      <section
-        className="marketing-pricing marketing-section"
-        id="pricing"
-        data-reveal
-        aria-labelledby="pricing-title"
-      >
-        <div className="marketing-section-intro">
-          <p className="marketing-kicker">Plans & pricing</p>
-          <h2 id="pricing-title">Room to grow.</h2>
-          <p>
-            Choose by restaurant capacity and reporting needs. Paid checkout runs in a test
-            environment.
-          </p>
-        </div>
-        <PlanCards />
-      </section>
-      <section className="marketing-faq marketing-section" aria-labelledby="faq-title">
-        <h2 id="faq-title">Good to know.</h2>
-        <div>
-          {questions.map(([question, answer]) => (
-            <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-      <section className="marketing-final" data-reveal>
-        <h2>Set up your first table.</h2>
-        <Link className="marketing-button" href="/register">
-          Create a free workspace <ArrowUpRight size={18} />
-        </Link>
-      </section>
-      <footer className="marketing-footer">
+      </main>
+
+      <footer className="marketing-container marketing-footer">
         <Brand />
         <nav aria-label="Footer navigation">
-          <Link href="/login">Owner & manager sign-in</Link>
+          <Link href="/login">Owner and manager sign-in</Link>
           <Link href="/waiter/login">Waiter sign-in</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>
       </footer>
-    </main>
+    </div>
   );
 }

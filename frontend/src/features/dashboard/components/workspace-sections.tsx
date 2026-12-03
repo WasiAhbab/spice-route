@@ -6,17 +6,31 @@ import { TablePanel } from "./table-panel";
 import { ManagerPanel } from "./manager-panel";
 import { SettingsPanel } from "./settings-panel";
 import { useRouter } from "next/navigation";
-import type { Row, TableRow } from "../types";
+import type { Overview, Row, TableRow } from "../types";
 import type { Subscription } from "@/features/billing/types";
 import { ApiError, request } from "@/lib/api";
 
 export function RestaurantSection() {
   const w = useWorkspace();
   const owner = w.session?.role === "OWNER";
+  const directory = useWorkspaceQuery<Overview>(owner ? "/manage/directory" : null);
   const subscription = useWorkspaceQuery<Subscription>(owner ? "/manage/subscription" : null);
+  if (directory.error) {
+    return (
+      <div className="overview-state panel" role="alert">
+        <p>{directory.error}</p>
+        <button type="button" className="secondary" onClick={directory.retry}>
+          Retry directory
+        </button>
+      </div>
+    );
+  }
+  if (owner && !directory.data) {
+    return <p role="status">Loading restaurants…</p>;
+  }
   return (
     <RestaurantPanel
-      overview={owner ? w.directory : w.overview}
+      overview={directory.data ?? w.overview}
       restaurant={w.restaurant}
       owner={owner}
       capacity={subscription.data}

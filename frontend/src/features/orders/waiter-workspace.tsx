@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChefHat, ClipboardList, LogOut, Table2, Utensils } from "lucide-react";
+import { ChefHat, ClipboardList, ConciergeBell, LogOut, Table2, Utensils } from "lucide-react";
 import { ApiError, request, type Session } from "@/lib/api";
 import { MenuBrowser } from "./components/menu-browser";
 import { OrderReview } from "./components/order-review";
@@ -14,8 +14,9 @@ import "./styles/service-flow.css";
 import "./styles/menu-browse.css";
 
 type Branch = { id: string; name: string; restaurant: string };
-type View = "order" | "kitchen" | "history" | "floor";
+type View = "service" | "order" | "kitchen" | "history" | "floor";
 const views = [
+  { id: "service", label: "Service queue", Icon: ConciergeBell },
   { id: "order", label: "New order", Icon: Utensils },
   { id: "floor", label: "Tables", Icon: Table2 },
   { id: "kitchen", label: "Kitchen", Icon: ChefHat },
@@ -69,7 +70,9 @@ export function WaiterWorkspace() {
   const router = useRouter();
   const [workspace, setWorkspace] = useState<{ session: Session; branches: Branch[] }>();
   const [branch, setBranch] = useState("");
-  const [view, setView] = useState<View>("order");
+  const [view, setView] = useState<View>("service");
+  const [openedMenu, setOpenedMenu] = useState(false);
+  const [readyCount, setReadyCount] = useState(0);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -146,6 +149,7 @@ export function WaiterWorkspace() {
                 onChange={(event) => {
                   setBranch(event.target.value);
                   setNotice("");
+                  setReadyCount(0);
                 }}
               >
                 {!workspace.branches.length && <option value="">No assigned branch</option>}
@@ -158,12 +162,28 @@ export function WaiterWorkspace() {
             </label>
             <nav className="waiter-view-switch" aria-label="Waiter tasks">
               {views.map(({ id, label, Icon }) => (
-                <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>
+                <button
+                  key={id}
+                  aria-pressed={view === id}
+                  onClick={() => {
+                    if (id === "order") setOpenedMenu(true);
+                    setView(id);
+                  }}
+                >
                   <Icon size={17} aria-hidden="true" />
                   {label}
+                  {id === "service" && readyCount > 0 && (
+                    <span className="waiter-ready-badge" aria-hidden="true">
+                      {readyCount} ready
+                    </span>
+                  )}
                 </button>
               ))}
             </nav>
+            <span className="motion-sr-status" role="status">
+              {readyCount > 0 &&
+                `${readyCount} ${readyCount === 1 ? "order" : "orders"} ready to serve.`}
+            </span>
             {notice && (
               <p className="waiter-confirmation" role="status">
                 {notice}
@@ -173,20 +193,38 @@ export function WaiterWorkspace() {
               <p className="order-panel">Ask your restaurant owner to assign you to a branch.</p>
             ) : (
               <>
-                <div hidden={view !== "order"}>
-                  <StaffMenu
+                {openedMenu && (
+                  <div hidden={view !== "order"}>
+                    <StaffMenu
+                      key={branch}
+                      branch={branch}
+                      staffId={workspace.session.id}
+                      onPlaced={(token) => {
+                        setNotice(
+                          `Order ${token} sent to the kitchen. Track it in your service queue.`,
+                        );
+                        setView("service");
+                      }}
+                    />
+                  </div>
+                )}
+                {view === "floor" && <TableFloor key={branch} branch={branch} />}
+                <div hidden={view !== "service"}>
+                  <TicketBoard
                     key={branch}
                     branch={branch}
-                    staffId={workspace.session.id}
-                    onPlaced={(token) => {
-                      setNotice(`Order ${token} sent to the kitchen.`);
-                      setView("kitchen");
-                    }}
+                    waiterId={workspace.session.id}
+                    view="service"
+                    onReadyCount={setReadyCount}
                   />
                 </div>
-                {view === "floor" && <TableFloor key={branch} branch={branch} />}
                 {(view === "kitchen" || view === "history") && (
-                  <TicketBoard key={`${branch}:${view}`} branch={branch} view={view} />
+                  <TicketBoard
+                    key={`${branch}:${view}`}
+                    branch={branch}
+                    waiterId={workspace.session.id}
+                    view={view}
+                  />
                 )}
               </>
             )}

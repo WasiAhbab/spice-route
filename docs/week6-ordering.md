@@ -21,7 +21,7 @@ Requirements are the same as the main README: Java 21, Maven, Node.js 22, and Do
 2. Start Spring Boot with `mvn -f backend/pom.xml spring-boot:run`, or use `node scripts/local-sandbox.mjs` for [hosted subscription checkout](week5-lifecycle.md#sslcommerz-sandbox-checkout). Flyway applies pending migrations to the configured database at startup.
 3. In another terminal, start the web app with `cd frontend && npm ci && npm run dev`.
 4. Create an owner and restaurant, add a branch and tables, add menu items from **Dashboard → Menu**, then download a table QR. Create a waiter under **Dashboard → Staff & service** and sign in at `/waiter/login`.
-5. Open a visit in **Dashboard → Table service**. Scan the guest QR on a phone or visit `/menu/{table-token}`, then use the visit's six-digit code to place an order. Move it through the kitchen board, print the slip, and submit feedback after it is ready or served.
+5. Open a visit in **Dashboard → Table service**. Scan the guest QR on a phone or visit `/menu/{table-token}`, then use the visit's six-digit code to place an order. Accept it in **Kitchen**, claim it in the waiter’s **Service queue**, and mark it served after delivery. The guest can then leave feedback from the receipt.
 
 Use a disposable local database for testing. No migration was run against Neon or another production database as part of this change.
 
@@ -51,6 +51,15 @@ Tables in available branches share the workspace allowance, including disabled t
 2. Guests can scan the same QR, enter the code when ordering, add another round, view the shared check, or request a waiter or the bill. If an order’s response is lost, **Check submission** uses the same reference in the same browser tab, including after a reload. The check never confirms receipt until the server returns the ticket.
 3. In **Menu**, use **Choices & allergens** to set minimum and maximum selections, prices, and restaurant-provided allergen information. Orders snapshot the selections, notes, and final price. In **Kitchen**, owners and managers can void a line with a reason. The original line and correction remain in staff history.
 4. Managers can pause QR orders during a rush, while staff orders can continue. Close the shared check after all its tickets are served or canceled. The shift summary shows closed checks and the value of served tickets, separate from money collected.
+
+### Kitchen, waiter, and guest handoff
+
+1. A new QR order appears under **Kitchen → Incoming**. Select **Accept order** to confirm it. Confirmed orders appear automatically in the assigned branch’s waiter **Service queue**.
+2. A waiter claims the ticket, or an owner or manager uses **Assign waiter** in the kitchen. Staff-entered orders start with the waiter who entered them. The kitchen advances the ticket through **Start preparing** and **Mark ready**.
+3. The assigned waiter finds it under **Ready to serve** and selects **Mark served** after delivery. A manager can also close the ticket on the assigned waiter’s behalf. A ticket closed without a recorded waiter still accepts general feedback.
+4. The guest receipt unlocks feedback once served and names the recorded waiter in the optional service rating. The owner’s **Staff & service** scorecards show deliveries and guest reviews. Ratings for the overall visit and the team are tracked separately from waiter ratings.
+
+V18 records the waiter responsible for service separately from the person who entered the order. It backfills historical delivery credit from recorded waiter actions. Existing guest reviews keep their original attribution.
 
 V15 is additive. The subscription sandbox remains independent of restaurant checks. Workspace export format 2 includes menus, assignments, visits, orders, corrections, and order-linked feedback. Restore service from a database backup when operational IDs and existing QR links must be preserved.
 

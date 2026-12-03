@@ -43,6 +43,7 @@ public class OrderService {
     }
 
     private record Existing(UUID id, UUID table, UUID visit, UUID actor, UUID waiter, String source, String hash) {}
+    private record ServiceTicket(UUID branch, String status, UUID waiter) {}
 
     private final JdbcTemplate db;
     private final AccessService access;
@@ -121,10 +122,10 @@ public class OrderService {
         db.update("""
             INSERT INTO restaurant_orders
                 (id,restaurant_id,branch_id,table_id,visit_id,order_token,public_token,source,
-                 waiter_id,placed_by,idempotency_key,request_hash,customer_note,subtotal)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                 waiter_id,service_waiter_id,placed_by,idempotency_key,request_hash,customer_note,subtotal)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             """, order, scope.restaurant(), scope.branch(), scope.tableId(), visit, humanToken(), UUID.randomUUID(),
-            scope.guest() ? "QR" : "WAITER", scope.waiter(), scope.actor(), key, hash,
+            scope.guest() ? "QR" : "WAITER", scope.waiter(), scope.waiter(), scope.actor(), key, hash,
             request.note() == null ? "" : request.note().strip(), subtotal);
         for (var line : lines) {
             db.update("""
@@ -177,29 +178,8 @@ public class OrderService {
 
     @Transactional
     public void status(AuthService.Actor actor, UUID orderId, String next, String reason) {
-        var row =
-                db
-                        .query(
-                                "select id,branch_id,status from restaurant_orders where id=? for"
-                                        + " update",
-                                (rs, n) ->
-                                        Map.of(
-                                                "id",
-                                                rs.getObject("id", UUID.class),
-                                                "branch",
-                                                rs.getObject("branch_id", UUID.class),
-                                                "status",
-                                                rs.getString("status")),
-                                orderId)
-                        .stream()
-                        .findFirst()
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND, "Order not found"));
-        UUID branch = (UUID) row.get("branch");
-        access.branch(actor, branch);
-        String old = (String) row.get("status");
+        var ticket = lockServiceTicket(actor, orderId);
+        String old = ticket.status();
         Map<String, Set<String>> transitions =
                 Map.of(
                         "NEW",
@@ -213,18 +193,70 @@ public class OrderService {
         if (!transitions.getOrDefault(old, Set.of()).contains(next))
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "That order status change is not allowed");
-        String details = "";
-        if ("CANCELLED".equals(next)) {
-            details = reason(reason);
+        boolean served = "SERVED".equals(next);
+        UUID waiter = ticket.waiter();
+        if (served && "WAITER".equals(actor.role())) {
+            if (waiter != null && !actor.id().equals(waiter) && activeWaiterName(ticket.branch(), waiter) != null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Another waiter is handling this order. Ask a manager to reassign it.");
+            }
+            waiter = actor.id();
         }
+        String details = "CANCELLED".equals(next) ? reason(reason) : "";
         db.update("""
             UPDATE restaurant_orders SET status=?,updated_at=now(),service_estimate_at=NULL,
                 preparing_at=CASE WHEN ?='PREPARING' THEN now() ELSE preparing_at END,
                 ready_at=CASE WHEN ?='READY' THEN now() ELSE ready_at END,
-                served_at=CASE WHEN ?='SERVED' THEN now() ELSE served_at END
+                served_at=CASE WHEN ? THEN now() ELSE served_at END,
+                service_waiter_id=?, served_waiter_id=CASE WHEN ? THEN ? ELSE served_waiter_id END
             WHERE id=?
-            """, next, next, next, next, orderId);
+            """, next, next, next, served, waiter, served, waiter, orderId);
         event(orderId, actor.id(), "STATUS", old, next, details);
+    }
+
+    @Transactional
+    public void assignService(AuthService.Actor actor, UUID orderId, UUID waiterId) {
+        var ticket = lockServiceTicket(actor, orderId);
+        if (Set.of("SERVED", "CANCELLED").contains(ticket.status())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This ticket has already been completed.");
+        }
+        if ("WAITER".equals(actor.role())) {
+            if (!actor.id().equals(waiterId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Waiters can only claim orders for themselves.");
+            }
+            if ("NEW".equals(ticket.status())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Wait for the kitchen to confirm this order.");
+            }
+            if (ticket.waiter() != null && !actor.id().equals(ticket.waiter())
+                    && activeWaiterName(ticket.branch(), ticket.waiter()) != null) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Another waiter already claimed this order.");
+            }
+        }
+        String name = waiterId == null ? null : activeWaiterName(ticket.branch(), waiterId);
+        if (waiterId != null && name == null) {
+            throw new IllegalArgumentException("Choose an active waiter assigned to this branch.");
+        }
+        if (Objects.equals(ticket.waiter(), waiterId)) return;
+        db.update("update restaurant_orders set service_waiter_id=?,updated_at=now() where id=?", waiterId, orderId);
+        event(orderId, actor.id(), "WAITER_ASSIGNMENT", null, null,
+                name == null ? "Returned to the shared service queue" : "Service assigned to " + name);
+    }
+
+    private ServiceTicket lockServiceTicket(AuthService.Actor actor, UUID orderId) {
+        var ticket = db.query("""
+                select branch_id,status,service_waiter_id from restaurant_orders where id=? for update
+                """, (rs, n) -> new ServiceTicket(rs.getObject("branch_id", UUID.class),
+                rs.getString("status"), rs.getObject("service_waiter_id", UUID.class)), orderId)
+                .stream().findFirst().orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        access.branch(actor, ticket.branch());
+        return ticket;
+    }
+
+    private String activeWaiterName(UUID branch, UUID waiter) {
+        return db.query("""
+                select u.name from branch_assignments a join users u on u.id=a.user_id
+                where a.branch_id=? and u.id=? and u.role='WAITER' and u.active
+                """, (rs, n) -> rs.getString(1), branch, waiter).stream().findFirst().orElse(null);
     }
 
     @Transactional

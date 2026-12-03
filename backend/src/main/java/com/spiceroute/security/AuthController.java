@@ -74,11 +74,11 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    ResponseEntity<?> logout(HttpServletRequest request) {
+    ResponseEntity<?> logout(@AuthenticationPrincipal AuthService.Actor actor, HttpServletRequest request) {
         String header = request.getHeader("Authorization");
         if (header == null) header = "Bearer " + SessionAuthenticationFilter.cookieToken(request);
         auth.logout(header);
-        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, expiredCookie(actor.role()))
             .body(Map.of("ok", true));
     }
 
@@ -96,19 +96,26 @@ public class AuthController {
                                @RequestBody PasswordUpdate entry) {
         rateLimiter.enforce("password-user", actor.id().toString(), 5, Duration.ofMinutes(15));
         auth.changePassword(actor, entry.currentPassword(), entry.newPassword());
-        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
+        return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, expiredCookie(actor.role()))
             .body(Map.of("ok", true));
     }
 
     private ResponseEntity<?> respond(AuthService.Session session, String mode) {
         if ("bearer".equals(mode)) return ResponseEntity.ok(session);
         return ResponseEntity.ok()
-            .header(HttpHeaders.SET_COOKIE, cookie(session.token(), Duration.ofHours(12)).toString())
+            .header(HttpHeaders.SET_COOKIE, cookie(session.role(), session.token(), Duration.ofHours(12)).toString())
             .body(Map.of("name", session.name(), "role", session.role()));
     }
 
-    private ResponseCookie cookie(String token, Duration age) {
-        return ResponseCookie.from(SessionAuthenticationFilter.COOKIE_NAME, token)
+    private String expiredCookie(String role) {
+        return cookie(role, "", Duration.ZERO).toString();
+    }
+
+    private ResponseCookie cookie(String role, String token, Duration age) {
+        String name = "WAITER".equals(role)
+            ? SessionAuthenticationFilter.WAITER_COOKIE_NAME
+            : SessionAuthenticationFilter.COOKIE_NAME;
+        return ResponseCookie.from(name, token)
             .httpOnly(true).secure(secureCookies).sameSite("Lax").path("/").maxAge(age).build();
     }
 }

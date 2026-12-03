@@ -1,46 +1,51 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, UtensilsCrossed } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, ConciergeBell } from "lucide-react";
 
 export function Hero() {
   return (
-    <section className="marketing-hero">
+    <section className="marketing-container marketing-hero" aria-labelledby="marketing-title">
       <div className="marketing-hero-copy">
-        <p className="marketing-kicker">Restaurant operations, in one place</p>
-        <h1>
-          Better service.
-          <br />
-          <em>Happier tables.</em>
+        <p className="marketing-kicker">For restaurants and their teams</p>
+        <h1 id="marketing-title">
+          <span>Good service</span> <span>starts at</span> <em>the table.</em>
         </h1>
         <p className="marketing-lead">
-          Take orders, keep the kitchen in sync, and learn what guests loved. Give your team one
-          place to run the floor.
+          QR menus, live kitchen tickets, and guest feedback in one workspace. Give your team a
+          clear view from the first order to the last table.
         </p>
         <div className="marketing-actions">
           <Link className="marketing-button" href="/register">
-            Create a free workspace <ArrowUpRight size={18} />
+            Start for free <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <a className="marketing-outline" href="#demo">
-            Try the guest demo <ArrowDown size={16} />
+            Try the guest demo <ArrowDown size={16} aria-hidden="true" />
           </a>
         </div>
-        <small>No card required. Guests order and leave feedback from their phones.</small>
+        <p className="marketing-hero-note">
+          <Check size={15} aria-hidden="true" /> No card required
+        </p>
       </div>
-      <div className="marketing-hero-image">
-        <Image
-          src="/images/dinner-service.webp"
-          alt="A restaurant host checking an order during evening service"
-          fill
-          priority
-          sizes="(max-width: 780px) 100vw, 52vw"
-        />
-        <div className="marketing-photo-note">
-          <UtensilsCrossed size={20} aria-hidden="true" />
-          <span>
-            <strong>At the table</strong>
-            <small>Menus, orders, and guest feedback</small>
-          </span>
+      <div className="marketing-hero-visual">
+        <div className="marketing-hero-image">
+          <Image
+            src="/images/restaurant-service-hero.webp"
+            alt="A server setting a plate of biryani on a restaurant table"
+            fill
+            priority
+            sizes="(max-width: 759px) 95vw, (max-width: 1279px) 54vw, 695px"
+          />
         </div>
+        <aside className="marketing-photo-note" aria-label="Sample kitchen ticket">
+          <span className="marketing-photo-icon">
+            <ConciergeBell size={23} aria-hidden="true" />
+          </span>
+          <div>
+            <span>Sample ticket · Table 04</span>
+            <strong>Ready to serve</strong>
+          </div>
+          <Check className="marketing-photo-check" size={17} aria-hidden="true" />
+        </aside>
       </div>
     </section>
   );

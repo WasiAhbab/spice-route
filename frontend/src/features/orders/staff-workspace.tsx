@@ -208,9 +208,10 @@ export function StaffWorkspace() {
           <details className="staff-measurement">
             <summary>How performance is measured</summary>
             <p>
-              A delivery counts for the waiter who marked the order served. Reviews follow the
-              waiter listed on the guest’s form. The average uses ratings guests gave that waiter
-              directly. A review is counted as started or resolved once its status moves beyond New.
+              A delivery counts for the waiter recorded when the order is served. If a manager
+              closes the ticket, the assigned waiter gets credit. Reviews follow the waiter shown on
+              the guest’s form, and the average uses ratings guests gave that waiter directly. A
+              review is counted as started or resolved once its status moves beyond New.
             </p>
           </details>
           <section className="staff-team" aria-labelledby="staff-team-title">

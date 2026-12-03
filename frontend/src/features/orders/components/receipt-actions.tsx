@@ -10,7 +10,7 @@ export function ReceiptActions({
   tableMenu: string;
   status: string;
 }) {
-  const canReview = status === "READY" || status === "SERVED";
+  const canReview = status === "SERVED";
   const cancelled = status === "CANCELLED";
   const feedback = `/feedback/order/${token}`;
 
@@ -41,7 +41,7 @@ export function ReceiptActions({
             <p>
               {canReview
                 ? "Scan the code or leave feedback here."
-                : "Feedback opens when your order is ready."}
+                : "Feedback opens once your order has been served."}
             </p>
             {canReview && (
               <Link className="route-button-link" href={feedback}>

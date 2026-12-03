@@ -123,9 +123,12 @@ public class OrderFeedbackController {
         if (ratings.comment() != null && ratings.comment().length() > 1000)
             throw new IllegalArgumentException("Keep your comment to 1,000 characters or fewer.");
         var order = findOrder(token);
-        if (!"SERVED".equals(order.status()) && !"READY".equals(order.status()))
+        if (order.reviewed())
             throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Feedback opens after the order is ready");
+                    HttpStatus.CONFLICT, "Feedback has already been submitted for this order");
+        if (!"SERVED".equals(order.status()))
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Feedback opens after your order has been served");
         String name = order.collectContact() ? GuestContact.name(ratings.name()) : null;
         String phone = order.collectContact() ? GuestContact.phone(ratings.phone()) : null;
         try {
@@ -165,12 +168,7 @@ public class OrderFeedbackController {
                 join restaurants r on r.id=o.restaurant_id
                 join branches b on b.id=o.branch_id
                 left join restaurant_tables t on t.id=o.table_id
-                left join users waiter on waiter.id=coalesce(o.waiter_id, (
-                    select e.actor_id from order_audit_events e
-                    join users server on server.id=e.actor_id and server.role='WAITER'
-                    where e.order_id=o.id and e.event_type='STATUS' and e.to_status='SERVED'
-                    order by e.created_at limit 1
-                ))
+                left join users waiter on waiter.id=o.served_waiter_id
                 where o.public_token=?
                 """,
                 (rs, n) -> new FeedbackOrder(

@@ -40,7 +40,8 @@ public class OrderTickets {
     private Map<String, Object> guest(Map<String, Object> order) {
         var safe = new LinkedHashMap<>(order);
         safe.keySet().removeAll(java.util.Set.of("id", "visit_id", "customer_note", "timeline", "branch_id",
-            "preparing_at", "ready_at", "served_at", "service_estimate_at"));
+            "preparing_at", "ready_at", "served_at", "service_estimate_at", "source",
+            "service_waiter_id", "waiter_name", "waiter_active"));
         safe.put("service_estimate", timing.estimate(order));
         @SuppressWarnings("unchecked")
         var lines = (List<Map<String, Object>>) order.get("items");
@@ -86,6 +87,19 @@ public class OrderTickets {
                 true);
     }
 
+    public List<Map<String, Object>> service(AuthService.Actor actor, UUID branch) {
+        access.branch(actor, branch);
+        if (!"WAITER".equals(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Open Kitchen to see all branch orders.");
+        }
+        return read("""
+                where o.branch_id=:branch and o.status in ('NEW','ACCEPTED','PREPARING','READY')
+                  and (o.service_waiter_id=:waiter or (
+                    o.status <> 'NEW' and (o.service_waiter_id is null or not assigned.active)))
+                order by coalesce(o.ready_at,o.created_at),o.id
+                """, Map.of("branch", branch, "waiter", actor.id()), false);
+    }
+
     // The caller has already scoped order creation to the guest table or staff branch.
     Map<String, Object> created(UUID id) {
         return first(read("where o.id=:id", Map.of("id", id), true));
@@ -97,11 +111,15 @@ public class OrderTickets {
                         """
 select o.id, o.visit_id, o.order_token, o.public_token, o.status, o.subtotal, o.created_at, o.branch_id,
        o.preparing_at, o.ready_at, o.served_at, o.service_estimate_at,
-       o.customer_note, r.name restaurant_name, b.name branch_name, t.label table_label
+       o.customer_note, r.name restaurant_name, b.name branch_name, t.label table_label,
+       o.source, o.service_waiter_id, assigned.active waiter_active,
+       case when o.status='SERVED' then delivered.name else assigned.name end waiter_name
 from restaurant_orders o
 join restaurants r on r.id=o.restaurant_id
 join branches b on b.id=o.branch_id
 left join restaurant_tables t on t.id=o.table_id
+left join users assigned on assigned.id=o.service_waiter_id
+left join users delivered on delivered.id=o.served_waiter_id
 """
                                 + scope,
                         params);
