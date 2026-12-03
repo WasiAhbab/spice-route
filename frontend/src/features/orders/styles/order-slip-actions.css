@@ -10,6 +10,8 @@
 .receipt-heading {
   display: grid;
   gap: 7px;
+  padding: clamp(17px, 4vw, 26px);
+  border-radius: 16px;
 }
 
 .receipt-heading p,
@@ -20,7 +22,7 @@
 }
 
 .receipt-heading .receipt-heading-label {
-  color: #47624e;
+  color: #f0c69c;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -32,7 +34,7 @@
 }
 
 .receipt-heading h2 {
-  color: #344b3e;
+  color: var(--spice-muted);
   font:
     700 0.95rem/1.4 ui-monospace,
     monospace;
@@ -90,7 +92,7 @@
 
 .receipt-total {
   border-radius: 12px;
-  background: #eef2e8;
+  background: var(--herb);
   padding: 10px 12px;
 }
 
@@ -134,6 +136,16 @@
 }
 
 @media print {
+  .receipt-heading {
+    padding: 0;
+    color: #202020;
+    background: none;
+  }
+  .receipt-heading .receipt-heading-label,
+  .receipt-heading h2 {
+    color: #202020;
+  }
+
   .receipt-tracking,
   .receipt-action-row,
   .receipt-feedback a {

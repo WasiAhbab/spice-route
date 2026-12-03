@@ -196,7 +196,7 @@ export function useWorkspace() {
   return value;
 }
 
-export function useWorkspaceQuery<T>(path: string | null) {
+export function useWorkspaceQuery<T>(path: string | null, keepDataWhileRefreshing = false) {
   const { cache, revision, fail, read } = useWorkspace();
   const [state, setState] = useState<{
     key: string | null;
@@ -218,12 +218,15 @@ export function useWorkspaceQuery<T>(path: string | null) {
       return;
     }
     let active = true;
-    setState({
+    setState((previous) => ({
       key: path,
-      data: cache.current.get(path) as T | undefined,
+      data:
+        keepDataWhileRefreshing && previous.key === path
+          ? (previous.data ?? (cache.current.get(path) as T | undefined))
+          : (cache.current.get(path) as T | undefined),
       loading: true,
       error: "",
-    });
+    }));
     const fresh = lastRetry.current !== retry;
     lastRetry.current = retry;
     read<T>(path, fresh)
@@ -249,7 +252,7 @@ export function useWorkspaceQuery<T>(path: string | null) {
     return () => {
       active = false;
     };
-  }, [path, revision, retry, cache, fail, read]);
+  }, [path, revision, retry, cache, fail, read, keepDataWhileRefreshing]);
   return {
     data:
       state.key === path

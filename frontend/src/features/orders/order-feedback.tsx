@@ -84,7 +84,7 @@ export function OrderFeedback() {
   return (
     <main className="order-page order-review-page">
       <section className="order-review-sheet" data-motion="enter">
-        <header className="order-review-header">
+        <header className="order-review-header spice-banner">
           <div className="order-review-venue">
             <span className="order-review-icon">
               <MessageCircle size={20} aria-hidden="true" />

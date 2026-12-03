@@ -6,7 +6,20 @@ import { useRouter } from "next/navigation";
 import { useLayoutMotion } from "@/components/motion/use-layout-motion";
 import { publishLiveUpdate } from "@/hooks/use-live-resource";
 import { ApiError, request } from "@/lib/api";
-import { ArrowRight, ChefHat, ConciergeBell, ReceiptText } from "lucide-react";
+import {
+  ArrowRight,
+  ChefHat,
+  CircleMinus,
+  ClipboardCheck,
+  ConciergeBell,
+  Hourglass,
+  MessageSquare,
+  ReceiptText,
+  RefreshCw,
+  Timer,
+  UserRound,
+  XCircle,
+} from "lucide-react";
 import { useTicketBoard, type TicketView } from "../hooks/use-ticket-board";
 import { money, statusLabel, tableName, type Ticket, type TicketLine } from "../order-model";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
@@ -16,10 +29,38 @@ import { ticketEstimate } from "./ticket-estimate";
 import "../styles/ticket-board.css";
 
 const lanes = [
-  { status: "NEW", title: "Incoming", next: "ACCEPTED", action: "Accept order" },
-  { status: "ACCEPTED", title: "Accepted", next: "PREPARING", action: "Start preparing" },
-  { status: "PREPARING", title: "Preparing", next: "READY", action: "Mark ready" },
-  { status: "READY", title: "Ready to serve", next: "SERVED", action: "Mark served" },
+  {
+    status: "NEW",
+    title: "Incoming",
+    next: "ACCEPTED",
+    action: "Accept order",
+    Icon: ReceiptText,
+    empty: "Waiting for new orders.",
+  },
+  {
+    status: "ACCEPTED",
+    title: "Accepted",
+    next: "PREPARING",
+    action: "Start preparing",
+    Icon: ClipboardCheck,
+    empty: "Accepted orders queue here.",
+  },
+  {
+    status: "PREPARING",
+    title: "Preparing",
+    next: "READY",
+    action: "Mark ready",
+    Icon: ChefHat,
+    empty: "No dishes are in preparation.",
+  },
+  {
+    status: "READY",
+    title: "Ready to serve",
+    next: "SERVED",
+    action: "Mark served",
+    Icon: ConciergeBell,
+    empty: "Nothing is ready for the floor.",
+  },
 ] as const;
 
 const serviceLanes = [
@@ -100,7 +141,12 @@ function TicketCard({
           {statusLabel(ticket.status)}
         </span>
       </div>
-      {serviceLabel && <p className="ticket-assignee">{serviceLabel}</p>}
+      {serviceLabel && (
+        <p className="ticket-assignee">
+          <UserRound size={14} aria-hidden="true" />
+          {serviceLabel}
+        </p>
+      )}
       <ul>
         {ticket.items.map((item, index) => (
           <li key={item.id ?? index} data-voided={!!item.voided_at}>
@@ -115,29 +161,36 @@ function TicketCard({
                 aria-label={`Void ${item.name}`}
                 onClick={() => correct(item)}
               >
-                Void
+                <CircleMinus size={14} aria-hidden="true" /> Void
               </button>
             )}
           </li>
         ))}
       </ul>
-      {ticket.customer_note && <p className="ticket-note">{ticket.customer_note}</p>}
+      {ticket.customer_note && (
+        <p className="ticket-note">
+          <MessageSquare size={15} aria-hidden="true" />
+          <span>{ticket.customer_note}</span>
+        </p>
+      )}
       {action ?? <strong>{money(ticket.subtotal)}</strong>}
       {(assign || updateEstimate || (correct && ticket.status !== "READY")) && (
         <div className="ticket-secondary-actions">
           {assign && (
             <button type="button" className="secondary" onClick={assign}>
+              <UserRound size={14} aria-hidden="true" />
               {ticket.waiter_name ? "Change waiter" : "Assign waiter"}
             </button>
           )}
           {updateEstimate && (
             <button type="button" className="secondary" onClick={updateEstimate}>
+              <Timer size={15} aria-hidden="true" />
               {ticket.service_estimate_at ? "Edit guest wait" : "Update guest wait"}
             </button>
           )}
           {correct && ticket.status !== "READY" && (
-            <button type="button" className="secondary" onClick={() => correct()}>
-              Cancel ticket
+            <button type="button" className="secondary ticket-cancel" onClick={() => correct()}>
+              <XCircle size={14} aria-hidden="true" /> Cancel ticket
             </button>
           )}
         </div>
@@ -262,6 +315,7 @@ export function TicketBoard({
       return (
         <button
           type="button"
+          data-ticket-primary
           disabled={!!busy}
           onClick={(event) => {
             rememberFocus(event.currentTarget, ticket);
@@ -285,6 +339,7 @@ export function TicketBoard({
     return (
       <button
         type="button"
+        data-ticket-primary
         disabled={!!busy}
         onClick={(event) => {
           rememberFocus(event.currentTarget, ticket);
@@ -304,7 +359,9 @@ export function TicketBoard({
     const node = Array.from(
       layout.current?.querySelectorAll<HTMLElement>("[data-motion-id]") ?? [],
     ).find((card) => card.dataset.motionId === id);
-    (node?.querySelector("button") ?? refreshButton.current)?.focus({ preventScroll: true });
+    (
+      node?.querySelector<HTMLButtonElement>("[data-ticket-primary]") ?? refreshButton.current
+    )?.focus({ preventScroll: true });
   }, [busy, layout]);
   if (!branch) return <p className="order-panel">Choose a branch to see its orders.</p>;
   if (loading)
@@ -391,13 +448,13 @@ export function TicketBoard({
         </section>
       ) : (
         <>
-          <div className="ticket-toolbar">
+          <div className="ticket-toolbar kitchen-ticket-toolbar">
             <p className="live-state" data-state={paused || error ? "paused" : "live"}>
               <span aria-hidden="true" /> {paused || error ? "Updates paused" : "Live kitchen"} ·{" "}
               {tickets.length} active
             </p>
-            <button className="secondary" onClick={refresh} ref={refreshButton}>
-              Refresh tickets
+            <button type="button" className="secondary" onClick={refresh} ref={refreshButton}>
+              <RefreshCw size={15} aria-hidden="true" /> Refresh tickets
             </button>
           </div>
           {!tickets.length && !error && (
@@ -410,6 +467,7 @@ export function TicketBoard({
           <div className="ticket-board" ref={layout}>
             {lanes.map((lane) => {
               const rows = tickets.filter((ticket) => ticket.status === lane.status);
+              const { Icon } = lane;
               return (
                 <section
                   className="ticket-lane"
@@ -418,9 +476,18 @@ export function TicketBoard({
                   aria-label={lane.title}
                 >
                   <h2>
-                    {lane.title} <span>{rows.length}</span>
+                    <span className="ticket-lane-title">
+                      <Icon size={17} aria-hidden="true" />
+                      {lane.title}
+                    </span>
+                    <span className="ticket-lane-count">{rows.length}</span>
                   </h2>
-                  {rows.length === 0 && <p className="ticket-lane-empty">No tickets</p>}
+                  {rows.length === 0 && (
+                    <p className="ticket-lane-empty">
+                      <Hourglass size={14} aria-hidden="true" />
+                      {lane.empty}
+                    </p>
+                  )}
                   {rows.map((ticket) => (
                     <TicketCard
                       key={ticket.id}
@@ -444,6 +511,8 @@ export function TicketBoard({
                           </p>
                         ) : (
                           <button
+                            type="button"
+                            data-ticket-primary
                             disabled={!!busy}
                             onClick={(event) => {
                               rememberFocus(event.currentTarget, ticket);

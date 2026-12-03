@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Brand } from "@/components/brand/brand";
 import { useRouter } from "next/navigation";
+import { ArrowUpRight } from "lucide-react";
 import { request, type Session } from "@/lib/api";
 import "./order.css";
 export function WaiterLogin() {
@@ -28,11 +29,13 @@ export function WaiterLogin() {
     }
   }
   return (
-    <main className="order-page">
-      <form className="waiter-form" onSubmit={submit}>
-        <Brand />
-        <h1>Waiter sign in</h1>
-        <p className="order-muted">Use the account your restaurant owner set up for you.</p>
+    <main className="order-page waiter-sign-in">
+      <form className="waiter-form" onSubmit={submit} data-motion="enter">
+        <header className="waiter-sign-in-header spice-banner">
+          <Brand />
+          <h1>Waiter sign in</h1>
+          <p>Use the account your restaurant owner set up for you.</p>
+        </header>
         {error && (
           <p className="waiter-error" role="alert">
             {error}
@@ -46,7 +49,9 @@ export function WaiterLogin() {
           Password
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
-        <button disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button disabled={busy}>
+          {busy ? "Signing in…" : "Sign in"} <ArrowUpRight size={18} aria-hidden="true" />
+        </button>
         <Link className="link" href="/login">
           Owner and manager sign-in
         </Link>

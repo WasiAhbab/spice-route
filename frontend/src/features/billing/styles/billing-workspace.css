@@ -4,80 +4,183 @@
   min-width: 0;
 }
 
-.billing-overview {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.85fr) minmax(320px, 1.15fr);
-  align-items: stretch;
-  gap: 16px;
+.billing-hero,
+.billing-hero-copy,
+.billing-hero nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .billing-hero {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  isolation: isolate;
-  overflow: hidden;
-  position: relative;
-  min-height: 230px;
-  padding: clamp(24px, 4vw, 48px);
-  border-radius: 18px;
-  color: #f8f4e7;
-  background: linear-gradient(145deg, #25392e, #374637);
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(18px, 4vw, 42px);
+  border: 1px solid #493829;
+  border-radius: 22px;
+  box-shadow: var(--shadow-surface);
 }
 
-.billing-hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 12% -90% -70% 44%;
-  transform: rotate(-18deg);
-  border: 1px solid #f7e7ba33;
-  border-radius: 40%;
-  box-shadow:
-    0 0 0 28px #f7e7ba0a,
-    0 0 0 56px #f7e7ba08,
-    0 0 0 84px #f7e7ba05;
+.billing-hero-copy {
+  flex-wrap: nowrap;
+  align-items: flex-start;
 }
 
 .billing-hero h2 {
-  margin: 20px 0 8px;
-  font-size: clamp(30px, 4vw, 48px);
-  line-height: 1;
+  margin: 0 0 7px;
+  font-size: clamp(1.78rem, 4vw, 2.95rem);
+  line-height: 1.04;
 }
 
 .billing-hero p {
-  max-width: 28ch;
-  margin-bottom: 16px;
-  color: #e0e5d6;
-  line-height: 1.65;
+  max-width: 48ch;
+  margin: 0;
+  color: #fff0db;
+  line-height: 1.5;
 }
 
 .billing-hero-icon,
-.billing-ledger-icon {
+.billing-ledger-icon,
+.billing-plan-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 43px;
+  height: 43px;
   border-radius: 12px;
   color: #495e46;
   background: #edf0e5;
 }
 
+.billing-hero-icon {
+  color: #6d452e;
+  background: #f7e4c8;
+}
+
+.billing-hero nav {
+  gap: 7px;
+}
+
 .billing-hero a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  color: #fff4cf;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  justify-content: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 7px 10px;
+  border: 1px solid #e8cfa579;
+  border-radius: 10px;
+  background: #352817e8;
+  color: #fff0d6;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-decoration: none;
 }
 
-.billing-overview .subscription-summary {
+.billing-hero a:is(:hover, :focus-visible) {
+  border-color: #f2d8a9;
+  background: #f9ecd4;
+  color: #443321;
+}
+
+.billing-hero a:focus-visible {
+  outline-color: #f9d293;
+}
+
+.billing-workspace .subscription-summary {
   margin: 0;
-  border-radius: 18px;
+  border-radius: 20px;
+}
+
+.subscription-summary-bar,
+.subscription-summary-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px 16px;
+}
+
+.subscription-summary-bar {
+  margin-bottom: 16px;
+}
+
+.subscription-summary-bar h2,
+.subscription-capacity h3 {
+  margin: 0;
+}
+
+.subscription-summary-bar h2 {
+  font-size: clamp(1.4rem, 3vw, 1.86rem);
+}
+
+.subscription-summary-bar button {
+  min-height: 42px;
+  padding-inline: 10px;
+}
+
+.subscription-summary-layout {
+  align-items: stretch;
+}
+
+.subscription-plan-identification,
+.subscription-capacity {
+  flex: 1 1 226px;
+  min-width: 0;
+  padding: clamp(15px, 2.3vw, 22px);
+  border: 1px solid #e6d9c6;
+  border-radius: 15px;
+  background: #f7efe1;
+}
+
+.subscription-plan-identification .subscription-summary-heading {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.subscription-plan-identification > p {
+  margin: 0;
+  color: #564e3e;
+}
+
+.subscription-capacity {
+  flex-grow: 2;
+  border-color: #dbe4d7;
+  background: #f4f6ef;
+}
+
+.subscription-capacity h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #315443;
+}
+
+.subscription-capacity .workspace-capacity {
+  margin-bottom: 0;
+}
+
+.subscription-capacity .capacity-meter {
+  background: #fcfbf6;
+}
+
+.billing-workspace .subscription-backup {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-items: start;
+  align-items: center;
+}
+
+.subscription-backup strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.subscription-backup-error {
+  grid-column: 1 / -1;
+  color: #8c3f2c;
 }
 
 .billing-banner {
@@ -106,8 +209,22 @@
   margin-inline-start: auto;
 }
 
-.billing-plans {
+.billing-plans,
+.billing-activity {
   scroll-margin-top: 24px;
+}
+
+.billing-plans {
+  container-type: inline-size;
+}
+
+.billing-priority {
+  border-color: #d8e3d4;
+  background: #eff3e8;
+}
+
+.billing-priority h3 {
+  margin: 0;
 }
 
 .billing-section-heading {
@@ -129,7 +246,32 @@
 }
 
 .billing-workspace .plan-card {
-  border-radius: 16px;
+  gap: 3px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #faf4e9, var(--paper) 42%);
+}
+
+.billing-workspace .plan-card[data-plan="PRO"] {
+  background: linear-gradient(145deg, #eaf1e5, var(--paper) 42%);
+}
+
+.billing-workspace .plan-card[data-plan="ENTERPRISE"] {
+  background: linear-gradient(145deg, #f6e8db, var(--paper) 42%);
+}
+
+.billing-workspace .plan-card[data-plan="ENTERPRISE"] .billing-plan-icon {
+  color: #784832;
+  background: #f3e2ce;
+}
+
+.billing-plan-icon {
+  margin-bottom: 7px;
+}
+
+@container (min-width: 790px) {
+  .billing-plans .plan-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .billing-workspace .plan-card button,
@@ -200,9 +342,31 @@
   border-radius: 12px;
 }
 
-@media (max-width: 1050px) {
-  .billing-overview {
-    grid-template-columns: 1fr;
+@media (prefers-reduced-motion: no-preference) {
+  .billing-workspace .plan-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .billing-workspace .plan-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .billing-hero a,
+  .billing-ledger-row {
+    transition:
+      background 170ms ease,
+      color 170ms ease,
+      border-color 170ms ease;
+  }
+}
+
+@media (max-width: 840px) {
+  .billing-workspace .subscription-backup {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .subscription-backup button {
+    grid-column: 1 / -1;
   }
 }
 
@@ -214,7 +378,7 @@
 
   .billing-banner > div {
     flex: 1;
-    min-width: 180px;
+    min-width: min(165px, 100%);
   }
 
   .billing-ledger-row {

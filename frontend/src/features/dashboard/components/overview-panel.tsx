@@ -1,6 +1,14 @@
 "use client";
 
-import { MessageSquare, Star, ThumbsUp, TriangleAlert } from "lucide-react";
+import {
+  ChartNoAxesColumnIncreasing,
+  MapPin,
+  MessageSquare,
+  Star,
+  ThumbsUp,
+  TrendingUp,
+  TriangleAlert,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -23,10 +31,15 @@ const shortDate = new Intl.DateTimeFormat("en-GB", {
 export function OverviewPanel({ summary, scope }: { summary: OverviewSummary; scope: string }) {
   const { metrics, ratings, days, locations } = summary;
   const stats = [
-    { label: "Average rating", value: metrics.average?.toFixed(2) ?? "—", icon: Star },
-    { label: "Total responses", value: metrics.responses, icon: MessageSquare },
-    { label: "Positive ratings", value: metrics.positive, icon: ThumbsUp },
-    { label: "Needs attention", value: metrics.attention, icon: TriangleAlert },
+    {
+      label: "Average rating",
+      value: metrics.average?.toFixed(2) ?? "—",
+      icon: Star,
+      tone: "gold",
+    },
+    { label: "Total responses", value: metrics.responses, icon: MessageSquare, tone: "sage" },
+    { label: "Positive ratings", value: metrics.positive, icon: ThumbsUp, tone: "sage" },
+    { label: "Needs attention", value: metrics.attention, icon: TriangleAlert, tone: "clay" },
   ];
 
   return (
@@ -38,8 +51,8 @@ export function OverviewPanel({ summary, scope }: { summary: OverviewSummary; sc
         </p>
       </div>
       <dl className="overview-metrics" aria-label="Feedback metrics">
-        {stats.map(({ label, value, icon: Icon }) => (
-          <div className="panel overview-metric" key={label}>
+        {stats.map(({ label, value, icon: Icon, tone }) => (
+          <div className="panel overview-metric" key={label} data-tone={tone} data-motion="enter">
             <dt>
               <Icon size={16} aria-hidden="true" /> {label}
             </dt>
@@ -54,7 +67,9 @@ export function OverviewPanel({ summary, scope }: { summary: OverviewSummary; sc
       {metrics.responses > 0 ? (
         <div className="charts overview-charts">
           <section className="panel">
-            <h3>Rating distribution</h3>
+            <h3>
+              <ChartNoAxesColumnIncreasing size={19} aria-hidden="true" /> Rating distribution
+            </h3>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={ratings} accessibilityLayer>
                 <CartesianGrid vertical={false} stroke="#e6ebe1" />
@@ -72,7 +87,9 @@ export function OverviewPanel({ summary, scope }: { summary: OverviewSummary; sc
             </ResponsiveContainer>
           </section>
           <section className="panel">
-            <h3>Feedback over time</h3>
+            <h3>
+              <TrendingUp size={19} aria-hidden="true" /> Feedback over time
+            </h3>
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={days} accessibilityLayer>
                 <CartesianGrid vertical={false} stroke="#e6ebe1" />
@@ -108,7 +125,9 @@ export function OverviewPanel({ summary, scope }: { summary: OverviewSummary; sc
 
       {locations.length > 0 && (
         <section className="panel overview-branches">
-          <h3>Branch performance</h3>
+          <h3>
+            <MapPin size={18} aria-hidden="true" /> Branch performance
+          </h3>
           <div className="overview-table-wrap">
             <table>
               <thead>

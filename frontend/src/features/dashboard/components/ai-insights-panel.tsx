@@ -1,7 +1,11 @@
-"use client";
-import type { Report } from "../types";
-import { CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
-import "../styles/insights-readiness.css";
+import {
+  CircleAlert,
+  LoaderCircle,
+  MessageSquareText,
+  NotebookPen,
+  RotateCw,
+  Sparkles,
+} from "lucide-react";
 
 export type Readiness = {
   configured: boolean;
@@ -11,7 +15,6 @@ export type Readiness = {
 };
 
 export function AiInsightsPanel({
-  report,
   busy,
   readiness,
   scoped,
@@ -20,7 +23,6 @@ export function AiInsightsPanel({
   onRetry,
   onGenerate,
 }: {
-  report: Report | null;
   busy: boolean;
   readiness?: Readiness;
   scoped: boolean;
@@ -29,142 +31,87 @@ export function AiInsightsPanel({
   onRetry: () => void;
   onGenerate: () => void;
 }) {
-  const enough = (readiness?.commentCount ?? 0) >= 5;
-  const canGenerate = readiness?.configured && enough && !readiness.rangeTooLarge;
+  const required = 5;
+  const comments = readiness?.commentCount ?? 0;
+  const enough = comments >= required;
+  const ready = readiness?.configured && enough && !readiness.rangeTooLarge;
+  const guidance = readiness
+    ? readiness.rangeTooLarge
+      ? "Choose a shorter date range for a new report."
+      : enough
+        ? "This selection has enough written feedback."
+        : `Add ${required - comments} more usable ${required - comments === 1 ? "comment" : "comments"} in this date range. Ratings alone do not count.`
+    : checking
+      ? "Checking feedback in this date range…"
+      : scoped
+        ? "Report availability could not be checked."
+        : "Choose a branch and a valid date range.";
+
   return (
-    <section className="panel">
-      <h3>Turn feedback into action</h3>
-      <p className="muted">
-        Find recurring themes and suggested actions in written feedback for this branch.
-      </p>
-      <div className="insights-readiness">
-        {readiness ? (
-          <>
-            <p>
-              <strong>{readiness.commentCount > 500 ? "500+" : readiness.commentCount}</strong>{" "}
-              usable {readiness.commentCount === 1 ? "comment" : "comments"} ·{" "}
-              {readiness.responseCount} {readiness.responseCount === 1 ? "response" : "responses"}
-            </p>
-            {!readiness.configured && (
-              <div className="insights-connection-note" role="status">
-                <CircleAlert size={18} aria-hidden="true" />
-                <span>
-                  Gemini is disconnected. Ask your Spice Route administrator to connect it.
-                </span>
-              </div>
-            )}
-            {readiness.rangeTooLarge ? (
-              <p>Choose a shorter date range for a new report.</p>
-            ) : (
-              !enough && (
-                <p>
-                  Choose a date range with at least five usable comments. Ratings alone do not
-                  count.
-                </p>
-              )
-            )}
-          </>
-        ) : (
-          <p role="status">
-            {checking
-              ? "Checking feedback for this date range…"
-              : scoped
-                ? "Report availability could not be checked."
-                : "Choose a branch and date range."}
-          </p>
-        )}
-        <div className="insights-report-actions">
-          <button disabled={busy || checking || !canGenerate} onClick={onGenerate}>
-            {busy ? (
-              <LoaderCircle className="spin" size={18} aria-hidden="true" />
-            ) : (
-              <Sparkles size={18} aria-hidden="true" />
-            )}
-            {busy ? "Generating report…" : "Generate new report"}
-          </button>
-          {scoped && !checking && !readiness?.configured && (
-            <button type="button" className="secondary" onClick={onRetry}>
-              Check connection
-            </button>
-          )}
+    <section
+      className="panel insights-readiness"
+      aria-labelledby="insights-readiness-title"
+      data-motion="enter"
+    >
+      <div className="insights-section-heading">
+        <NotebookPen size={21} aria-hidden="true" />
+        <div>
+          <h2 id="insights-readiness-title">Report readiness</h2>
+          <p className="muted">Use written feedback to spot recurring themes in this branch.</p>
         </div>
-        {error && (
-          <p className="insights-report-error" role="alert">
-            {error}
-          </p>
+      </div>
+      {readiness && (
+        <dl className="insights-stats">
+          <div>
+            <dt>
+              <NotebookPen size={15} aria-hidden="true" /> Usable comments
+            </dt>
+            <dd>{comments > 500 ? "500+" : comments}</dd>
+          </div>
+          <div>
+            <dt>
+              <MessageSquareText size={15} aria-hidden="true" /> Total responses
+            </dt>
+            <dd>{readiness.responseCount}</dd>
+          </div>
+        </dl>
+      )}
+      <div className="insights-progress" role="status">
+        {readiness && !enough && !readiness.rangeTooLarge && (
+          <progress
+            aria-label="Usable comments toward report minimum"
+            max={required}
+            value={comments}
+          />
+        )}
+        <p>{busy ? "Analyzing guest comments and preparing your report…" : guidance}</p>
+      </div>
+      {readiness && !readiness.configured && (
+        <p className="insights-notice" role="status">
+          <CircleAlert size={18} aria-hidden="true" />
+          Gemini is unavailable. Ask your Spice Route administrator to connect it.
+        </p>
+      )}
+      {error && (
+        <p className="insights-notice insights-report-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="insights-report-actions">
+        <button type="button" disabled={busy || checking || !scoped || !ready} onClick={onGenerate}>
+          {busy ? (
+            <LoaderCircle className="spin" size={18} aria-hidden="true" />
+          ) : (
+            <Sparkles size={18} aria-hidden="true" />
+          )}
+          {busy ? "Generating report…" : "Generate new report"}
+        </button>
+        {scoped && !checking && !readiness?.configured && (
+          <button type="button" className="secondary" onClick={onRetry}>
+            <RotateCw size={16} aria-hidden="true" /> Check availability
+          </button>
         )}
       </div>
-      {report && (
-        <div className="ai-report">
-          <div className="ai-report-header">
-            <div>
-              <span className="ai-eyebrow">FEEDBACK ANALYSIS</span>
-              <h2>Customer sentiment</h2>
-              <p>Insights from your customer feedback</p>
-            </div>
-            <span className={`ai-sentiment ${report.sentiment.toLowerCase()}`}>
-              {report.sentiment}
-            </span>
-          </div>
-
-          <div className="ai-metrics">
-            <div className="ai-metric">
-              <span>Comments analyzed</span>
-              <strong>{report.commentCount}</strong>
-            </div>
-            <div className="ai-metric praise">
-              <span>Praise mentions</span>
-              <strong>
-                {report.topics.filter((t) => t.kind === "praise").reduce((n, t) => n + t.count, 0)}
-              </strong>
-            </div>
-            <div className="ai-metric complaint">
-              <span>Complaint mentions</span>
-              <strong>
-                {report.topics
-                  .filter((t) => t.kind === "complaint")
-                  .reduce((n, t) => n + t.count, 0)}
-              </strong>
-            </div>
-          </div>
-
-          <h3 className="ai-section-title">Key findings</h3>
-
-          <div className="ai-topics">
-            {report.topics.map((t, i) => (
-              <article className={`ai-topic ${t.kind}`} key={i}>
-                <div className="ai-topic-header">
-                  <div>
-                    <span className={`ai-topic-label ${t.kind}`}>
-                      {t.kind === "praise" ? "Positive feedback" : "Needs attention"}
-                    </span>
-                    <h3>{t.title}</h3>
-                  </div>
-                  <span className="ai-mention">
-                    {t.count} {t.count === 1 ? "mention" : "mentions"}
-                  </span>
-                </div>
-
-                <div className="ai-evidence">
-                  <span className="ai-eyebrow">CUSTOMER COMMENTS</span>
-                  {t.examples.map((x, j) => (
-                    <blockquote key={j}>{x}</blockquote>
-                  ))}
-                </div>
-
-                <div className="ai-recommendation">
-                  <span className="ai-eyebrow">RECOMMENDED ACTION</span>
-                  <p>{t.suggestion}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <p className="ai-report-footer">
-            Based on submitted customer comments. A comment may contribute to multiple findings.
-          </p>
-        </div>
-      )}
     </section>
   );
 }

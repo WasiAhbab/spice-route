@@ -9,33 +9,23 @@ import { useRouter } from "next/navigation";
 import type { Overview, Row, TableRow } from "../types";
 import type { Subscription } from "@/features/billing/types";
 import { ApiError, request } from "@/lib/api";
+import { MapPin, UsersRound } from "lucide-react";
+import { WorkspaceIntro } from "./workspace-intro";
 
 export function RestaurantSection() {
   const w = useWorkspace();
   const owner = w.session?.role === "OWNER";
-  const directory = useWorkspaceQuery<Overview>(owner ? "/manage/directory" : null);
+  const directory = useWorkspaceQuery<Overview>(owner ? "/manage/directory" : null, true);
   const subscription = useWorkspaceQuery<Subscription>(owner ? "/manage/subscription" : null);
-  if (directory.error) {
-    return (
-      <div className="overview-state panel" role="alert">
-        <p>{directory.error}</p>
-        <button type="button" className="secondary" onClick={directory.retry}>
-          Retry directory
-        </button>
-      </div>
-    );
-  }
-  if (owner && !directory.data) {
-    return <p role="status">Loading restaurants…</p>;
-  }
   return (
     <RestaurantPanel
       overview={directory.data ?? w.overview}
       restaurant={w.restaurant}
       owner={owner}
+      loading={owner && !directory.data && directory.loading}
+      error={directory.error}
+      retry={directory.retry}
       capacity={subscription.data}
-      busy={w.busy}
-      add={w.add}
       refresh={w.refresh}
       onOpenBranch={w.chooseBranch}
     />
@@ -99,28 +89,55 @@ export function TableSection() {
 }
 export function ManagerSection() {
   const w = useWorkspace();
+  const owner = w.session?.role === "OWNER";
+  const branch = w.overview.branches.find((item) => item.id === w.branch);
   const query = useWorkspaceQuery<Row[]>(
-    w.branch && w.session?.role === "OWNER" ? `/manage/managers/${w.branch}` : null,
+    owner && branch ? `/manage/managers/${branch.id}` : null,
+    true,
   );
-  if (w.session?.role !== "OWNER") return <p>Owner access required.</p>;
+  if (!owner) return <p>Owner access required.</p>;
   return (
-    <>
-      <ScopeSelector />
-      {query.loading && !query.data ? (
-        <p>Loading managers…</p>
+    <div className="workspace-management">
+      <WorkspaceIntro
+        title="Branch leadership"
+        description="Create manager accounts and choose which locations each person can access."
+        icon={UsersRound}
+        tone="garden"
+      />
+      <section className="panel workspace-card manager-scope" aria-labelledby="manager-scope-title">
+        <div className="workspace-card-heading">
+          <h2 id="manager-scope-title">
+            <MapPin size={19} aria-hidden="true" /> Choose a location
+          </h2>
+        </div>
+        <ScopeSelector />
+      </section>
+      {!branch ? (
+        <div className="panel workspace-empty" role="status">
+          <strong>Choose an active branch</strong>
+          <p>Manager accounts are created for an individual branch.</p>
+        </div>
       ) : query.error ? (
-        <button onClick={query.retry}>Retry managers</button>
+        <div className="panel workspace-empty" role="alert">
+          <p>{query.error}</p>
+          <button type="button" className="secondary" onClick={query.retry}>
+            Retry managers
+          </button>
+        </div>
+      ) : !query.data ? (
+        <p className="panel workspace-empty" role="status">
+          Loading managers…
+        </p>
       ) : (
         <ManagerPanel
-          managers={query.data || []}
-          branches={w.overview.branches}
-          branch={w.branch}
-          busy={w.busy}
-          add={w.add}
+          key={branch.id}
+          managers={query.data}
+          locations={w.overview}
+          branch={branch}
           refresh={w.refresh}
         />
       )}
-    </>
+    </div>
   );
 }
 export function SettingsSection() {

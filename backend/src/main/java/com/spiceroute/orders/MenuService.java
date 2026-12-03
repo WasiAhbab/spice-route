@@ -56,30 +56,16 @@ public class MenuService {
                         () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu not found"));
     }
 
-    public List<Map<String, Object>> publicMenu(UUID tableToken) {
-        UUID branchId =
-                db
-                        .query(
-                                "select t.branch_id from restaurant_tables t join usable_tables ut"
-                                    + " on ut.id=t.id join usable_branches ub on ub.id=t.branch_id"
-                                    + " where t.token=? and t.active",
-                                (rs, n) -> rs.getObject(1, UUID.class),
-                                tableToken)
-                        .stream()
-                        .findFirst()
-                        .orElseThrow(
-                                () ->
-                                        new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND, "Menu not found"));
-        return branchMenu(branchId);
+    public List<Map<String, Object>> publicMenu(UUID tableToken, boolean includeOutOfStock) {
+        return branchMenu(publicBranchId(tableToken), includeOutOfStock);
     }
 
     public List<Map<String, Object>> branchMenu(AuthService.Actor actor, UUID branchId) {
         access.branch(actor, branchId);
-        return branchMenu(branchId);
+        return branchMenu(branchId, false);
     }
 
-    public List<Map<String, Object>> branchMenu(UUID branchId) {
+    private List<Map<String, Object>> branchMenu(UUID branchId, boolean includeOutOfStock) {
         return db.query(
                 """
 select m.id, m.name, m.category, m.description, coalesce(bm.price_override,m.base_price) price,
@@ -88,11 +74,12 @@ select m.id, m.name, m.category, m.description, coalesce(bm.price_override,m.bas
 from branches b join menu_items m on m.restaurant_id=b.restaurant_id
 left join branch_menu bm on bm.branch_id=b.id and bm.item_id=m.id
 left join menu_item_photos p on p.item_id=m.id
-where b.id=? and m.active and coalesce(bm.available,true)
+where b.id=? and m.active and (? or coalesce(bm.available,true))
 order by m.category,m.name
 """,
                 OrderRows.JSON_COLUMNS,
-                branchId);
+                branchId,
+                includeOutOfStock);
     }
 
     public List<Map<String, Object>> allBranchMenu(AuthService.Actor actor, UUID branchId) {
@@ -191,12 +178,37 @@ order by m.category,m.name
     @Transactional
     public void branchUpdate(
             AuthService.Actor actor, UUID branchId, UUID itemId, BranchItemUpdate update) {
+        UUID restaurantId = editableBranchItem(actor, branchId, itemId);
+        if (update.priceOverride() != null && update.priceOverride().signum() < 0)
+            throw new IllegalArgumentException("Price cannot be negative");
+        db.update(
+                """
+                insert into branch_menu(branch_id,restaurant_id,item_id,available,price_override,updated_at)
+                values(?,?,?,?,?,now())
+                on conflict(branch_id,item_id) do update set
+                    available=excluded.available,price_override=excluded.price_override,updated_at=now()
+                """,
+                branchId, restaurantId, itemId, update.available(), update.priceOverride());
+    }
+
+    @Transactional
+    public void updateStock(AuthService.Actor actor, UUID branchId, UUID itemId, boolean available) {
+        UUID restaurantId = editableBranchItem(actor, branchId, itemId);
+        db.update(
+                """
+                insert into branch_menu(branch_id,restaurant_id,item_id,available,updated_at)
+                values(?,?,?,?,now())
+                on conflict(branch_id,item_id) do update set available=excluded.available,updated_at=now()
+                """,
+                branchId, restaurantId, itemId, available);
+    }
+
+    private UUID editableBranchItem(AuthService.Actor actor, UUID branchId, UUID itemId) {
         access.branch(actor, branchId);
-        db.queryForList("select id from branches where id=? for update", branchId);
         UUID restaurantId =
                 db
                         .query(
-                                "select restaurant_id from branches where id=?",
+                                "select restaurant_id from branches where id=? for update",
                                 (rs, n) -> rs.getObject(1, UUID.class),
                                 branchId)
                         .stream()
@@ -209,18 +221,7 @@ order by m.category,m.name
                         restaurantId)
                 == 0)
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found");
-        if (update.priceOverride() != null && update.priceOverride().signum() < 0)
-            throw new IllegalArgumentException("Price cannot be negative");
-        db.update(
-                """
-insert into branch_menu(branch_id,restaurant_id,item_id,available,price_override,updated_at) values(?,?,?,?,?,now())
-on conflict(branch_id,item_id) do update set available=excluded.available,price_override=excluded.price_override,updated_at=now()
-""",
-                branchId,
-                restaurantId,
-                itemId,
-                update.available(),
-                update.priceOverride());
+        return restaurantId;
     }
 
     public List<Map<String, Object>> recommendationAnalytics(

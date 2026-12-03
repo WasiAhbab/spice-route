@@ -1,0 +1,114 @@
+.menu-category-picker {
+  min-width: 0;
+}
+.menu-category-header {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  gap: 8px;
+}
+.menu-category-header :is(h2, h3) {
+  margin: 0;
+}
+.menu-category-arrows {
+  display: flex;
+  gap: 5px;
+}
+.menu-category-arrows button {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.menu-category-rail {
+  display: flex;
+  gap: clamp(4px, 1vw, 10px);
+  overflow-x: auto;
+  padding: 4px 4px 10px;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #b9c9b6 transparent;
+}
+.menu-category-rail button {
+  flex: 0 0 clamp(104px, 14vw, 120px);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  align-items: start;
+  min-height: 108px;
+  padding: 4px 6px 10px;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.24;
+  scroll-snap-align: start;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+.menu-category-label {
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+  text-wrap: balance;
+}
+.menu-category-label[data-long="true"] {
+  font-size: 0.75rem;
+}
+.menu-category-rail button:is(:hover, :focus-visible):not(:disabled) {
+  transform: none;
+  background: #f1f1e8;
+  color: #1e422f;
+}
+.menu-category-rail button[aria-pressed="true"],
+.menu-category-rail button[aria-pressed="true"]:hover {
+  border-color: #b6ccaf;
+  background: #e9f0e3;
+  color: #204b36;
+}
+.menu-category-rail small {
+  color: #586959;
+  font-size: 0.72rem;
+}
+.category-art {
+  display: block;
+  flex: none;
+  width: 78px;
+  aspect-ratio: 1;
+  background-image: url("/images/menu-category-atlas.webp");
+  background-size: 400% 400%;
+  background-repeat: no-repeat;
+  transition: transform 260ms cubic-bezier(0.2, 0.75, 0.25, 1.2);
+}
+.menu-category-rail button:is(:hover, :focus-visible) .category-art {
+  transform: translateY(-2px) scale(1.08);
+}
+.menu-category-rail[data-counts="true"] .category-art {
+  width: 66px;
+}
+.menu-group-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.menu-group-heading .category-art {
+  width: 43px;
+}
+.menu-group-heading :is(h2, h3) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-category-rail button,
+  .category-art {
+    transition: none;
+  }
+  .menu-category-rail button:is(:hover, :focus-visible) .category-art {
+    transform: none;
+  }
+}

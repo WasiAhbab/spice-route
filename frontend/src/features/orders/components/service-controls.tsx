@@ -1,6 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Clock3,
+  ConciergeBell,
+  PauseCircle,
+  PlayCircle,
+  ReceiptText,
+  XCircle,
+} from "lucide-react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
@@ -29,6 +39,15 @@ export function ServiceControls({ branch }: { branch: string }) {
     topic: `orders:${branch}`,
   });
   const paused = settings.data?.qr_orders_paused;
+  const counts = shift.data?.tickets;
+  const stats = counts
+    ? [
+        { label: "Served", value: counts.served, Icon: ConciergeBell },
+        { label: "In progress", value: counts.in_progress, Icon: Clock3 },
+        { label: "Canceled", value: counts.cancelled, Icon: XCircle },
+        { label: "Value served", value: money(counts.served_total), Icon: ReceiptText },
+      ]
+    : [];
 
   function toggle() {
     if (paused === undefined) return;
@@ -93,7 +112,9 @@ export function ServiceControls({ branch }: { branch: string }) {
     <section className="order-panel service-shift">
       <div className="service-floor-head">
         <div>
-          <h2>Shift summary</h2>
+          <h2>
+            <ClipboardList size={20} aria-hidden="true" /> Shift summary
+          </h2>
           <p>Ticket totals and closed table checks for the selected day.</p>
         </div>
         <button
@@ -102,12 +123,23 @@ export function ServiceControls({ branch }: { branch: string }) {
           disabled={paused === undefined}
           onClick={toggle}
         >
+          {paused ? (
+            <PlayCircle size={17} aria-hidden="true" />
+          ) : (
+            <PauseCircle size={17} aria-hidden="true" />
+          )}
           {paused ? "Resume QR orders" : "Pause QR orders"}
         </button>
       </div>
-      {paused && <p role="status">Guest QR ordering is paused.</p>}
+      {paused && (
+        <p className="service-pause-notice" role="status">
+          <PauseCircle size={17} aria-hidden="true" /> Guest QR ordering is paused.
+        </p>
+      )}
       <label>
-        Service date (Dhaka time)
+        <span className="service-date-label">
+          <CalendarDays size={16} aria-hidden="true" /> Service date (Dhaka time)
+        </span>
         <input
           type="date"
           value={date || shift.data?.date || ""}
@@ -123,22 +155,15 @@ export function ServiceControls({ branch }: { branch: string }) {
       {shift.data && (
         <>
           <dl className="service-shift-stats">
-            <div>
-              <dt>Served</dt>
-              <dd>{shift.data.tickets.served}</dd>
-            </div>
-            <div>
-              <dt>In progress</dt>
-              <dd>{shift.data.tickets.in_progress}</dd>
-            </div>
-            <div>
-              <dt>Canceled</dt>
-              <dd>{shift.data.tickets.cancelled}</dd>
-            </div>
-            <div>
-              <dt>Value served</dt>
-              <dd>{money(shift.data.tickets.served_total)}</dd>
-            </div>
+            {stats.map(({ label, value, Icon }) => (
+              <div key={label}>
+                <dt>
+                  <Icon size={15} aria-hidden="true" />
+                  {label}
+                </dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
           </dl>
           {shift.data.closed_checks.length ? (
             <details>

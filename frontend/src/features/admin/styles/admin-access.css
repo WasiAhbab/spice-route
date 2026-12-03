@@ -180,7 +180,7 @@
 }
 
 .platform-shell .admin-sidebar {
-  background: #1b352b;
+  background: radial-gradient(ellipse at 12% 0%, #3a5540, transparent 45%), var(--olive-dark);
   color: #faf2e4;
   scrollbar-width: thin;
 }
@@ -196,14 +196,15 @@
   background: #fff2;
 }
 .platform-shell .admin-sidebar .nav.selected {
-  color: #193529;
-  background: #dbe9d4;
+  color: var(--olive-dark);
+  background: linear-gradient(105deg, #e9e7d3, #d4e1ca);
 }
 .platform-content .panel {
-  border-radius: 17px;
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-surface);
 }
 .platform-content > h1 {
-  letter-spacing: -0.065em;
+  letter-spacing: -0.045em;
 }
 
 .platform-shell .admin-sidebar .brand {

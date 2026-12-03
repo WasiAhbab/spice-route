@@ -1,6 +1,14 @@
 import Image from "next/image";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Check, ConciergeBell } from "lucide-react";
+
+const headlineItalic = localFont({
+  src: "../../../app/fonts/fraunces-italic.woff2",
+  style: "italic",
+  weight: "400 600",
+  display: "swap",
+});
 
 export function Hero() {
   return (
@@ -8,7 +16,8 @@ export function Hero() {
       <div className="marketing-hero-copy">
         <p className="marketing-kicker">For restaurants and their teams</p>
         <h1 id="marketing-title">
-          <span>Good service</span> <span>starts at</span> <em>the table.</em>
+          <span>Good service</span> <span>starts at</span>{" "}
+          <em className={headlineItalic.className}>the table.</em>
         </h1>
         <p className="marketing-lead">
           QR menus, live kitchen tickets, and guest feedback in one workspace. Give your team a

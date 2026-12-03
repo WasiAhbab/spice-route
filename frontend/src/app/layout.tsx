@@ -5,6 +5,7 @@ import "@/styles/guest-fields.css";
 import "@/styles/directory-details.css";
 import "@/styles/feedback-validation.css";
 import "@/styles/brand.css";
+import "@/styles/brand-visuals.css";
 import "@/styles/motion.css";
 import "@/styles/week4.css";
 import "@/features/billing/styles/subscription.css";
@@ -12,6 +13,21 @@ import "@/features/billing/styles/week5.css";
 import "@/features/admin/styles/admin-access.css";
 import { ToastProvider } from "@/components/ui/toast";
 import type { Metadata } from "next";
+import localFont from "next/font/local";
+
+const interfaceFont = localFont({
+  src: "./fonts/dm-sans.woff2",
+  weight: "400 700",
+  variable: "--font-interface",
+  display: "swap",
+});
+
+const displayFont = localFont({
+  src: "./fonts/fraunces.woff2",
+  weight: "400 700",
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Spice Route | Guest experience",
@@ -20,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${interfaceFont.variable} ${displayFont.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

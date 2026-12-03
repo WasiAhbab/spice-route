@@ -1,31 +1,49 @@
-import { Building2, Grid2X2, MapPin } from "lucide-react";
+import { MapPinned, Store, UtensilsCrossed } from "lucide-react";
 import type { Plan } from "../plan-catalog";
 import "../styles/plan-capacity.css";
 
 export function PlanCapacity({ plan }: { plan: Plan }) {
   const limits = [
-    { label: "Restaurants", value: plan.restaurants, scope: "Per workspace", icon: Building2 },
     {
+      kind: "restaurants",
+      label: "Restaurants",
+      value: plan.restaurants,
+      scope: "Workspace limit",
+      icon: Store,
+    },
+    {
+      kind: "branches",
       label: "Branches",
       value: plan.restaurants * plan.branchesPerRestaurant,
-      scope: `${plan.branchesPerRestaurant} per restaurant`,
-      icon: MapPin,
+      scope: `Up to ${plan.branchesPerRestaurant} per restaurant`,
+      icon: MapPinned,
     },
-    { label: "Tables", value: plan.tablesPerWorkspace, scope: "Per workspace", icon: Grid2X2 },
+    {
+      kind: "tables",
+      label: "Tables",
+      value: plan.tablesPerWorkspace,
+      scope: "Across all branches",
+      icon: UtensilsCrossed,
+    },
   ];
   return (
-    <dl className="plan-capacity" aria-label="Plan limits">
-      {limits.map(({ label, value, scope, icon: Icon }) => (
-        <div key={label}>
-          <dt>
-            <Icon size={14} aria-hidden="true" /> {label}
-          </dt>
-          <dd>
-            <strong>{value}</strong>
-            <small>{scope}</small>
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="plan-capacity">
+      <dl className="plan-limit-grid" aria-label="Plan limits">
+        {limits.map(({ kind, label, value, scope, icon: Icon }) => (
+          <div className="plan-limit" data-kind={kind} key={kind}>
+            <dt>
+              <span className="plan-limit-icon">
+                <Icon size={16} strokeWidth={1.85} aria-hidden="true" />
+              </span>
+              {label}
+            </dt>
+            <dd>
+              <strong>{value}</strong>
+              <small>{scope}</small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

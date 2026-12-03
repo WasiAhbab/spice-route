@@ -36,7 +36,7 @@
   [data-motion="enter"],
   [data-revealed="true"],
   .motion-ink {
-    animation: motion-enter 320ms var(--motion-out) backwards;
+    animation: motion-enter 280ms var(--motion-out) backwards;
   }
 
   .motion-stamp {
@@ -51,26 +51,26 @@
   }
 
   .marketing-hero-copy > * {
-    animation: motion-enter 680ms var(--motion-film) backwards;
+    animation: motion-enter 530ms var(--motion-film) backwards;
   }
   .marketing-hero-copy > :nth-child(2) {
-    animation-delay: 85ms;
+    animation-delay: 55ms;
   }
   .marketing-hero-copy > :nth-child(3) {
-    animation-delay: 145ms;
+    animation-delay: 100ms;
   }
   .marketing-hero-copy > :nth-child(4) {
-    animation-delay: 205ms;
+    animation-delay: 150ms;
   }
   .marketing-hero-copy > :nth-child(5) {
-    animation-delay: 250ms;
+    animation-delay: 190ms;
   }
 
   .marketing-hero-image > img {
-    animation: motion-film 1050ms var(--motion-film) backwards;
+    animation: motion-film 820ms var(--motion-film) backwards;
   }
   .marketing-photo-note {
-    animation: motion-enter 530ms 430ms var(--motion-out) backwards;
+    animation: motion-enter 460ms 300ms var(--motion-out) backwards;
   }
   .auth-art-caption {
     animation: motion-enter 580ms 120ms var(--motion-out) backwards;
@@ -81,10 +81,10 @@
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background: #2d4938;
+    background: linear-gradient(100deg, #211b0f00, #34271250);
     transform: scaleX(0);
     transform-origin: right;
-    animation: motion-curtain 850ms var(--motion-film) backwards;
+    animation: motion-curtain 540ms var(--motion-film) backwards;
   }
 
   .resource-dialog[open] {
@@ -110,8 +110,8 @@
 
 @keyframes motion-enter {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    opacity: 0.5;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -160,12 +160,10 @@
 }
 @keyframes motion-film {
   from {
-    transform: scale(1.095);
-    filter: brightness(0.78);
+    transform: scale(1.065);
   }
   to {
     transform: none;
-    filter: none;
   }
 }
 @keyframes motion-curtain {

@@ -39,10 +39,6 @@
   align-items: flex-start;
 }
 
-.catalog-item-details h3 {
-  overflow-wrap: anywhere;
-}
-
 .menu-photo-editor {
   display: grid;
   gap: 10px;

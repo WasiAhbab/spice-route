@@ -11,6 +11,8 @@ import java.util.UUID;
 
 @RestController
 public class MenuController {
+    public record StockUpdate(Boolean available) {}
+
     private final MenuService menus;
     private final RecommendationService recommendations;
     private final MenuModifiers modifiers;
@@ -28,8 +30,9 @@ public class MenuController {
     }
 
     @GetMapping("/api/public/menu/{tableToken}")
-    Object publicMenu(@PathVariable UUID tableToken) {
-        return menus.publicMenu(tableToken);
+    Object publicMenu(@PathVariable UUID tableToken,
+                      @RequestParam(defaultValue = "false") boolean includeOutOfStock) {
+        return menus.publicMenu(tableToken, includeOutOfStock);
     }
 
     @GetMapping("/api/menu/branches/{branchId}")
@@ -80,6 +83,17 @@ public class MenuController {
             @PathVariable UUID itemId,
             @RequestBody MenuService.BranchItemUpdate update) {
         menus.branchUpdate(actor, branchId, itemId, update);
+        return Map.of("ok", true);
+    }
+
+    @PatchMapping("/api/menu/branches/{branchId}/items/{itemId}/stock")
+    Object branchStock(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID branchId,
+            @PathVariable UUID itemId,
+            @RequestBody StockUpdate update) {
+        if (update.available() == null) throw new IllegalArgumentException("Choose a stock status");
+        menus.updateStock(actor, branchId, itemId, update.available());
         return Map.of("ok", true);
     }
 
