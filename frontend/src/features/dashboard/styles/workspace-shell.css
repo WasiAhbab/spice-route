@@ -191,6 +191,9 @@
   border-radius: 999px;
   background: #dbe4d7;
 }
+.route-section-loading {
+  color: var(--muted);
+}
 
 @media (max-width: 780px) {
   .route-dashboard {

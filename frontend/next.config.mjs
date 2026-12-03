@@ -1,9 +1,12 @@
+import { fileURLToPath } from "node:url";
+
 const backendUrl = (process.env.BACKEND_URL || "http://localhost:8080").replace(/\/$/, "");
 
 /** @type {import("next").NextConfig} */
 const config = {
   poweredByHeader: false,
   devIndicators: false,
+  turbopack: { root: fileURLToPath(new URL(".", import.meta.url)) },
   async rewrites() {
     return [{ source: "/api/spice/:path*", destination: `${backendUrl}/api/:path*` }];
   },
