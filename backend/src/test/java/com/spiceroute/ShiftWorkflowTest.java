@@ -67,6 +67,39 @@ class ShiftWorkflowTest {
     @Autowired ObjectMapper json;
 
     @Test
+    void stockControlsKeepBranchPricingAndExposeUnavailableItemsOnlyWhenRequested() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner();
+        String branchItem = "/api/menu/branches/{branch}/items/{item}";
+        String publicMenu = "/api/public/menu/{token}";
+        menu.branchUpdate(owner.actor(), fixture.branch(), fixture.item(),
+            new MenuService.BranchItemUpdate(true, new BigDecimal("225.50")));
+
+        mvc.perform(patch(branchItem + "/stock", fixture.branch(), fixture.item())
+            .header("Authorization", owner.session()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"available\":false}")).andExpect(status().isOk());
+        mvc.perform(get(publicMenu, fixture.token()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get(publicMenu, fixture.token()).param("includeOutOfStock", "true"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].available").value(false))
+            .andExpect(jsonPath("$[0].price").value(225.5));
+
+        var lines = List.of(new OrderService.RequestedItem(fixture.item(), 1));
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> orders.placeForStaff(owner.actor(), fixture.branch(), "out-of-stock-order",
+                new OrderService.CreateOrder(lines, ""))).getStatusCode().value());
+        mvc.perform(patch(branchItem + "/stock", fixture.branch(), fixture.item())
+            .header("Authorization", restaurant().owner().session()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"available\":true}")).andExpect(status().isForbidden());
+        mvc.perform(patch(branchItem + "/stock", fixture.branch(), fixture.item())
+            .header("Authorization", owner.session()).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"available\":true}")).andExpect(status().isOk());
+        mvc.perform(get(publicMenu, fixture.token()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].available").value(true))
+            .andExpect(jsonPath("$[0].price").value(225.5));
+    }
+
+    @Test
     void visitSharesRoundsCorrectsTotalsAndRecoversTheOriginalSubmissionAfterClose() throws Exception {
         var fixture = restaurant();
         var owner = fixture.owner().actor();
