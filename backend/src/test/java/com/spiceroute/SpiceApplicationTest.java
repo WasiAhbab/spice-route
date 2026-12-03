@@ -101,7 +101,6 @@ class SpiceApplicationTest {
 
         UUID staffOrder=(UUID)order.get("id");
         jdbc.update("update restaurant_orders set status='SERVED' where id=?",staffOrder);
-        var ratings=new com.spiceroute.orders.OrderFeedbackController.Ratings(5,4,5,5,5,"Good service");
         var feedbackRequest=org.springframework.test.web.servlet.request.MockMvcRequestBuilders
             .post("/api/public/feedback/order/"+publicToken).contentType(org.springframework.http.MediaType.APPLICATION_JSON)
             .content(json.writeValueAsString(Map.of("food",5,"environment",4,"staff",5,"overall",5,"waiter",5,"comment","Good service")));

@@ -167,6 +167,115 @@ class ShiftWorkflowTest {
     }
 
     @Test
+    void orderFeedbackAcceptsEitherOptionalContactFieldAndKeepsBothPrivate() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner().actor();
+        var request = new OrderService.CreateOrder(List.of(new OrderService.RequestedItem(fixture.item(), 1)), "");
+        String path = "/api/public/feedback/order/{token}";
+        var payloads = List.of(
+            Map.of("overall", 5),
+            Map.of("overall", 5, "name", "নুসরাত"),
+            Map.of("overall", 5, "phone", "+12025550123"),
+            Map.of("overall", 5, "name", " Marie   Nguyen ", "phone", "+8801712345678"),
+            Map.of("overall", 5, "name", "Ignored", "phone", "+12025550123"));
+        var names = java.util.Arrays.asList(null, "নুসরাত", null, "Marie Nguyen", null);
+        var phones = java.util.Arrays.asList(null, null, "+12025550123", "+8801712345678", null);
+
+        for (int i = 0; i < payloads.size(); i++) {
+            boolean collect = i < payloads.size() - 1;
+            if (!collect) db.update("update restaurants set collect_contact=false where owner_id=?", owner.id());
+            var order = orders.placeForStaff(owner, fixture.branch(), "contact-review-" + i, request);
+            markServed(owner, id(order));
+            Object token = order.get("public_token");
+            mvc.perform(get(path, token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.collectContact").value(collect));
+            if (i == 0) {
+                mvc.perform(post(path, token).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"overall\":5,\"name\":\"Marie9\"}")).andExpect(status().isBadRequest());
+                mvc.perform(post(path, token).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"overall\":5,\"phone\":\"+1202ABC0123\"}")).andExpect(status().isBadRequest());
+            }
+            mvc.perform(post(path, token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(payloads.get(i)))).andExpect(status().isOk());
+            var saved = db.queryForMap("select customer_name,phone from feedback where order_id=?", id(order));
+            assertEquals(names.get(i), saved.get("customer_name"));
+            assertEquals(phones.get(i), saved.get("phone"));
+            mvc.perform(get(path, token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewed").value(true))
+                .andExpect(jsonPath("$.name").doesNotExist())
+                .andExpect(jsonPath("$.customer_name").doesNotExist())
+                .andExpect(jsonPath("$.phone").doesNotExist());
+        }
+    }
+
+    @Test
+    void ownerPerformanceSeparatesActualDeliveriesFromNamedReviewsAndCountsReviewProgress() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner();
+        var assigned = waiter(fixture.branch());
+        var server = waiter(fixture.branch());
+        var manager = account("MANAGER");
+        db.update("insert into branch_assignments(user_id,branch_id) values (?,?)", manager.actor().id(), fixture.branch());
+        var secondManager = account("MANAGER");
+        assertThrows(org.springframework.dao.DuplicateKeyException.class, () -> db.update(
+            "insert into branch_assignments(user_id,branch_id) values (?,?)", secondManager.actor().id(), fixture.branch()));
+        var lines = List.of(new OrderService.RequestedItem(fixture.item(), 1));
+        var order = orders.placeForStaff(assigned.actor(), fixture.branch(), "different-serving-waiter",
+            new OrderService.CreateOrder(lines, ""));
+        markServed(server.actor(), id(order));
+        mvc.perform(post("/api/public/feedback/order/{token}", order.get("public_token"))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"overall\":5,\"waiter\":3}"))
+            .andExpect(status().isOk());
+
+        var visit = visits.open(owner.actor(), fixture.branch(), fixture.table());
+        var guestOrder = orders.placeFromQr(fixture.token(), "qr-serving-waiter",
+            new OrderService.CreateOrder(lines, "", null, (String) visit.get("code"), null));
+        var guestToken = guestOrder.get("public_token");
+        UUID guestId = db.queryForObject("select id from restaurant_orders where public_token=?", UUID.class, guestToken);
+        markServed(server.actor(), guestId);
+        mvc.perform(get("/api/public/feedback/order/{token}", guestToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.waiterName").value(server.actor().name()));
+        mvc.perform(post("/api/public/feedback/order/{token}", guestToken)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"overall\":3,\"waiter\":5}"))
+            .andExpect(status().isOk());
+        UUID feedbackId = db.queryForObject("select id from feedback where order_id=?", UUID.class, guestId);
+        mvc.perform(patch("/api/analytics/feedback/{id}/review", feedbackId)
+            .param("branch", fixture.branch().toString()).header("Authorization", owner.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"IN_REVIEW\",\"version\":0}"))
+            .andExpect(status().isOk());
+
+        String path = "/api/staff/branches/{branch}/performance";
+        var result = mvc.perform(get(path, fixture.branch()).header("Authorization", owner.session()))
+            .andExpect(status().isOk()).andReturn();
+        var byWaiter = new java.util.HashMap<UUID, JsonNode>();
+        for (var row : json.readTree(result.getResponse().getContentAsByteArray())) {
+            byWaiter.put(UUID.fromString(row.path("id").asText()), row);
+        }
+        var entry = byWaiter.get(assigned.actor().id());
+        assertEquals(0, entry.path("delivered_orders").asInt());
+        assertEquals(1, entry.path("reviews_received").asInt());
+        assertEquals(0, entry.path("reviews_reviewed").asInt());
+        assertEquals(1, entry.path("rating_3").asInt());
+        var dispatched = byWaiter.get(server.actor().id());
+        assertEquals(2, dispatched.path("delivered_orders").asInt());
+        assertEquals(1, dispatched.path("reviews_received").asInt());
+        assertEquals(1, dispatched.path("reviews_reviewed").asInt());
+        assertEquals(5.0, dispatched.path("average_rating").asDouble());
+        assertEquals(1, dispatched.path("rating_5").asInt());
+
+        db.update("update restaurant_orders set created_at=now()-interval '7 days' where id=?", guestId);
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka")).toString();
+        mvc.perform(get(path, fixture.branch()).header("Authorization", owner.session())
+            .param("from", today).param("to", today)).andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].delivered_orders", org.hamcrest.Matchers.containsInAnyOrder(0, 2)))
+            .andExpect(jsonPath("$[*].reviews_received", org.hamcrest.Matchers.contains(1, 1)));
+        mvc.perform(get(path, fixture.branch()).header("Authorization", manager.session()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(path, fixture.branch()).header("Authorization", restaurant().owner().session()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void catalogPhotoIsOwnerManagedPublishedAndReplacedWithoutKeepingTheUpload() throws Exception {
         var fixture = restaurant();
         var other = restaurant();
@@ -315,7 +424,7 @@ class ShiftWorkflowTest {
         var credentials = new AuthService.Credentials(UUID.randomUUID() + "@example.test", "ExamplePass123!", role);
         UUID id = auth.createUser(credentials, role);
         String session = switch (role) {
-            case "OWNER" -> "Bearer " + auth.login(credentials).token();
+            case "OWNER", "MANAGER" -> "Bearer " + auth.login(credentials).token();
             case "WAITER" -> "Bearer " + auth.loginWaiter(credentials).token();
             default -> "";
         };

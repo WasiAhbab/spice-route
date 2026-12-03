@@ -130,6 +130,40 @@
   outline-offset: 2px;
 }
 
+.order-review-contact {
+  min-inline-size: 0;
+  margin: 4px 0 0;
+  padding: 12px 15px 16px;
+  border: 1px solid #dbe3d6;
+  border-radius: 16px;
+  background: #f2f5ed;
+}
+
+.order-review-contact legend {
+  padding: 0 7px;
+  color: #234132;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.order-review-contact > p {
+  margin: 0 0 17px;
+  color: #506253;
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.order-review-contact .guest-contact-fields label {
+  color: #234132;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.order-review-contact .guest-contact-fields :is(input, select) {
+  background-color: #fffdf9;
+  font-size: 1rem;
+}
+
 .order-review-submit {
   justify-content: center;
   min-height: 49px;

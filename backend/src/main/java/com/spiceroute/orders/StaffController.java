@@ -3,6 +3,8 @@ package com.spiceroute.orders;
 import com.spiceroute.security.AccessService;
 import com.spiceroute.security.AuthService;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -102,6 +104,66 @@ left join lateral (
                         where a.branch_id=? order by u.name
                         """,
                 args.toArray());
+    }
+
+    @GetMapping("/branches/{branchId}/performance")
+    List<Map<String, Object>> performance(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID branchId,
+            @RequestParam(required = false) LocalDate from,
+            @RequestParam(required = false) LocalDate to) {
+        access.owner(actor);
+        access.branch(actor, branchId);
+        if (from != null && to != null && from.isAfter(to))
+            throw new IllegalArgumentException("From date must not be after To date");
+        var zone = ZoneId.of("Asia/Dhaka");
+        var start = from == null ? null : from.atStartOfDay(zone).toOffsetDateTime();
+        var end = to == null ? null : to.plusDays(1).atStartOfDay(zone).toOffsetDateTime();
+        return db.queryForList("""
+                with scope as (
+                    select cast(? as uuid) branch_id, cast(? as timestamptz) start_at,
+                           cast(? as timestamptz) end_at
+                ), deliveries as (
+                    select e.actor_id waiter_id, count(distinct o.id) delivered_orders
+                    from scope s
+                    join restaurant_orders o on o.branch_id=s.branch_id and o.status='SERVED'
+                    join order_audit_events e on e.order_id=o.id
+                        and e.event_type='STATUS' and e.to_status='SERVED'
+                    where (s.start_at is null or coalesce(o.served_at,e.created_at)>=s.start_at)
+                      and (s.end_at is null or coalesce(o.served_at,e.created_at)<s.end_at)
+                    group by e.actor_id
+                ), reviews as (
+                    select f.waiter_user_id, count(*) reviews_received,
+                           count(*) filter (where f.review_status<>'NEW') reviews_reviewed,
+                           round(avg(f.waiter_rating),2) average_rating,
+                           count(f.waiter_rating) feedback_count,
+                           array[count(*) filter (where f.waiter_rating=1),
+                                 count(*) filter (where f.waiter_rating=2),
+                                 count(*) filter (where f.waiter_rating=3),
+                                 count(*) filter (where f.waiter_rating=4),
+                                 count(*) filter (where f.waiter_rating=5)] ratings
+                    from scope s
+                    join restaurant_orders o on o.branch_id=s.branch_id
+                    join feedback f on f.order_id=o.id and f.waiter_user_id is not null
+                    where (s.start_at is null or f.created_at>=s.start_at)
+                      and (s.end_at is null or f.created_at<s.end_at)
+                    group by f.waiter_user_id
+                )
+                select u.id,u.name,u.email,u.active,
+                       coalesce(d.delivered_orders,0) delivered_orders,
+                       coalesce(r.reviews_received,0) reviews_received,
+                       coalesce(r.reviews_reviewed,0) reviews_reviewed,
+                       r.average_rating,coalesce(r.feedback_count,0) feedback_count,
+                       coalesce(r.ratings[1],0) rating_1,coalesce(r.ratings[2],0) rating_2,
+                       coalesce(r.ratings[3],0) rating_3,coalesce(r.ratings[4],0) rating_4,
+                       coalesce(r.ratings[5],0) rating_5
+                from scope s
+                join branch_assignments a on a.branch_id=s.branch_id
+                join users u on u.id=a.user_id and u.role='WAITER'
+                left join deliveries d on d.waiter_id=u.id
+                left join reviews r on r.waiter_user_id=u.id
+                order by lower(u.name),u.id
+                """, branchId, start, end);
     }
 
     @PatchMapping("/{userId}/active")

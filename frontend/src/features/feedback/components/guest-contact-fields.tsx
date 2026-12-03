@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import {
   getCountries,
   getCountryCallingCode,
+  parseDigits,
   parsePhoneNumberFromString,
 } from "libphonenumber-js/max";
 import type { CountryCode } from "libphonenumber-js";
@@ -19,8 +20,10 @@ const countries = getCountries()
   }))
   .sort((a, b) => a.name.localeCompare(b.name));
 
+const allowedName = /^\p{L}[\p{L}\p{M}]*(?: \p{L}[\p{L}\p{M}]*)*$/u;
+
 const warnings = {
-  en: { name: "Please enter letters and spaces only.", phone: "Please enter digits only." },
+  en: { name: "Please use letters and spaces only.", phone: "Please use digits only." },
   bn: { name: "শুধু অক্ষর এবং স্পেস ব্যবহার করুন।", phone: "শুধুমাত্র সংখ্যা ব্যবহার করুন।" },
   mixed: { name: "Shudhu letters ebong space use korun.", phone: "Shudhu numbers use korun." },
 };
@@ -30,7 +33,7 @@ export function useGuestContact() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [nameError, setNameError] = useState(false);
-  const [phoneError, setPhoneError] = useState(false);
+  const [phoneError, setPhoneError] = useState<"digits" | "invalid">();
 
   function changeName(value: string) {
     setNameError(/[^\p{L}\p{M} ]/u.test(value));
@@ -38,33 +41,38 @@ export function useGuestContact() {
   }
 
   function changePhone(value: string) {
-    setPhoneError(/[^0-9০-৯]/u.test(value));
-    setPhone(
-      value
-        .replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
-        .replace(/[^0-9]/g, ""),
+    const digits = parseDigits(
+      value.replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit))),
     );
+    setPhoneError(digits.length !== value.length ? "digits" : undefined);
+    setPhone(digits);
   }
 
-  function validated(messages: { invalidName: string; invalidPhone: string }) {
+  function changeCountry(value: CountryCode) {
+    setCountry(value);
+    setPhoneError(undefined);
+  }
+
+  function validated() {
     const cleanName = name.trim().replace(/ +/g, " ");
-    if (cleanName && !/^\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*$/u.test(cleanName)) {
-      throw new Error(messages.invalidName);
-    }
-    if (!phone) return { name: cleanName, phone: "" };
-    const parsed = parsePhoneNumberFromString(phone, { defaultCountry: country, extract: false });
-    if (
-      !parsed?.isValid() ||
-      parsed.countryCallingCode !== getCountryCallingCode(country) ||
-      (parsed.country && parsed.country !== country)
-    )
-      throw new Error(messages.invalidPhone);
-    return { name: cleanName, phone: parsed.number };
+    const validName = !cleanName || allowedName.test(cleanName);
+    const parsed = phone
+      ? parsePhoneNumberFromString(phone, { defaultCountry: country, extract: false })
+      : undefined;
+    const validPhone =
+      !phone ||
+      (parsed?.isValid() &&
+        parsed.countryCallingCode === getCountryCallingCode(country) &&
+        (!parsed.country || parsed.country === country));
+    if (!validName) setNameError(true);
+    if (!validPhone) setPhoneError("invalid");
+    if (!validName || !validPhone) return undefined;
+    return { name: cleanName, phone: parsed?.number ?? "" };
   }
 
   return {
     country,
-    setCountry,
+    changeCountry,
     name,
     phone,
     changeName,
@@ -85,11 +93,19 @@ export function GuestContactFields({
   busy: boolean;
 }) {
   const c = copy[language];
+  const id = useId();
+  const nameId = id + "-name";
+  const nameWarning = id + "-name-warning";
+  const phoneWarning = id + "-phone-warning";
+  const phoneHint = id + "-phone-hint";
+  const phoneId = id + "-phone";
+
   return (
-    <>
-      <label>
-        {c.name}
+    <div className="guest-contact-fields">
+      <div className="contact-name">
+        <label htmlFor={nameId}>{c.name}</label>
         <input
+          id={nameId}
           name="name"
           autoComplete="name"
           placeholder={c.namePlaceholder}
@@ -97,18 +113,19 @@ export function GuestContactFields({
           value={contact.name}
           disabled={busy}
           className={contact.nameError ? "invalid-field" : ""}
-          aria-describedby={contact.nameError ? "name-warning" : undefined}
+          aria-invalid={contact.nameError || undefined}
+          aria-describedby={contact.nameError ? nameWarning : undefined}
           onChange={(event) => contact.changeName(event.target.value)}
         />
         {contact.nameError && (
-          <span id="name-warning" className="field-warning" role="alert">
+          <span id={nameWarning} className="field-warning" role="alert">
             <AlertCircle size={14} aria-hidden="true" />
             {warnings[language].name}
           </span>
         )}
-      </label>
+      </div>
       <div className="phone-group">
-        <label htmlFor="customer-phone">{c.phone}</label>
+        <label htmlFor={phoneId}>{c.phone}</label>
         <div className="phone-field">
           <select
             name="country"
@@ -116,7 +133,7 @@ export function GuestContactFields({
             autoComplete="tel-country-code"
             value={contact.country}
             disabled={busy}
-            onChange={(event) => contact.setCountry(event.target.value as CountryCode)}
+            onChange={(event) => contact.changeCountry(event.target.value as CountryCode)}
           >
             {countries.map(({ country, name, code }) => (
               <option key={country} value={country}>
@@ -125,7 +142,7 @@ export function GuestContactFields({
             ))}
           </select>
           <input
-            id="customer-phone"
+            id={phoneId}
             name="phone"
             type="tel"
             inputMode="numeric"
@@ -135,22 +152,21 @@ export function GuestContactFields({
             value={contact.phone}
             disabled={busy}
             className={contact.phoneError ? "invalid-field" : ""}
-            aria-describedby={
-              contact.phoneError ? "phone-warning customer-phone-hint" : "customer-phone-hint"
-            }
+            aria-invalid={!!contact.phoneError || undefined}
+            aria-describedby={contact.phoneError ? phoneWarning + " " + phoneHint : phoneHint}
             onChange={(event) => contact.changePhone(event.target.value)}
           />
         </div>
         {contact.phoneError && (
-          <span id="phone-warning" className="field-warning" role="alert">
+          <span id={phoneWarning} className="field-warning" role="alert">
             <AlertCircle size={14} aria-hidden="true" />
-            {warnings[language].phone}
+            {contact.phoneError === "invalid" ? c.invalidPhone : warnings[language].phone}
           </span>
         )}
-        <small id="customer-phone-hint" className="contact-hint">
+        <small id={phoneHint} className="contact-hint">
           {c.phoneHint}
         </small>
       </div>
-    </>
+    </div>
   );
 }

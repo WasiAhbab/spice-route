@@ -1,12 +1,33 @@
-/* International phone input */
-.guest-card .phone-group {
+/* Guest contact fields shared by the table and order review forms. */
+.guest-contact-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.guest-contact-fields .contact-name {
+  display: grid;
+  gap: 8px;
+}
+
+.guest-contact-fields .contact-name > label {
+  margin: 0;
+}
+
+.guest-contact-fields .contact-name > input {
+  min-width: 0;
+  min-height: 46px;
+  font-weight: 400;
+}
+
+.guest-contact-fields .phone-group {
   display: grid;
   gap: 10px;
   width: 100%;
   min-width: 0;
 }
 
-.guest-card .phone-group > label {
+.guest-contact-fields .phone-group > label {
   display: block;
   margin: 0;
   font-size: 12px;
@@ -14,7 +35,7 @@
   line-height: 1.5;
 }
 
-.guest-card .phone-field {
+.guest-contact-fields .phone-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: center;
@@ -23,8 +44,8 @@
   min-width: 0;
 }
 
-.guest-card .phone-field select,
-.guest-card .phone-field input {
+.guest-contact-fields .phone-field select,
+.guest-contact-fields .phone-field input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -40,23 +61,23 @@
     box-shadow 180ms ease;
 }
 
-.guest-card .phone-field select {
+.guest-contact-fields .phone-field select {
   padding: 0 38px 0 12px;
   text-overflow: ellipsis;
 }
 
-.guest-card .phone-field input {
+.guest-contact-fields .phone-field input {
   padding: 0 12px;
 }
 
-.guest-card .phone-field select:focus,
-.guest-card .phone-field input:focus {
+.guest-contact-fields .phone-field select:focus,
+.guest-contact-fields .phone-field input:focus {
   outline: none;
   border-color: var(--olive);
   box-shadow: 0 0 0 3px #525e3e26;
 }
 
-.guest-card .contact-hint {
+.guest-contact-fields .contact-hint {
   display: block;
   margin: 0;
   color: var(--muted);
@@ -66,24 +87,24 @@
 }
 
 @media (max-width: 480px) {
-  .guest-card .phone-field {
+  .guest-contact-fields .phone-field {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
-  .guest-card .phone-field select,
-  .guest-card .phone-field input {
+  .guest-contact-fields .phone-field select,
+  .guest-contact-fields .phone-field input {
     font-size: 16px;
   }
 }
 
 @media (forced-colors: active) {
-  .guest-card .phone-field select {
+  .guest-contact-fields .phone-field select {
     padding-right: 12px;
   }
 
-  .guest-card .phone-field select:focus,
-  .guest-card .phone-field input:focus {
+  .guest-contact-fields .phone-field select:focus,
+  .guest-contact-fields .phone-field input:focus {
     outline: 2px solid Highlight;
     outline-offset: 2px;
   }

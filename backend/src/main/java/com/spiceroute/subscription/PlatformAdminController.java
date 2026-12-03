@@ -91,7 +91,8 @@ public class PlatformAdminController {
                 SELECT r.id::text AS id,r.name,u.name AS owner_name,u.email,r.active,r.archived,
                     (SELECT count(*) FROM branches b WHERE b.restaurant_id=r.id) AS branches,
                     (SELECT count(*) FROM restaurant_tables t JOIN branches b ON b.id=t.branch_id WHERE b.restaurant_id=r.id) AS tables,
-                    (SELECT count(DISTINCT a.user_id) FROM branch_assignments a JOIN branches b ON b.id=a.branch_id WHERE b.restaurant_id=r.id) AS managers,
+                    (SELECT count(DISTINCT a.user_id) FROM branch_assignments a JOIN branches b ON b.id=a.branch_id
+                        WHERE b.restaurant_id=r.id AND a.assignment_role='MANAGER') AS managers,
                     EXISTS (SELECT 1 FROM usable_restaurants q WHERE q.id=r.id) AS usable
                 FROM restaurants r JOIN users u ON u.id=r.owner_id
                 """;
