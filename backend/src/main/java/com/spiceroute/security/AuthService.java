@@ -81,12 +81,6 @@ public class AuthService {
     }
 
     @Transactional
-    public Session register(Credentials credentials) {
-        createUser(credentials, "OWNER");
-        return login(credentials);
-    }
-
-    @Transactional
     public Session login(Credentials credentials) {
         return authenticate(credentials, "OWNER", "MANAGER");
     }

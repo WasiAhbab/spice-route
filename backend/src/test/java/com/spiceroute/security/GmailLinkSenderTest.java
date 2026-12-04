@@ -14,7 +14,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-class GmailResetSenderTest {
+class GmailLinkSenderTest {
     private static final String EXEC = "https://script.google.com/macros/s/fixture-test/exec";
     private static final String SECRET = "a".repeat(64);
     private final HttpClient http = mock(HttpClient.class);
@@ -22,7 +22,7 @@ class GmailResetSenderTest {
     @Test
     void signsUsingHmacSha256() {
         assertEquals("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8",
-            GmailResetSender.sign("key", "The quick brown fox jumps over the lazy dog"));
+            GmailLinkSender.sign("key", "The quick brown fox jumps over the lazy dog"));
     }
 
     @Test
@@ -49,8 +49,8 @@ class GmailResetSenderTest {
         verify(http).send(any(), any());
     }
 
-    private GmailResetSender sender(String endpoint) {
-        return new GmailResetSender(new ObjectMapper(), http, endpoint, SECRET);
+    private GmailLinkSender sender(String endpoint) {
+        return new GmailLinkSender(new ObjectMapper(), http, endpoint, SECRET);
     }
 
     @SuppressWarnings("unchecked")

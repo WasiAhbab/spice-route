@@ -57,6 +57,42 @@ class PasswordRecoveryTest {
     @MockitoBean ResendSender resend;
 
     @Test
+    void registrationCreatesTheOwnerOnlyAfterConfirmationAndCarriesThePlan() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        requestRegistration(email.toUpperCase(java.util.Locale.ROOT));
+        assertThrows(ResponseStatusException.class, () -> auth.login(new AuthService.Credentials(email, NEW_PASSWORD, null)));
+        String token = deliveredToken(email, "/confirm-email");
+        assertEquals(AuthService.hash(token), jdbc.queryForObject(
+            "select token_hash from registration_links where email = ?", String.class, email));
+
+        confirmRegistration(token, "short").andExpect(status().isBadRequest());
+        confirmRegistration(token, NEW_PASSWORD).andExpect(status().isOk())
+            .andExpect(cookie().exists(SessionAuthenticationFilter.COOKIE_NAME))
+            .andExpect(jsonPath("$.role").value("OWNER")).andExpect(jsonPath("$.plan").value("PRO"));
+        confirmRegistration(token, OLD_PASSWORD).andExpect(status().isGone());
+        assertEquals("OWNER", auth.login(new AuthService.Credentials(email, NEW_PASSWORD, null)).role());
+
+        clearInvocations(resend);
+        requestRegistration(email);
+        verifyNoInteractions(resend);
+    }
+
+    @Test
+    void expiredRegistrationLinkCanBeReplaced() throws Exception {
+        String email = UUID.randomUUID() + "@example.test";
+        requestRegistration(email);
+        String expired = deliveredToken(email, "/confirm-email");
+        jdbc.update("update registration_links set expires_at = now() - interval '1 second' where email = ?", email);
+        confirmRegistration(expired, NEW_PASSWORD).andExpect(status().isGone());
+
+        clearInvocations(resend);
+        requestRegistration(email);
+        String replacement = deliveredToken(email, "/confirm-email");
+        assertNotEquals(expired, replacement);
+        confirmRegistration(replacement, NEW_PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
     void knownAndUnknownAddressesReceiveTheSameResponseAndOnlyTheOwnerGetsAResetLink() throws Exception {
         var owner = account("OWNER");
         var session = auth.login(owner);
@@ -131,6 +167,21 @@ class PasswordRecoveryTest {
         return credentials;
     }
 
+    private void requestRegistration(String email) throws Exception {
+        when(resend.send(anyString(), any())).thenReturn(true);
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(Map.of("email", email, "plan", "PRO"))))
+            .andExpect(status().isAccepted()).andExpect(jsonPath("$.ok").value(true))
+            .andExpect(cookie().doesNotExist(SessionAuthenticationFilter.COOKIE_NAME));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions confirmRegistration(String token, String password) throws Exception {
+        return mvc.perform(post("/api/auth/confirm-registration").contentType("application/json")
+            .cookie(new jakarta.servlet.http.Cookie(SessionAuthenticationFilter.COOKIE_NAME, "stale"))
+            .header("Origin", "http://localhost:3000")
+            .content(json.writeValueAsString(Map.of("token", token, "password", password, "name", "New owner"))));
+    }
+
     private String requestLink(String email) throws Exception {
         when(resend.send(anyString(), any())).thenReturn(true);
         return mvc.perform(post("/api/auth/forgot-password").contentType("application/json")
@@ -145,6 +196,10 @@ class PasswordRecoveryTest {
     }
 
     private String deliveredToken(String email) {
+        return deliveredToken(email, "/reset-password");
+    }
+
+    private String deliveredToken(String email, String path) {
         var message = ArgumentCaptor.forClass(ResendSender.Email.class);
         verify(resend, timeout(3000)).send(eq("test-mail-key"), message.capture());
         assertEquals(email, message.getValue().to());
@@ -152,7 +207,7 @@ class PasswordRecoveryTest {
             .findFirst().orElseThrow();
         URI url = URI.create(link);
         assertEquals("workspace.spice.example", url.getHost());
-        assertEquals("/reset-password", url.getPath());
+        assertEquals(path, url.getPath());
         assertNull(url.getQuery());
         assertTrue(url.getFragment().matches("[A-Za-z0-9_-]{43}"));
         return url.getFragment();

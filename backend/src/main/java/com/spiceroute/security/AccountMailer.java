@@ -8,18 +8,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-class PasswordResetMailer {
+class AccountMailer {
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
     private final ResendSender resend;
-    private final GmailResetSender gmail;
+    private final GmailLinkSender gmail;
     private final LocalResetInbox inbox;
     private final boolean localInbox;
     private final String key;
     private final String sender;
     private final String publicOrigin;
 
-    PasswordResetMailer(ResendSender resend, GmailResetSender gmail, LocalResetInbox inbox,
+    AccountMailer(ResendSender resend, GmailLinkSender gmail, LocalResetInbox inbox,
                         @Value("${app.password-reset-email-key}") String key,
                         @Value("${app.password-reset-email-from}") String sender,
                         @Value("${app.public-url}") String publicUrl,
@@ -51,9 +51,8 @@ class PasswordResetMailer {
         return inbox.ready();
     }
 
-    boolean send(String email, String token) {
+    boolean sendPasswordReset(String email, String token) {
         String link = publicOrigin + "/reset-password#" + token;
-        if (gmail.configured()) return gmail.send(email, link);
         String text = """
             We received a request to reset your Spice Route password.
 
@@ -65,10 +64,27 @@ class PasswordResetMailer {
 
             If you did not request a reset, you can ignore this email.
             """.formatted(link, PasswordRecovery.EXPIRY.toMinutes());
-        String subject = "Reset your Spice Route password";
+        return send(email, link, "Reset your Spice Route password", text, "password-reset");
+    }
+
+    boolean sendRegistration(String email, String token) {
+        String link = publicOrigin + "/confirm-email#" + token;
+        String text = """
+            Confirm your email to create your Spice Route workspace.
+
+            Open this link to set your password and finish signing up:
+            %s
+
+            This single-use link expires in 24 hours. If you did not request it, you can ignore this email.
+            """.formatted(link);
+        return send(email, link, "Confirm your Spice Route email", text, "registration");
+    }
+
+    private boolean send(String email, String link, String subject, String text, String purpose) {
+        if (gmail.configured()) return gmail.send(email, link);
         if (localInbox) return inbox.send(email, subject, text);
         return resend.send(key, new ResendSender.Email(sender, email, subject,
-            text, "password-reset/" + UUID.randomUUID()));
+            text, purpose + "/" + UUID.randomUUID()));
     }
 
     private static String validatedOrigin(String value) {

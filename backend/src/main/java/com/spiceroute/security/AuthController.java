@@ -3,6 +3,7 @@ package com.spiceroute.security;
 import jakarta.servlet.http.HttpServletRequest;
 import com.spiceroute.common.RateLimiter;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -26,19 +27,41 @@ public class AuthController {
     private final boolean secureCookies;
     private final RateLimiter rateLimiter;
     private final PasswordRecovery recovery;
+    private final AccountRegistration registration;
 
-    public AuthController(AuthService auth, RateLimiter rateLimiter, PasswordRecovery recovery, @Value("${app.secure-cookies}") boolean secureCookies) {
+    public AuthController(AuthService auth, RateLimiter rateLimiter, PasswordRecovery recovery,
+                          AccountRegistration registration, @Value("${app.secure-cookies}") boolean secureCookies) {
         this.auth = auth;
         this.rateLimiter = rateLimiter;
         this.recovery = recovery;
+        this.registration = registration;
         this.secureCookies = secureCookies;
     }
 
     @PostMapping("/register")
-    ResponseEntity<?> register(@RequestBody AuthService.Credentials credentials,
-                               @RequestHeader(value = "X-Session-Mode", required = false) String mode, HttpServletRequest request) {
+    ResponseEntity<?> register(@RequestBody AccountRegistration.Request entry, HttpServletRequest request) {
         rateLimiter.enforce("register-network", request.getRemoteAddr(), 30, Duration.ofHours(1));
-        return respond(auth.register(credentials), mode);
+        String email = AccountRegistration.validateEmail(entry.email());
+        rateLimiter.enforce("register-email", email, 4, Duration.ofHours(1));
+        return ResponseEntity.accepted().body(Map.of("ok", true, "localInbox", registration.sendLink(email, entry.plan())));
+    }
+
+    @PostMapping("/confirm-registration")
+    ResponseEntity<?> confirmRegistration(@RequestBody AccountRegistration.Confirmation entry,
+                                         @RequestHeader(value = "X-Session-Mode", required = false) String mode,
+                                         HttpServletRequest request) {
+        rateLimiter.enforce("confirm-registration-network", request.getRemoteAddr(), 40, Duration.ofMinutes(15));
+        var result = registration.complete(entry);
+        var session = result.session();
+        var body = new HashMap<String, Object>();
+        body.put("name", session.name());
+        body.put("role", session.role());
+        if (result.plan() != null) body.put("plan", result.plan());
+        if ("bearer".equals(mode)) {
+            body.put("token", session.token());
+            return ResponseEntity.ok(body);
+        }
+        return sessionResponse(session, body);
     }
 
     @PostMapping("/login")
@@ -139,9 +162,13 @@ public class AuthController {
 
     private ResponseEntity<?> respond(AuthService.Session session, String mode) {
         if ("bearer".equals(mode)) return ResponseEntity.ok(session);
+        return sessionResponse(session, Map.of("name", session.name(), "role", session.role()));
+    }
+
+    private ResponseEntity<?> sessionResponse(AuthService.Session session, Map<String, Object> body) {
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, cookie(session.role(), session.token(), Duration.ofHours(12)).toString())
-            .body(Map.of("name", session.name(), "role", session.role()));
+            .body(body);
     }
 
     private String expiredCookie(String role) {

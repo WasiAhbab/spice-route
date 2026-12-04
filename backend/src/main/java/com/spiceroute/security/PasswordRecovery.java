@@ -24,13 +24,13 @@ class PasswordRecovery {
 
     private final UserRepository users;
     private final PasswordResetTokens tokens;
-    private final PasswordResetMailer mailer;
+    private final AccountMailer mailer;
     private final TransactionTemplate transaction;
     private final SecureRandom random = new SecureRandom();
     private final ThreadPoolExecutor deliveries = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
         new ArrayBlockingQueue<>(64), Thread.ofPlatform().name("password-reset-", 0).factory());
 
-    PasswordRecovery(UserRepository users, PasswordResetTokens tokens, PasswordResetMailer mailer,
+    PasswordRecovery(UserRepository users, PasswordResetTokens tokens, AccountMailer mailer,
                      PlatformTransactionManager transactions) {
         this.users = users;
         this.tokens = tokens;
@@ -71,7 +71,7 @@ class PasswordRecovery {
                     return user.getEmail();
                 }).orElse(null));
 
-            if (recipient != null && !mailer.send(recipient, token)) {
+            if (recipient != null && !mailer.sendPasswordReset(recipient, token)) {
                 log.warn("Password reset email was not accepted for delivery");
             }
         } catch (RuntimeException failure) {
