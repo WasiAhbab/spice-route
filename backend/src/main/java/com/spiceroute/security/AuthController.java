@@ -85,15 +85,17 @@ public class AuthController {
         if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             throw new IllegalArgumentException("Enter a valid email address");
         }
+        boolean localInbox = recovery.requireDelivery();
+        var accepted = ResponseEntity.accepted().body(Map.of("ok", true, "localInbox", localInbox));
         try {
             rateLimiter.enforce("forgot-password-account", email, 3, PasswordRecovery.EXPIRY);
         } catch (ResponseStatusException limit) {
             if (!HttpStatus.TOO_MANY_REQUESTS.equals(limit.getStatusCode())) throw limit;
             // The per-address limit stays private, just like account existence.
-            return ResponseEntity.accepted().body(Map.of("ok", true));
+            return accepted;
         }
         recovery.request(email);
-        return ResponseEntity.accepted().body(Map.of("ok", true));
+        return accepted;
     }
 
     @PostMapping("/reset-password")

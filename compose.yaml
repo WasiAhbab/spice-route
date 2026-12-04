@@ -12,5 +12,11 @@ services:
       timeout: 3s
       retries: 10
     volumes: ["spice_data:/var/lib/postgresql/data"]
+  mailpit:
+    image: axllent/mailpit:v1.31.1
+    ports: ["127.0.0.1:8025:8025"]
+    environment:
+      MP_ALLOWED_HOSTS: localhost,127.0.0.1
+      MP_MAX_MESSAGES: 30
 volumes:
   spice_data:

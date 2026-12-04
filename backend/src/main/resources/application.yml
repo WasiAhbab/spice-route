@@ -46,3 +46,6 @@ app:
   renewal-email-from: ${RENEWAL_EMAIL_FROM:}
   password-reset-email-key: ${PASSWORD_RESET_EMAIL_API_KEY:${RENEWAL_EMAIL_API_KEY:}}
   password-reset-email-from: ${PASSWORD_RESET_EMAIL_FROM:${RENEWAL_EMAIL_FROM:}}
+  password-reset-local-inbox: ${PASSWORD_RESET_LOCAL_INBOX:false}
+  password-reset-gmail-url: ${PASSWORD_RESET_GMAIL_URL:}
+  password-reset-gmail-secret: ${PASSWORD_RESET_GMAIL_SECRET:}

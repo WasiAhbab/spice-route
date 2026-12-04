@@ -16,9 +16,30 @@ Use Java 21 and the backend Dockerfile. Set `PUBLIC_URL`, comma-separated `ALLOW
 
 ## Workspace password recovery
 
-The owner and manager sign-in page sends one-time reset links through Resend. Use a sender on a verified domain. The backend reuses `RENEWAL_EMAIL_API_KEY` and `RENEWAL_EMAIL_FROM` by default. To use a separate sender, set `PASSWORD_RESET_EMAIL_API_KEY` and `PASSWORD_RESET_EMAIL_FROM` in the backend secret manager. Set `PUBLIC_URL` to the exact HTTPS frontend origin and keep it in `ALLOWED_ORIGINS`. Keep email click tracking disabled for the recovery sending domain. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+The Vercel frontend submits the form through its existing `/api/spice` rewrite. The Railway backend creates the reset link and hands the email to Gmail or Resend. Keep the email credentials in Railway's backend service variables.
 
-Flyway V19 adds the password reset token table. Links expire after 30 minutes. A completed reset invalidates the account’s other reset links and sessions. Verify delivery with a staging owner inbox and confirm the new password works before enabling recovery for customers.
+| Where | Variable | Value |
+| --- | --- | --- |
+| Vercel Production | `BACKEND_URL` | Railway's public HTTPS origin, with no `/api` suffix |
+| Railway | `PUBLIC_URL` | The exact public HTTPS frontend origin used in reset links |
+| Railway | `ALLOWED_ORIGINS` | The same frontend origin, plus any other intentionally supported origins |
+| Railway | `SECURE_COOKIES` | `true` |
+| Railway | `PASSWORD_RESET_EMAIL_API_KEY` | A Resend sending key for the verified domain |
+| Railway | `PASSWORD_RESET_EMAIL_FROM` | An address on that domain, such as `Spice Route <accounts@mail.example.com>` |
+
+The backend can reuse `RENEWAL_EMAIL_API_KEY` and `RENEWAL_EMAIL_FROM` when separate recovery settings are absent. Verify a domain you control in Resend by adding its DNS records. Turn off click tracking for the recovery sender domain. The Mailpit inbox is for local development with a loopback frontend. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+
+Deploy the backend release so Flyway V19 adds the reset token table. Rebuild the Vercel frontend when its backend URL changes. Submit a reset for a test owner with an inbox you control. Confirm the message arrives, the link opens the public frontend, the new password signs in, and the same link fails when reused. Links expire after 30 minutes. Completing a reset invalidates the account's other reset links and sessions. A successful form submission means the request was accepted for processing. Check Resend's delivery events when a message fails to arrive.
+
+### Gmail without a custom domain
+
+[Gmail through Google Apps Script](https://developers.google.com/apps-script/guides/web) sends recovery email from the Google account that deploys the script. Railway uses its HTTPS endpoint, which works on plans that block outbound SMTP. This sender handles password recovery only. It is intended for low-volume workspaces. Google lists a quota of 100 email recipients per day for consumer accounts, shared by that account’s Apps Scripts. [Railway email networking](https://docs.railway.com/networking/outbound-networking), [Google quotas](https://developers.google.com/apps-script/guides/services/quotas)
+
+1. Create a standalone Apps Script project under the Gmail account that should send recovery emails. Copy in [the recovery script](../scripts/password-recovery-gmail.gs). Set the public frontend origin in `configureSpiceRoute` to match Railway's `PUBLIC_URL`. Run `configureSpiceRoute` in the editor to initialize the signing secret and authorize sending.
+2. Deploy it as a web app, executing as yourself and allowing access from **Anyone**. The app accepts only requests signed with the shared secret and links to the configured frontend. In Railway, add the deployment’s `/exec` URL as `PASSWORD_RESET_GMAIL_URL` and the script property `SPICE_RECOVERY_SECRET` as `PASSWORD_RESET_GMAIL_SECRET`. Keep the secret in the two settings panels. Redeploy the backend after saving.
+3. Request a reset for a test owner whose inbox you control, then check the message, public link, and new sign-in. If Apps Script refuses delivery, check its executions and remaining mail quota.
+
+When configured, Gmail takes priority over Resend for password recovery.
 
 ## Next.js
 

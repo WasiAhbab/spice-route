@@ -12,25 +12,48 @@ class PasswordResetMailer {
     private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
 
     private final ResendSender resend;
+    private final GmailResetSender gmail;
+    private final LocalResetInbox inbox;
+    private final boolean localInbox;
     private final String key;
     private final String sender;
     private final String publicOrigin;
 
-    PasswordResetMailer(ResendSender resend, @Value("${app.password-reset-email-key}") String key,
+    PasswordResetMailer(ResendSender resend, GmailResetSender gmail, LocalResetInbox inbox,
+                        @Value("${app.password-reset-email-key}") String key,
                         @Value("${app.password-reset-email-from}") String sender,
-                        @Value("${app.public-url}") String publicUrl) {
+                        @Value("${app.public-url}") String publicUrl,
+                        @Value("${app.password-reset-local-inbox:false}") boolean enableLocalInbox) {
         this.resend = resend;
+        this.gmail = gmail;
+        this.inbox = inbox;
         this.key = key.strip();
         this.sender = sender.strip();
         this.publicOrigin = validatedOrigin(publicUrl);
+        this.localInbox = enableLocalInbox && publicOrigin != null
+            && LOCAL_HOSTS.contains(URI.create(publicOrigin).getHost())
+            && !gmail.configured() && !resendConfigured();
     }
 
     boolean configured() {
-        return publicOrigin != null && !key.isBlank() && !sender.isBlank();
+        return publicOrigin != null && (localInbox || gmail.configured() || resendConfigured());
+    }
+
+    private boolean resendConfigured() {
+        return !key.isBlank() && !sender.isBlank();
+    }
+
+    boolean usesLocalInbox() {
+        return localInbox;
+    }
+
+    boolean inboxReady() {
+        return inbox.ready();
     }
 
     boolean send(String email, String token) {
         String link = publicOrigin + "/reset-password#" + token;
+        if (gmail.configured()) return gmail.send(email, link);
         String text = """
             We received a request to reset your Spice Route password.
 
@@ -42,7 +65,9 @@ class PasswordResetMailer {
 
             If you did not request a reset, you can ignore this email.
             """.formatted(link, PasswordRecovery.EXPIRY.toMinutes());
-        return resend.send(key, new ResendSender.Email(sender, email, "Reset your Spice Route password",
+        String subject = "Reset your Spice Route password";
+        if (localInbox) return inbox.send(email, subject, text);
+        return resend.send(key, new ResendSender.Email(sender, email, subject,
             text, "password-reset/" + UUID.randomUUID()));
     }
 

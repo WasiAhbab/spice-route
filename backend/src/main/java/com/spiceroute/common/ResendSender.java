@@ -18,12 +18,18 @@ public class ResendSender {
     private static final Logger log = LoggerFactory.getLogger(ResendSender.class);
     private static final URI ENDPOINT = URI.create("https://api.resend.com/emails");
     private final ObjectMapper json;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+    private final HttpClient http;
 
     public record Email(String from, String to, String subject, String text, String idempotencyKey) {}
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ResendSender(ObjectMapper json) {
+        this(json, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
+    }
+
+    ResendSender(ObjectMapper json, HttpClient http) {
         this.json = json;
+        this.http = http;
     }
 
     public boolean send(String apiKey, Email email) {
@@ -31,17 +37,44 @@ public class ResendSender {
             String payload = json.writeValueAsString(Map.of("from", email.from(), "to", List.of(email.to()),
                 "subject", email.subject(), "text", email.text()));
             var request = HttpRequest.newBuilder(ENDPOINT)
-                .timeout(Duration.ofSeconds(15)).header("Authorization", "Bearer " + apiKey)
+                .timeout(Duration.ofSeconds(8)).header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
                 .header("Idempotency-Key", email.idempotencyKey())
                 .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
-            int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-            if (status >= 200 && status < 300) return true;
-            log.warn("Transactional email provider returned HTTP {}", status);
-        } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt();
+            return deliver(request);
         } catch (IOException failure) {
-            log.warn("Transactional email request failed: {}", failure.getClass().getSimpleName());
+            log.warn("Transactional email could not be prepared: {}", failure.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private boolean deliver(HttpRequest request) {
+        // Reuse the exact payload and idempotency key if the first response was ambiguous.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+                if (status >= 200 && status < 300) return true;
+                boolean retryable = status == 408 || (status >= 500 && status <= 599);
+                if (!retryable || attempt == 1) {
+                    log.warn("Transactional email provider returned HTTP {}", status);
+                    return false;
+                }
+            } catch (InterruptedException failure) {
+                Thread.currentThread().interrupt();
+                return false;
+            } catch (IOException failure) {
+                if (attempt == 1) {
+                    log.warn("Transactional email request failed: {}", failure.getClass().getSimpleName());
+                    return false;
+                }
+            }
+
+            try {
+                Thread.sleep(Duration.ofMillis(400));
+            } catch (InterruptedException failure) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
         }
         return false;
     }
