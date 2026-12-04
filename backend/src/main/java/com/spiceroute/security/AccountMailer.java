@@ -80,22 +80,6 @@ class AccountMailer {
         return send(email, link, "Confirm your Spice Route email", text, "registration");
     }
 
-    boolean sendExistingAccountNotice(String email) {
-        String link = publicOrigin + "/login";
-        String text = """
-            A sign-up request was made for this email. An account already exists on Spice Route.
-
-            Sign in to your account:
-            %s
-
-            If you forgot your password, visit:
-            %s/forgot-password
-
-            If you didn’t request help signing in, you can ignore this email.
-            """.formatted(link, publicOrigin);
-        return send(email, link, "Sign in to your Spice Route account", text, "existing-account");
-    }
-
     private boolean send(String email, String link, String subject, String text, String purpose) {
         if (gmail.configured()) return gmail.send(email, link);
         if (localInbox) return inbox.send(email, subject, text);

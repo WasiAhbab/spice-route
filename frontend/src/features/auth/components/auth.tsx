@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AuthLayout } from "./auth-layout";
 import { PasswordField } from "./password-field";
 import { useRouter } from "next/navigation";
-import { request, type Session } from "@/lib/api";
+import { ApiError, request, type Session } from "@/lib/api";
 import { formatPrice, planPath, plans, type PlanName } from "@/features/billing/plan-catalog";
 import { paymentPath } from "@/features/billing/checkout";
 import { ArrowUpRight, MailCheck } from "lucide-react";
@@ -33,6 +33,7 @@ export default function Auth({
 }: AuthProps) {
   const register = initialRegister;
   const [error, setError] = useState("");
+  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [delivery, setDelivery] = useState<{ localInbox: boolean }>();
@@ -49,15 +50,20 @@ export default function Auth({
   async function sendConfirmation(resending = false) {
     setBusy(true);
     setError("");
+    setAlreadyRegistered(false);
     setStatus("");
     try {
       const result = await request<{ localInbox: boolean }>("/auth/register", undefined, "POST", {
         email: email.trim(),
         plan: selectedPlan,
       });
-      if (resending) setStatus("We sent another email. Check your inbox in a moment.");
+      if (resending) setStatus("A new link was requested. Check your inbox in a moment.");
       else setDelivery(result);
     } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        setAlreadyRegistered(true);
+        setDelivery(undefined);
+      }
       setError(failure instanceof Error ? failure.message : "Could not request a link. Try again.");
     } finally {
       setBusy(false);
@@ -97,8 +103,8 @@ export default function Auth({
           {delivery.localInbox ? "Check your local inbox." : "Check your email."}
         </h1>
         <p className="muted">
-          We sent an email to <strong>{email.trim()}</strong> with the next step. Check your spam
-          folder if it’s missing. New account confirmation links expire in 24 hours.
+          We sent a confirmation link to <strong>{email.trim()}</strong>. The link expires in 24
+          hours. Check your spam folder if it’s missing.
         </p>
         {delivery.localInbox && (
           <a className="auth-return" href="http://localhost:8025" target="_blank" rel="noreferrer">
@@ -118,7 +124,8 @@ export default function Auth({
             </p>
           )}
           <button disabled={busy}>
-            {busy ? "Sending…" : "Resend email"} <ArrowUpRight size={18} aria-hidden="true" />
+            {busy ? "Requesting…" : "Resend confirmation"}{" "}
+            <ArrowUpRight size={18} aria-hidden="true" />
           </button>
         </form>
         <button
@@ -201,8 +208,13 @@ export default function Auth({
             autoComplete="email"
             placeholder="you@restaurant.com"
             maxLength={254}
+            readOnly={busy}
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setAlreadyRegistered(false);
+              setError("");
+            }}
           />
         </label>
         {!register && (
@@ -219,9 +231,15 @@ export default function Auth({
           </div>
         )}
         {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
+          <div role="alert" className="error">
+            <p>{error}</p>
+            {alreadyRegistered && (
+              <div className="auth-account-actions">
+                <Link href={planPath("/login", selectedPlan)}>Sign in</Link>
+                <Link href="/forgot-password">Forgot password?</Link>
+              </div>
+            )}
+          </div>
         )}
         <button disabled={busy || checking}>
           {busy
@@ -234,12 +252,14 @@ export default function Auth({
           <ArrowUpRight size={18} />
         </button>
       </form>
-      <p className="muted">
-        {register ? "Already registered?" : "New to Spice Route?"}{" "}
-        <Link className="link" href={planPath(register ? "/login" : "/register", selectedPlan)}>
-          {register ? "Sign in" : "Create an account"}
-        </Link>
-      </p>
+      {!alreadyRegistered && (
+        <p className="muted">
+          {register ? "Already registered?" : "New to Spice Route?"}{" "}
+          <Link className="link" href={planPath(register ? "/login" : "/register", selectedPlan)}>
+            {register ? "Sign in" : "Create an account"}
+          </Link>
+        </p>
+      )}
     </AuthLayout>
   );
 }

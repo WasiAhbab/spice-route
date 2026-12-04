@@ -59,7 +59,7 @@ class PasswordRecoveryTest {
     @Test
     void registrationCreatesTheOwnerOnlyAfterConfirmationAndCarriesThePlan() throws Exception {
         String email = UUID.randomUUID() + "@example.test";
-        String signupResponse = requestRegistration(email.toUpperCase(java.util.Locale.ROOT));
+        requestRegistration(email.toUpperCase(java.util.Locale.ROOT));
         assertThrows(ResponseStatusException.class, () -> auth.login(new AuthService.Credentials(email, NEW_PASSWORD, null)));
         String token = deliveredToken(email, "/confirm-email");
         assertEquals(AuthService.hash(token), jdbc.queryForObject(
@@ -73,14 +73,11 @@ class PasswordRecoveryTest {
         assertEquals("OWNER", auth.login(new AuthService.Credentials(email, NEW_PASSWORD, null)).role());
 
         clearInvocations(resend);
-        assertEquals(signupResponse, requestRegistration(email));
-        var message = ArgumentCaptor.forClass(ResendSender.Email.class);
-        verify(resend).send(eq("test-mail-key"), message.capture());
-        assertEquals(email, message.getValue().to());
-        assertEquals("Sign in to your Spice Route account", message.getValue().subject());
-        assertTrue(message.getValue().text().contains("https://workspace.spice.example/login"));
-        assertTrue(message.getValue().text().contains("https://workspace.spice.example/forgot-password"));
-        assertEquals(0, jdbc.queryForObject("select count(*) from registration_links where email = ?", Integer.class, email));
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(Map.of("email", email.toUpperCase(java.util.Locale.ROOT)))))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("This email is already registered. Please sign in."));
+        verifyNoInteractions(resend);
     }
 
     @Test
@@ -173,13 +170,12 @@ class PasswordRecoveryTest {
         return credentials;
     }
 
-    private String requestRegistration(String email) throws Exception {
+    private void requestRegistration(String email) throws Exception {
         when(resend.send(anyString(), any())).thenReturn(true);
-        return mvc.perform(post("/api/auth/register").contentType("application/json")
+        mvc.perform(post("/api/auth/register").contentType("application/json")
             .content(json.writeValueAsString(Map.of("email", email, "plan", "PRO"))))
             .andExpect(status().isAccepted()).andExpect(jsonPath("$.ok").value(true))
-            .andExpect(cookie().doesNotExist(SessionAuthenticationFilter.COOKIE_NAME))
-            .andReturn().getResponse().getContentAsString();
+            .andExpect(cookie().doesNotExist(SessionAuthenticationFilter.COOKIE_NAME));
     }
 
     private org.springframework.test.web.servlet.ResultActions confirmRegistration(String token, String password) throws Exception {
