@@ -38,8 +38,19 @@ class PasswordRecovery {
         this.transaction = new TransactionTemplate(transactions);
     }
 
+    boolean requireDelivery() {
+        if (!mailer.configured()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Password recovery email has not been set up for this server.");
+        }
+        if (mailer.usesLocalInbox() && !mailer.inboxReady()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Start the local email inbox, then try again.");
+        }
+        return mailer.usesLocalInbox();
+    }
+
     void request(String email) {
-        if (!mailer.configured()) throw unavailable();
         try {
             // Do account lookup and delivery off the request thread for both known and unknown addresses.
             deliveries.execute(() -> issueAndSend(email));

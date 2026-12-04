@@ -5,8 +5,15 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, KeyRound, MailCheck } from "lucide-react";
 import { ApiError, request } from "@/lib/api";
 import { AuthLayout } from "./auth-layout";
+import { PasswordField } from "./password-field";
 
-function RecoveryNotice({ complete }: { complete: boolean }) {
+function RecoveryNotice({
+  complete,
+  localInbox = false,
+}: {
+  complete: boolean;
+  localInbox?: boolean;
+}) {
   const heading = useRef<HTMLHeadingElement>(null);
   const Icon = complete ? KeyRound : MailCheck;
   useEffect(() => heading.current?.focus(), []);
@@ -17,13 +24,26 @@ function RecoveryNotice({ complete }: { complete: boolean }) {
         <Icon size={23} aria-hidden="true" />
       </span>
       <h1 ref={heading} tabIndex={-1}>
-        {complete ? "Password updated." : "Check your email."}
+        {complete
+          ? "Password updated."
+          : localInbox
+            ? "Check your local inbox."
+            : "Check your email."}
       </h1>
       <p className="muted">
         {complete
           ? "Sign in with your new password. Your previous sessions have been signed out."
-          : "If this email belongs to a workspace account, you’ll receive a reset link. It expires in 30 minutes. Check your spam folder if it doesn’t arrive."}
+          : localInbox
+            ? "For a valid workspace account, the reset link goes to the local inbox. It expires in 30 minutes."
+            : "If this email belongs to a workspace account, you’ll receive a reset link. It expires in 30 minutes. Check your spam folder if it doesn’t arrive."}
       </p>
+      {localInbox && (
+        <p>
+          <a className="auth-return" href="http://localhost:8025" target="_blank" rel="noreferrer">
+            Open local inbox <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </p>
+      )}
       <Link className="auth-return" href="/login">
         <ArrowLeft size={17} aria-hidden="true" /> Back to sign in
       </Link>
@@ -34,7 +54,7 @@ function RecoveryNotice({ complete }: { complete: boolean }) {
 export function ForgotPassword() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [delivery, setDelivery] = useState<{ localInbox: boolean }>();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,8 +63,11 @@ export function ForgotPassword() {
     setBusy(true);
     setError("");
     try {
-      await request("/auth/forgot-password", undefined, "POST", { email });
-      setSent(true);
+      setDelivery(
+        await request<{ localInbox: boolean }>("/auth/forgot-password", undefined, "POST", {
+          email,
+        }),
+      );
     } catch (failure) {
       setError(
         failure instanceof ApiError ? failure.message : "Could not send a reset link. Try again.",
@@ -56,8 +79,8 @@ export function ForgotPassword() {
 
   return (
     <AuthLayout>
-      {sent ? (
-        <RecoveryNotice complete={false} />
+      {delivery ? (
+        <RecoveryNotice complete={false} localInbox={delivery.localInbox} />
       ) : (
         <>
           <h1>Forgot your password?</h1>
@@ -169,28 +192,20 @@ export function ResetPassword() {
             <>
               <p className="muted">Choose a new password with at least 8 characters.</p>
               <form onSubmit={submit}>
-                <label>
-                  New password
-                  <input
-                    name="password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    maxLength={72}
-                    required
-                  />
-                </label>
-                <label>
-                  Confirm new password
-                  <input
-                    name="confirmation"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    maxLength={72}
-                    required
-                  />
-                </label>
+                <PasswordField
+                  label="New password"
+                  name="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
+                />
+                <PasswordField
+                  label="Confirm new password"
+                  name="confirmation"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={72}
+                />
                 {error && (
                   <p className="error" role="alert">
                     {error}

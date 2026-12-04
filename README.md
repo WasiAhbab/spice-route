@@ -33,6 +33,8 @@ npm run dev
 
 Open http://localhost:3000. The frontend forwards `/api/spice/*` to `BACKEND_URL`; this keeps browser sessions same-origin. Sign in again after upgrading. The old `NEXT_PUBLIC_API_URL` setting is no longer used. Backend health: http://localhost:8080/actuator/health.
 
+For local password recovery, run `docker compose up -d --wait mailpit`, add `PASSWORD_RESET_LOCAL_INBOX=true` to your existing `backend/.env.local`, and restart the backend. Request a reset at `/forgot-password` and open the [local email inbox](http://localhost:8025). With Resend credentials configured, recovery emails go to the account’s email address instead.
+
 To run the hosted SSLCOMMERZ sandbox locally, install `cloudflared` and save your sandbox store ID and password in the ignored `backend/.env.sandbox` file. Start the backend with `node scripts/local-sandbox.mjs` in place of the Maven command above. Keep the launcher running while using billing. See [sandbox checkout setup](docs/week5-lifecycle.md#sslcommerz-sandbox-checkout).
 
 To seed a separate demo workspace after the backend starts, run `python3 scripts/seed.py` from the root. The script uses explicitly requested bearer sessions. Keep printed demo credentials private.

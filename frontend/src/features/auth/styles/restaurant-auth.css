@@ -32,28 +32,9 @@
 .auth-inner form > button svg {
   flex: none;
 }
-.auth-password {
+.auth-password-group {
   display: grid;
   gap: 7px;
-}
-.auth-password > div {
-  position: relative;
-}
-.auth-password input {
-  padding-right: 55px;
-}
-.auth-password button {
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: var(--olive);
-  background: transparent;
-  min-width: 46px;
-  padding: 7px;
-}
-.auth-password button:hover:not(:disabled) {
-  background: #e8eee3;
-  transform: none;
 }
 .auth-role-links {
   display: flex;
@@ -134,15 +115,14 @@
   }
 }
 
-.auth-password > .auth-password-label {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 5px 10px;
+.auth-forgot-link {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
 }
 
-.auth-password-label a,
+.auth-forgot-link,
 .auth-return {
   color: var(--olive);
   font-size: 0.875rem;

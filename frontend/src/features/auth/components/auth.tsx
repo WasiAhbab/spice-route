@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthLayout } from "./auth-layout";
+import { PasswordField } from "./password-field";
 import { useRouter } from "next/navigation";
 import { request, type Session } from "@/lib/api";
 import { formatPrice, planPath, plans, type PlanName } from "@/features/billing/plan-catalog";
 import { paymentPath } from "@/features/billing/checkout";
-import { ArrowUpRight, Eye, EyeOff } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 type AuthProps = { initialRegister?: boolean; selectedPlan?: PlanName; paymentReference?: string };
 
@@ -33,7 +34,6 @@ export default function Auth({
   const register = initialRegister;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
   const [checking, setChecking] = useState(Boolean(selectedPlan || paymentReference));
   const router = useRouter();
   const selection = plans.find((plan) => plan.id === selectedPlan);
@@ -127,29 +127,18 @@ export default function Auth({
             placeholder="you@restaurant.com"
           />
         </label>
-        <div className="auth-password">
-          <div className="auth-password-label">
-            <label htmlFor="restaurant-password">Password</label>
-            {!register && <Link href="/forgot-password">Forgot password?</Link>}
-          </div>
-          <div>
-            <input
-              id="restaurant-password"
-              name="password"
-              type={passwordVisible ? "text" : "password"}
-              required
-              minLength={8}
-              autoComplete={register ? "new-password" : "current-password"}
-            />
-            <button
-              type="button"
-              aria-label={passwordVisible ? "Hide password" : "Show password"}
-              aria-pressed={passwordVisible}
-              onClick={() => setPasswordVisible(!passwordVisible)}
-            >
-              {passwordVisible ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
-          </div>
+        <div className="auth-password-group">
+          <PasswordField
+            label="Password"
+            name="password"
+            minLength={8}
+            autoComplete={register ? "new-password" : "current-password"}
+          />
+          {!register && (
+            <Link className="auth-forgot-link" href="/forgot-password">
+              Forgot password?
+            </Link>
+          )}
         </div>
         {error && (
           <p role="alert" className="error">

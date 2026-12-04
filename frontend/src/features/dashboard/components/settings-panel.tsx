@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { KeyRound, Pencil, ShieldCheck, UserRound } from "lucide-react";
 import { request, type Session } from "@/lib/api";
+import { PasswordField } from "@/features/auth/components/password-field";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
 import { initials } from "./workspace-identity";
 import "../styles/workspace-management.css";
@@ -47,36 +48,24 @@ export function SettingsPanel({
       submitLabel: "Change password",
       fields: (
         <>
-          <label>
-            Current password
-            <input
-              name="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </label>
-          <label>
-            New password
-            <input
-              name="newPassword"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={72}
-              required
-            />
-          </label>
-          <label>
-            Confirm new password
-            <input
-              name="confirm"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-            />
-          </label>
+          <PasswordField
+            label="Current password"
+            name="currentPassword"
+            autoComplete="current-password"
+          />
+          <PasswordField
+            label="New password"
+            name="newPassword"
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={72}
+          />
+          <PasswordField
+            label="Confirm new password"
+            name="confirm"
+            autoComplete="new-password"
+            minLength={8}
+          />
         </>
       ),
       submit: async (data) => {
