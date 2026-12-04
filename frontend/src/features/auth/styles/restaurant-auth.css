@@ -146,6 +146,10 @@
   text-decoration: underline;
 }
 
+.auth-inner .auth-form-error {
+  display: block;
+}
+
 .auth-account-actions {
   display: flex;
   flex-wrap: wrap;

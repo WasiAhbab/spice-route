@@ -231,7 +231,7 @@ export default function Auth({
           </div>
         )}
         {error && (
-          <div role="alert" className="error">
+          <div role="alert" className="error auth-form-error">
             <p>{error}</p>
             {alreadyRegistered && (
               <div className="auth-account-actions">
