@@ -1,5 +1,6 @@
 package com.spiceroute.common;
 
+import com.spiceroute.security.PasswordResetTokens;
 import com.spiceroute.security.SessionRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -11,10 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class DatabaseMaintenance {
     private final SessionRepository sessions;
     private final RateLimitRepository buckets;
+    private final PasswordResetTokens resetTokens;
 
-    public DatabaseMaintenance(SessionRepository sessions, RateLimitRepository buckets) {
+    public DatabaseMaintenance(SessionRepository sessions, RateLimitRepository buckets, PasswordResetTokens resetTokens) {
         this.sessions = sessions;
         this.buckets = buckets;
+        this.resetTokens = resetTokens;
     }
 
     @Scheduled(fixedDelay = 300000, initialDelay = 300000)
@@ -22,6 +25,7 @@ public class DatabaseMaintenance {
     public void removeExpiredRecords() {
         Instant now = Instant.now();
         sessions.deleteExpired(now);
+        resetTokens.deleteExpired(now);
         buckets.deleteExpired(now.minus(1, ChronoUnit.HOURS));
     }
 }

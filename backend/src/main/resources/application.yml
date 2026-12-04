@@ -44,3 +44,5 @@ app:
   ssl-callback-base: ${SSLCOMMERZ_CALLBACK_BASE:}
   renewal-email-key: ${RENEWAL_EMAIL_API_KEY:}
   renewal-email-from: ${RENEWAL_EMAIL_FROM:}
+  password-reset-email-key: ${PASSWORD_RESET_EMAIL_API_KEY:${RENEWAL_EMAIL_API_KEY:}}
+  password-reset-email-from: ${PASSWORD_RESET_EMAIL_FROM:${RENEWAL_EMAIL_FROM:}}

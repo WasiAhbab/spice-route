@@ -26,13 +26,15 @@ public class AuthService {
     private final UserRepository users;
     private final SessionRepository sessions;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final PasswordResetTokens resetTokens;
     private final SecureRandom random = new SecureRandom();
 
     public AuthService(UserRepository users, SessionRepository sessions,
-                       BCryptPasswordEncoder passwordEncoder) {
+                       BCryptPasswordEncoder passwordEncoder, PasswordResetTokens resetTokens) {
         this.users = users;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
+        this.resetTokens = resetTokens;
     }
 
     public static String hash(String value) {
@@ -74,7 +76,7 @@ public class AuthService {
             && password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
-    private String normalizeEmail(String email) {
+    static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
@@ -103,7 +105,7 @@ public class AuthService {
         if (credentials == null || credentials.email() == null || !validPassword(credentials.password())) {
             throw invalidCredentials();
         }
-        UserAccount user = users.findByEmailAndActiveTrue(normalizeEmail(credentials.email()))
+        UserAccount user = users.lockActiveByEmail(normalizeEmail(credentials.email()))
             .orElseThrow(this::invalidCredentials);
         if (user.isOwnerSuspended() || !passwordEncoder.matches(credentials.password(), user.getPasswordHash())) {
             throw invalidCredentials();
@@ -148,13 +150,42 @@ public class AuthService {
 
     @Transactional
     public void changePassword(Actor actor, String current, String replacement) {
-        UserAccount user = users.findById(actor.id()).orElseThrow(this::invalidCredentials);
-        if (!validPassword(current) || !passwordEncoder.matches(current, user.getPasswordHash())) {
+        UserAccount user = users.lockById(actor.id()).orElseThrow(this::invalidCredentials);
+        if (!user.isActive() || user.isOwnerSuspended()
+                || !validPassword(current) || !passwordEncoder.matches(current, user.getPasswordHash())) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
+        replacePassword(user, replacement);
+    }
+
+    @Transactional
+    public void resetPassword(String token, String replacement) {
+        if (!validPassword(replacement)) throw new IllegalArgumentException("Use a password of 8–72 bytes");
+        if (token == null || !token.matches("[A-Za-z0-9_-]{43}")) throw invalidResetLink();
+        String hash = hash(token);
+        UUID userId = resetTokens.findUser(hash, Instant.now()).orElseThrow(this::invalidResetLink);
+        // Share the account lock with sign-in and password changes so old sessions cannot survive a reset.
+        UserAccount user = users.lockById(userId).filter(AuthService::canRecoverPassword)
+            .orElseThrow(this::invalidResetLink);
+        if (!resetTokens.consume(hash, userId, Instant.now())) throw invalidResetLink();
+        replacePassword(user, replacement);
+    }
+
+    static boolean canRecoverPassword(UserAccount user) {
+        return user.isActive() && !user.isOwnerSuspended()
+            && ("OWNER".equals(user.getRole()) || "MANAGER".equals(user.getRole()));
+    }
+
+    private void replacePassword(UserAccount user, String replacement) {
         if (!validPassword(replacement)) throw new IllegalArgumentException("Use a password of 8–72 bytes");
         user.setPasswordHash(passwordEncoder.encode(replacement));
+        resetTokens.revokeAll(user.getId());
         sessions.revokeAll(user.getId());
+    }
+
+    private ResponseStatusException invalidResetLink() {
+        return new ResponseStatusException(HttpStatus.GONE,
+            "This reset link is invalid or has expired. Request a new one.");
     }
 
     private ResponseStatusException invalidCredentials() {

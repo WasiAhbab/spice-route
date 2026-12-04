@@ -1,31 +1,24 @@
 package com.spiceroute.subscription;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import com.spiceroute.common.ResendSender;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RenewalMailer {
-    private final ObjectMapper json;
+    private final ResendSender resend;
     private final String apiKey;
     private final String sender;
     private final String publicUrl;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
-    public RenewalMailer(ObjectMapper json, @Value("${app.renewal-email-key:}") String apiKey,
+    public RenewalMailer(ResendSender resend, @Value("${app.renewal-email-key:}") String apiKey,
                          @Value("${app.renewal-email-from:}") String sender,
                          @Value("${app.public-url}") String publicUrl) {
-        this.json = json;
+        this.resend = resend;
         this.apiKey = apiKey;
         this.sender = sender;
         this.publicUrl = publicUrl.replaceAll("/+$", "");
@@ -50,22 +43,7 @@ public class RenewalMailer {
             + "Renew to regain or retain paid access, or download an owner-only backup.\n\n"
             + "Billing and backup: " + publicUrl + "/dashboard/billing\n"
             + "This is a subscription service notice from Spice Route. Sandbox payments do not charge real money.";
-        try {
-            String payload = json.writeValueAsString(Map.of("from", sender, "to", java.util.List.of(email),
-                "subject", subject, "text", text));
-            // Provider idempotency covers retry after an ambiguous network response.
-            var request = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
-                .timeout(Duration.ofSeconds(15)).header("Authorization", "Bearer " + apiKey)
-                .header("Content-Type", "application/json")
-                .header("Idempotency-Key", "renewal/" + owner + "/" + expiry.toInstant().getEpochSecond() + "/" + milestone)
-                .POST(HttpRequest.BodyPublishers.ofString(payload)).build();
-            int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-            return status >= 200 && status < 300;
-        } catch (InterruptedException failure) {
-            Thread.currentThread().interrupt();
-            return false;
-        } catch (java.io.IOException failure) {
-            return false;
-        }
+        return resend.send(apiKey, new ResendSender.Email(sender, email, subject, text,
+            "renewal/" + owner + "/" + expiry.toInstant().getEpochSecond() + "/" + milestone));
     }
 }

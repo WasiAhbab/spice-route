@@ -8,7 +8,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface UserRepository extends JpaRepository<UserAccount, UUID> {
-    Optional<UserAccount> findByEmailAndActiveTrue(String email);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM UserAccount u WHERE u.email = :email AND u.active = true")
+    Optional<UserAccount> lockActiveByEmail(@Param("email") String email);
+
     Optional<UserAccount> findByEmail(String email);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM UserAccount u WHERE u.id = :id")
