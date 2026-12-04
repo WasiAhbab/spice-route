@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -23,10 +25,12 @@ public class AuthController {
     private final AuthService auth;
     private final boolean secureCookies;
     private final RateLimiter rateLimiter;
+    private final PasswordRecovery recovery;
 
-    public AuthController(AuthService auth, RateLimiter rateLimiter, @Value("${app.secure-cookies}") boolean secureCookies) {
+    public AuthController(AuthService auth, RateLimiter rateLimiter, PasswordRecovery recovery, @Value("${app.secure-cookies}") boolean secureCookies) {
         this.auth = auth;
         this.rateLimiter = rateLimiter;
+        this.recovery = recovery;
         this.secureCookies = secureCookies;
     }
 
@@ -66,6 +70,37 @@ public class AuthController {
         if (credentials != null && credentials.email() != null) {
             rateLimiter.enforce("login-account", credentials.email().trim().toLowerCase(java.util.Locale.ROOT), 10, Duration.ofMinutes(15));
         }
+    }
+
+    record RecoveryRequest(String email) {}
+    record RecoveryConfirmation(String token, String password) {}
+
+    @PostMapping("/forgot-password")
+    ResponseEntity<?> forgotPassword(@RequestBody RecoveryRequest entry, HttpServletRequest request) {
+        rateLimiter.enforce("forgot-password-network", request.getRemoteAddr(), 60, Duration.ofMinutes(15));
+        if (entry.email() == null || entry.email().length() > 254) {
+            throw new IllegalArgumentException("Enter a valid email address");
+        }
+        String email = AuthService.normalizeEmail(entry.email());
+        if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new IllegalArgumentException("Enter a valid email address");
+        }
+        try {
+            rateLimiter.enforce("forgot-password-account", email, 3, PasswordRecovery.EXPIRY);
+        } catch (ResponseStatusException limit) {
+            if (!HttpStatus.TOO_MANY_REQUESTS.equals(limit.getStatusCode())) throw limit;
+            // The per-address limit stays private, just like account existence.
+            return ResponseEntity.accepted().body(Map.of("ok", true));
+        }
+        recovery.request(email);
+        return ResponseEntity.accepted().body(Map.of("ok", true));
+    }
+
+    @PostMapping("/reset-password")
+    Object resetPassword(@RequestBody RecoveryConfirmation entry, HttpServletRequest request) {
+        rateLimiter.enforce("reset-password-network", request.getRemoteAddr(), 40, Duration.ofMinutes(15));
+        auth.resetPassword(entry.token(), entry.password());
+        return Map.of("ok", true);
     }
 
     @GetMapping("/me")

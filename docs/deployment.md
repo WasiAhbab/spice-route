@@ -14,6 +14,12 @@ V16 adds menu photos and backfills available order milestones from the ticket au
 
 Use Java 21 and the backend Dockerfile. Set `PUBLIC_URL`, comma-separated `ALLOWED_ORIGINS`, `SECURE_COOKIES=true`, database credentials and optionally `AI_API_KEY`, `AI_MODEL`, `AI_FALLBACK_MODEL`. `ADMIN_EMAIL` and `ADMIN_PASSWORD` may bootstrap an administrator; remove those variables after account setup. Use a separate email and sign in at `/admin/login`. They do not change existing passwords or promote owner accounts. Health check `/actuator/health` is unauthenticated and exposes no details.
 
+## Workspace password recovery
+
+The owner and manager sign-in page sends one-time reset links through Resend. Use a sender on a verified domain. The backend reuses `RENEWAL_EMAIL_API_KEY` and `RENEWAL_EMAIL_FROM` by default. To use a separate sender, set `PASSWORD_RESET_EMAIL_API_KEY` and `PASSWORD_RESET_EMAIL_FROM` in the backend secret manager. Set `PUBLIC_URL` to the exact HTTPS frontend origin and keep it in `ALLOWED_ORIGINS`. Keep email click tracking disabled for the recovery sending domain. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+
+Flyway V19 adds the password reset token table. Links expire after 30 minutes. A completed reset invalidates the account’s other reset links and sessions. Verify delivery with a staging owner inbox and confirm the new password works before enabling recovery for customers.
+
 ## Next.js
 
 Set `BACKEND_URL` to the backend HTTPS origin (no `/api` suffix), then build and deploy the frontend with a Node.js runtime, not static export. Its rewrite forwards same-origin browser requests to the backend. Configure TLS, proxy timeouts, request-size limits and trusted edge rate limits. Never expose the backend's AI key to Next.js. Scan actual QR codes on an external phone after deployment.
