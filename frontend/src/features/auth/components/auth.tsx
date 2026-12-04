@@ -55,7 +55,7 @@ export default function Auth({
         email: email.trim(),
         plan: selectedPlan,
       });
-      if (resending) setStatus("A new link was requested. Check your inbox in a moment.");
+      if (resending) setStatus("We sent another email. Check your inbox in a moment.");
       else setDelivery(result);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not request a link. Try again.");
@@ -97,8 +97,8 @@ export default function Auth({
           {delivery.localInbox ? "Check your local inbox." : "Check your email."}
         </h1>
         <p className="muted">
-          If <strong>{email.trim()}</strong> is available, you’ll receive a link to finish creating
-          your workspace. The link expires in 24 hours. Check your spam folder if it’s missing.
+          We sent an email to <strong>{email.trim()}</strong> with the next step. Check your spam
+          folder if it’s missing. New account confirmation links expire in 24 hours.
         </p>
         {delivery.localInbox && (
           <a className="auth-return" href="http://localhost:8025" target="_blank" rel="noreferrer">
@@ -118,8 +118,7 @@ export default function Auth({
             </p>
           )}
           <button disabled={busy}>
-            {busy ? "Requesting…" : "Resend confirmation"}{" "}
-            <ArrowUpRight size={18} aria-hidden="true" />
+            {busy ? "Sending…" : "Resend email"} <ArrowUpRight size={18} aria-hidden="true" />
           </button>
         </form>
         <button

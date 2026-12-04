@@ -29,7 +29,8 @@ function doPost(event) {
   const secret = properties.getProperty('SPICE_RECOVERY_SECRET');
   if (!origin || !secret) return reply(false);
   const reset = validLink(link, origin + '/reset-password#');
-  if (!reset && !validLink(link, origin + '/confirm-email#')) return reply(false);
+  const registration = validLink(link, origin + '/confirm-email#');
+  if (!reset && !registration && link !== origin + '/login') return reply(false);
 
   const signed = [timestamp, id, email, link].join('\n');
   const expected = Utilities.computeHmacSha256Signature(signed, secret)
@@ -48,18 +49,7 @@ function doPost(event) {
       if (key.startsWith('spice_sent_') && Number(value) < now - 600000) properties.deleteProperty(key);
     }
     if (MailApp.getRemainingDailyQuota() < 1) return reply(false);
-    const subject = reset ? 'Reset your Spice Route password' : 'Confirm your Spice Route email';
-    const body = reset ? [
-      'We received a request to reset your Spice Route password.',
-      'Open this link to choose a new password:',
-      link,
-      'This link is single-use and expires in 30 minutes. If you did not request it, you can ignore this email.'
-    ] : [
-      'Confirm your email to create your Spice Route workspace.',
-      'Open this link to set your password and finish signing up:',
-      link,
-      'This single-use link expires in 24 hours. If you did not request it, you can ignore this email.'
-    ];
+    const { subject, body } = accountMessage(reset, registration, link, origin);
     MailApp.sendEmail(email, subject, body.join('\n\n'), { name: 'Spice Route' });
     properties.setProperty(messageKey, String(now));
     return reply(true);
@@ -72,6 +62,38 @@ function doPost(event) {
 
 function validLink(link, prefix) {
   return link.startsWith(prefix) && /^[A-Za-z0-9_-]{43}$/.test(link.slice(prefix.length));
+}
+
+function accountMessage(reset, registration, link, origin) {
+  if (reset) return {
+    subject: 'Reset your Spice Route password',
+    body: [
+      'We received a request to reset your Spice Route password.',
+      'Open this link to choose a new password:',
+      link,
+      'This link is single-use and expires in 30 minutes. If you did not request it, you can ignore this email.'
+    ]
+  };
+  if (registration) return {
+    subject: 'Confirm your Spice Route email',
+    body: [
+      'Confirm your email to create your Spice Route workspace.',
+      'Open this link to set your password and finish signing up:',
+      link,
+      'This single-use link expires in 24 hours. If you did not request it, you can ignore this email.'
+    ]
+  };
+  return {
+    subject: 'Sign in to your Spice Route account',
+    body: [
+      'A sign-up request was made for this email. An account already exists on Spice Route.',
+      'Sign in to your account:',
+      link,
+      'If you forgot your password, visit:',
+      origin + '/forgot-password',
+      'If you did not request help signing in, you can ignore this email.'
+    ]
+  };
 }
 
 function reply(ok) {

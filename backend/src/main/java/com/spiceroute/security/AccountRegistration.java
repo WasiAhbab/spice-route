@@ -43,17 +43,20 @@ public class AccountRegistration {
 
     boolean sendLink(String email, Plan plan) {
         if (!mailer.configured() || (mailer.usesLocalInbox() && !mailer.inboxReady())) throw unavailable();
-        // An existing account receives the same acknowledgement and its credentials stay intact.
-        if (!users.existsByEmail(email)) {
-            byte[] bytes = new byte[32];
-            random.nextBytes(bytes);
-            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            jdbc.update("insert into registration_links (token_hash, email, plan, expires_at) values (?, ?, ?, ?)",
-                AuthService.hash(token), email, plan == null ? null : plan.name(),
-                Timestamp.from(Instant.now().plus(LINK_LIFETIME)));
-            if (!mailer.sendRegistration(email, token)) throw unavailable();
-        }
+        // The inbox can explain whether to sign up or sign in. The public response stays the same.
+        boolean sent = users.existsByEmail(email) ? mailer.sendExistingAccountNotice(email) : sendNewAccountLink(email, plan);
+        if (!sent) throw unavailable();
         return mailer.usesLocalInbox();
+    }
+
+    private boolean sendNewAccountLink(String email, Plan plan) {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        jdbc.update("insert into registration_links (token_hash, email, plan, expires_at) values (?, ?, ?, ?)",
+            AuthService.hash(token), email, plan == null ? null : plan.name(),
+            Timestamp.from(Instant.now().plus(LINK_LIFETIME)));
+        return mailer.sendRegistration(email, token);
     }
 
     @Transactional

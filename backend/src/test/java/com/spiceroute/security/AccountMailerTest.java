@@ -31,17 +31,20 @@ class AccountMailerTest {
     }
 
     @Test
-    void routesBothAccountLinksToConfiguredGmail() {
+    void routesAccountEmailsToConfiguredGmail() {
         when(gmail.configured()).thenReturn(true);
         var mailer = new AccountMailer(resend, gmail, inbox, "", "", "https://spice.example", true);
         assertTrue(mailer.configured());
         assertFalse(mailer.usesLocalInbox());
         String resetLink = "https://spice.example/reset-password#test-token";
         String registrationLink = "https://spice.example/confirm-email#test-token";
+        String signInLink = "https://spice.example/login";
         when(gmail.send("owner@example.test", resetLink)).thenReturn(true);
         when(gmail.send("owner@example.test", registrationLink)).thenReturn(true);
+        when(gmail.send("owner@example.test", signInLink)).thenReturn(true);
         assertTrue(mailer.sendPasswordReset("owner@example.test", "test-token"));
         assertTrue(mailer.sendRegistration("owner@example.test", "test-token"));
+        assertTrue(mailer.sendExistingAccountNotice("owner@example.test"));
         verifyNoInteractions(resend, inbox);
     }
 
