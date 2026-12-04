@@ -146,6 +146,23 @@
   text-decoration: underline;
 }
 
+.auth-inner .auth-form-error {
+  display: block;
+}
+
+.auth-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-weight: 650;
+}
+
+.auth-account-actions a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 .auth-recovery-icon {
   display: grid;
   place-items: center;

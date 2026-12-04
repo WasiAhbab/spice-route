@@ -73,7 +73,10 @@ class PasswordRecoveryTest {
         assertEquals("OWNER", auth.login(new AuthService.Credentials(email, NEW_PASSWORD, null)).role());
 
         clearInvocations(resend);
-        requestRegistration(email);
+        mvc.perform(post("/api/auth/register").contentType("application/json")
+            .content(json.writeValueAsString(Map.of("email", email.toUpperCase(java.util.Locale.ROOT)))))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value("This email is already registered. Please sign in."));
         verifyNoInteractions(resend);
     }
 

@@ -42,7 +42,6 @@ public class AuthController {
     ResponseEntity<?> register(@RequestBody AccountRegistration.Request entry, HttpServletRequest request) {
         rateLimiter.enforce("register-network", request.getRemoteAddr(), 30, Duration.ofHours(1));
         String email = AccountRegistration.validateEmail(entry.email());
-        rateLimiter.enforce("register-email", email, 4, Duration.ofHours(1));
         return ResponseEntity.accepted().body(Map.of("ok", true, "localInbox", registration.sendLink(email, entry.plan())));
     }
 
