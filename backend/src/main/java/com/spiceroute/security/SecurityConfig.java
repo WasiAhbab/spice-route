@@ -55,7 +55,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(rules -> rules
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/admin/login", "/api/auth/waiter/login",
-                    "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                    "/api/auth/confirm-registration", "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                 .requestMatchers("/api/public/feedback/**", "/api/public/menu/**", "/api/public/orders/**", "/actuator/health", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/billing/callback/*").permitAll()
                 .requestMatchers("/api/billing/admin").hasRole("ADMIN")

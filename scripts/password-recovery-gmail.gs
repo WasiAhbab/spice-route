@@ -1,4 +1,4 @@
-// Deploy this web app as the Gmail account that should send Spice Route recovery emails.
+// Deploy this web app as the Gmail account that should send Spice Route account emails.
 function configureSpiceRoute() {
   const properties = PropertiesService.getScriptProperties();
   const origin = 'https://spcie-route-chi.vercel.app';
@@ -28,8 +28,8 @@ function doPost(event) {
   const origin = properties.getProperty('SPICE_RECOVERY_ORIGIN');
   const secret = properties.getProperty('SPICE_RECOVERY_SECRET');
   if (!origin || !secret) return reply(false);
-  const prefix = origin + '/reset-password#';
-  if (!link.startsWith(prefix) || !/^[A-Za-z0-9_-]{43}$/.test(link.slice(prefix.length))) return reply(false);
+  const reset = validLink(link, origin + '/reset-password#');
+  if (!reset && !validLink(link, origin + '/confirm-email#')) return reply(false);
 
   const signed = [timestamp, id, email, link].join('\n');
   const expected = Utilities.computeHmacSha256Signature(signed, secret)
@@ -48,12 +48,19 @@ function doPost(event) {
       if (key.startsWith('spice_sent_') && Number(value) < now - 600000) properties.deleteProperty(key);
     }
     if (MailApp.getRemainingDailyQuota() < 1) return reply(false);
-    MailApp.sendEmail(email, 'Reset your Spice Route password', [
+    const subject = reset ? 'Reset your Spice Route password' : 'Confirm your Spice Route email';
+    const body = reset ? [
       'We received a request to reset your Spice Route password.',
       'Open this link to choose a new password:',
       link,
       'This link is single-use and expires in 30 minutes. If you did not request it, you can ignore this email.'
-    ].join('\n\n'), { name: 'Spice Route' });
+    ] : [
+      'Confirm your email to create your Spice Route workspace.',
+      'Open this link to set your password and finish signing up:',
+      link,
+      'This single-use link expires in 24 hours. If you did not request it, you can ignore this email.'
+    ];
+    MailApp.sendEmail(email, subject, body.join('\n\n'), { name: 'Spice Route' });
     properties.setProperty(messageKey, String(now));
     return reply(true);
   } catch (_) {
@@ -61,6 +68,10 @@ function doPost(event) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function validLink(link, prefix) {
+  return link.startsWith(prefix) && /^[A-Za-z0-9_-]{43}$/.test(link.slice(prefix.length));
 }
 
 function reply(ok) {

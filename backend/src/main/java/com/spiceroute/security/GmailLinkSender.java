@@ -22,20 +22,20 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-class GmailResetSender {
-    private static final Logger log = LoggerFactory.getLogger(GmailResetSender.class);
+class GmailLinkSender {
+    private static final Logger log = LoggerFactory.getLogger(GmailLinkSender.class);
     private final ObjectMapper json;
     private final HttpClient http;
     private final URI endpoint;
     private final String secret;
 
     @Autowired
-    GmailResetSender(ObjectMapper json, @Value("${app.password-reset-gmail-url:}") String url,
+    GmailLinkSender(ObjectMapper json, @Value("${app.password-reset-gmail-url:}") String url,
                      @Value("${app.password-reset-gmail-secret:}") String secret) {
         this(json, HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(), url, secret);
     }
 
-    GmailResetSender(ObjectMapper json, HttpClient http, String url, String secret) {
+    GmailLinkSender(ObjectMapper json, HttpClient http, String url, String secret) {
         this.json = json;
         this.http = http;
         this.endpoint = scriptEndpoint(url);
@@ -65,11 +65,11 @@ class GmailResetSender {
                 response = http.send(result, HttpResponse.BodyHandlers.ofString());
             }
             if (response.statusCode() == 200 && json.readTree(response.body()).path("ok").asBoolean()) return true;
-            log.warn("Gmail recovery sender declined a message (HTTP {})", response.statusCode());
+            log.warn("Gmail sender declined an account message (HTTP {})", response.statusCode());
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
         } catch (IOException | IllegalArgumentException error) {
-            log.warn("Gmail recovery request failed: {}", error.getClass().getSimpleName());
+            log.warn("Gmail account email request failed: {}", error.getClass().getSimpleName());
         }
         return false;
     }

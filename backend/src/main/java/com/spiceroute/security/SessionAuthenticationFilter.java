@@ -55,6 +55,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
             || path.equals("/api/auth/admin/login")
             || path.equals("/api/auth/waiter/login")
             || path.equals("/api/auth/register")
+            || path.equals("/api/auth/confirm-registration")
             || path.equals("/api/auth/forgot-password")
             || path.equals("/api/auth/reset-password");
         if (authorization != null && !publicRoute) {

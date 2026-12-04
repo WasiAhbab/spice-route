@@ -138,6 +138,14 @@
   margin-top: 8px;
 }
 
+.auth-inner .auth-change-email {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
 .auth-recovery-icon {
   display: grid;
   place-items: center;
