@@ -102,9 +102,9 @@ public class MenuController {
             @PathVariable UUID tableToken,
             @RequestBody Map<String, Object> input,
             jakarta.servlet.http.HttpServletRequest request) {
-        limiter.enforce(
+        limiter.enforceNetwork(
                 "recommendation-event-network",
-                request.getRemoteAddr(),
+                request,
                 300,
                 java.time.Duration.ofHours(1));
         limiter.enforce(

@@ -29,7 +29,7 @@ public class FeedbackController {
     @RequestBody FeedbackService.Submission submission,
     HttpServletRequest request
   ) {
-    rateLimiter.enforce("feedback-network", request.getRemoteAddr(), 300, Duration.ofHours(1));
+    rateLimiter.enforceNetwork("feedback-network", request, 300, Duration.ofHours(1));
     rateLimiter.enforce("feedback-table", token.toString(), 30, Duration.ofHours(1));
     return service.submit(token, submission);
   }

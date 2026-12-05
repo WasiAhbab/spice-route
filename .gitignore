@@ -17,3 +17,7 @@ coverage/
 *.sql.bak
 spice-backup.sql
 .vscode/
+
+# Playwright output
+frontend/playwright-report/
+frontend/test-results/

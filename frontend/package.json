@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write src next.config.mjs",
-    "format:check": "prettier --check src next.config.mjs"
+    "format": "prettier --write src e2e next.config.mjs playwright.config.ts",
+    "format:check": "prettier --check src e2e next.config.mjs playwright.config.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.17",
@@ -19,6 +20,7 @@
     "recharts": "2.15.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "22.15.3",
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
