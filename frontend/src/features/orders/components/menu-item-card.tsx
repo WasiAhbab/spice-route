@@ -46,6 +46,7 @@ export function MenuItemCard({
       <h3>
         <button
           type="button"
+          data-tutorial="guest-menu"
           className="menu-item-open"
           aria-label={`View ${item.name} details`}
           onClick={open}

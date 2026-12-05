@@ -89,7 +89,7 @@ export function ConfirmRegistration() {
       ) : (
         <>
           <p className="muted">Enter your name and choose a password with at least 8 characters.</p>
-          <form onSubmit={submit}>
+          <form data-tutorial="confirm" onSubmit={submit}>
             <label>
               Full name
               <input name="name" autoComplete="name" maxLength={120} required />

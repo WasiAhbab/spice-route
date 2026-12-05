@@ -1,0 +1,625 @@
+.quest-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: clamp(18px, 4vw, 50px);
+  margin-top: clamp(25px, 5vw, 60px);
+  padding: clamp(17px, 4vw, 36px);
+  border: 1px solid var(--tutorial-line);
+  background: #fff9ee;
+  border-radius: 20px;
+  scroll-margin-top: 20px;
+}
+.quest-intro h2 {
+  font-size: clamp(1.8rem, 3.5vw, 3rem);
+}
+.quest-intro-dialogue,
+.quest-intro-form {
+  display: grid;
+  gap: 11px;
+  margin-top: 16px;
+}
+.quest-intro-form label,
+.quest-role-bar label {
+  display: grid;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.quest-intro-form label span {
+  color: var(--tutorial-soft);
+  font-size: 0.76rem;
+}
+.quest-intro-form input,
+.quest-intro-form select,
+.quest-role-bar select {
+  min-width: 0;
+  min-height: 44px;
+  font-size: 1rem;
+}
+.quest-intro-form p,
+.quest-role-bar p {
+  margin: 0;
+  color: var(--tutorial-soft);
+}
+.quest-role-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  margin-bottom: 17px;
+  padding: 10px 14px;
+  border: 1px solid #ded4bd;
+  border-radius: 12px;
+  background: #faf3e4;
+  flex-wrap: wrap;
+}
+.quest-role-bar label {
+  display: flex;
+  align-items: center;
+}
+.quest-role-bar select {
+  min-height: 38px;
+}
+.quest-role-bar > a {
+  margin-inline-start: auto;
+}
+.quest-score {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: min(100%, 235px);
+}
+.quest-score > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: #773e23;
+}
+.quest-score > strong {
+  color: #315442;
+  font-size: 0.83rem;
+}
+.quest-score .tutorial-meter {
+  grid-column: 1 / -1;
+}
+.quest-map {
+  position: relative;
+}
+.quest-map button {
+  position: relative;
+}
+.quest-map button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 29px;
+  top: 100%;
+  width: 2px;
+  height: 8px;
+  background: #c2935f;
+  pointer-events: none;
+}
+.quest-map button:disabled {
+  opacity: 0.7;
+  border-style: dashed;
+  background: #f4efe2;
+}
+.quest-map button:disabled > span:first-child {
+  background: #e9dfcb;
+  color: #695b47;
+}
+.quest-why {
+  margin: 9px 0 0 !important;
+  color: var(--tutorial-soft) !important;
+  font-weight: 500 !important;
+}
+.quest-dialogue {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.quest-dialogue > .tutorial-portrait {
+  align-self: flex-start;
+}
+.quest-dialogue[data-pose="talking"] > .tutorial-portrait {
+  animation: quest-speak 320ms ease-out;
+}
+.quest-dialogue[data-pose="celebrate"] > .tutorial-portrait {
+  animation: quest-cheer 410ms ease-out;
+}
+.quest-dialogue[data-pose="worried"] > .tutorial-portrait {
+  border-color: #976739;
+}
+.quest-bubble {
+  flex: 1;
+  min-width: 0;
+  border-radius: 3px 13px 13px;
+  padding: 8px 11px;
+  background: #f2ebd9;
+  color: #283e32;
+  overflow-wrap: anywhere;
+}
+.quest-bubble > strong {
+  display: block;
+  color: #783818;
+  font-size: 0.77rem;
+  margin-bottom: 2px;
+}
+.quest-bubble p,
+.quest-dialogue .quest-dialogue-text {
+  margin: 0;
+  line-height: 1.43;
+  font-size: 0.9rem;
+}
+.quest-dialogue .quest-dialogue-text,
+.quest-dialogue .quest-dialogue-text:hover {
+  display: block;
+  min-height: 0;
+  text-align: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  font-weight: inherit;
+}
+.quest-cursor {
+  color: #8c4b2a;
+}
+.quest-reactor {
+  opacity: 0.82;
+  align-self: flex-end;
+}
+.quest-reactor .tutorial-portrait {
+  display: block;
+  width: 33px;
+  height: 33px;
+}
+.quest-dialogue[data-pose="celebrate"] .quest-reactor {
+  animation: quest-speak 460ms ease-out;
+}
+.quest-dialogue[data-pose="thinking"] .quest-reactor {
+  opacity: 0.68;
+}
+.quest-reward {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 10px;
+  font-weight: 700;
+  background: #f8e5b9;
+  color: #654312;
+}
+.quest-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  z-index: -1;
+}
+.quest-confetti i {
+  color: #a95729;
+  opacity: 0;
+  animation: quest-spice 610ms ease-out;
+  font-style: normal;
+}
+.quest-confetti i:nth-child(2n) {
+  color: #4e7150;
+  animation-delay: 55ms;
+}
+.quest-confetti i:nth-child(3n) {
+  animation-delay: 115ms;
+}
+.quest-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quest-badges span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  background: #f3e3c1;
+  color: #653a22;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.quest-certificate {
+  display: none;
+}
+.quest-preferences {
+  margin-block-start: 17px;
+  border: 1px solid #ded4bd;
+  border-radius: 14px;
+  background: #fff9ed;
+  padding: 14px;
+  color: #263e33;
+}
+.quest-reference-links > details > summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.quest-preferences-wrap {
+  scroll-margin-top: 20px;
+  margin-block-start: 28px;
+}
+.quest-preferences h2 {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 0 0 13px;
+  font-size: 1.2rem;
+  font-family: var(--font-interface);
+  letter-spacing: normal;
+}
+.quest-preferences[data-compact="true"] {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.quest-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 17px;
+  margin-bottom: 11px;
+}
+.quest-switches label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.87rem;
+  font-weight: 650;
+  min-height: 32px;
+}
+.quest-switches label input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+  accent-color: #2c5942;
+}
+.quest-switches select {
+  min-height: 35px;
+}
+.quest-preferences .tutorial-actions {
+  gap: 14px;
+}
+.quest-reset {
+  border-top: 1px solid #ded4bd;
+  margin-top: 9px;
+  padding-top: 9px;
+}
+.quest-reset p,
+.quest-preferences [role="status"] {
+  margin: 0 0 7px;
+  font-size: 0.86rem;
+}
+.quest-preferences .tutorial-text-button {
+  padding: 0;
+  background: none;
+  color: #25503b;
+  box-shadow: none;
+}
+.quest-preferences .tutorial-button {
+  background: #25503b;
+}
+.quest-answers,
+.quest-reference-links {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0;
+}
+.quest-answers details > p,
+.quest-reference-links dl {
+  margin: 0;
+  padding: 2px 11px 11px;
+  font-size: 0.85rem;
+}
+.quest-reference-links dl div + div {
+  margin-top: 9px;
+}
+.quest-reference-links dt {
+  font-weight: 700;
+}
+.quest-reference-links dd {
+  margin: 3px 0 0;
+}
+.quest-help-mascot .tutorial-portrait {
+  display: block;
+  height: 23px;
+  width: 23px;
+  border-width: 1px;
+}
+.quest-coach-mode {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.73rem;
+  color: #4f6254;
+  margin-bottom: 8px;
+}
+.quest-coach-mode span {
+  background: #e3eddc;
+  color: #2c513c;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-weight: 750;
+}
+.quest-coach-why {
+  color: #4f6254;
+  font-size: 0.81rem;
+  margin: 0 0 8px;
+}
+.quest-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  margin-bottom: 16px;
+  border: 1px solid #d8c9aa;
+  border-radius: 13px;
+  background: #fff7e7;
+  padding: 11px 14px;
+  color: #293e31;
+}
+.quest-invitation strong {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.quest-invitation p {
+  font-size: 0.85rem;
+  margin: 2px 0 0;
+}
+.quest-invitation .tutorial-button {
+  background: #25503b;
+}
+.quest-invitation .tutorial-text-button {
+  color: #25503b;
+  background: transparent;
+  padding: 0 5px;
+  box-shadow: none;
+}
+.quest-spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  pointer-events: none;
+  overflow: hidden;
+}
+.quest-cutout {
+  position: absolute;
+  border: 2px solid #ffca79;
+  border-radius: 11px;
+  box-shadow: 0 0 0 160vmax #172a20a8;
+}
+.quest-spotlight-note {
+  position: fixed;
+  inset-inline: 14px auto;
+  bottom: max(13px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100vw - 28px);
+  padding: 5px 5px 5px 11px;
+  border-radius: 10px;
+  background: #fff7e7;
+  color: #21392e;
+  font-weight: 750;
+  font-size: 0.84rem;
+}
+.quest-spotlight-note[data-edge="top"] {
+  top: max(13px, env(safe-area-inset-top));
+  bottom: auto;
+}
+.quest-spotlight-note button {
+  display: inline-grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 7px;
+  pointer-events: auto;
+}
+.quest-dialog-tip {
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #f6ead0;
+  color: #6d3b23;
+  font-size: 0.86rem;
+  margin: 0 0 8px;
+}
+@keyframes quest-speak {
+  50% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}
+@keyframes quest-cheer {
+  40% {
+    transform: translateY(-8px) rotate(8deg) scale(1.05);
+  }
+}
+@keyframes quest-spice {
+  20% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  55% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) rotate(30deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .quest-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .quest-map button:not(:last-child)::after {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .quest-score {
+    width: 100%;
+  }
+  .quest-reactor {
+    display: none;
+  }
+  .quest-role-bar > a {
+    margin-inline-start: 0;
+  }
+  .quest-role-bar label {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quest-dialogue .tutorial-portrait,
+  .quest-reactor,
+  .quest-confetti i {
+    animation: none !important;
+  }
+}
+.quest-stage-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.quest-stage-track li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border: 1px solid #e2d4b6;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  color: #625541;
+  background: #fff8e9;
+}
+.quest-stage-track li[data-state="current"] {
+  border-color: #a3b898;
+  background: #e5eedc;
+  color: #254733;
+  font-weight: 750;
+}
+.quest-stage-track li span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #eadabb;
+}
+.quest-stage-track li[data-state="done"] span {
+  background: #d3e3cf;
+  color: #234634;
+}
+@media print {
+  .tutorial-hub:has(.quest-certificate) {
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .tutorial-hub:has(.quest-certificate) > :not(.tutorial-campaign),
+  .tutorial-campaign:has(.quest-certificate) > :not(.tutorial-campaign-grid),
+  .tutorial-campaign-grid:has(.quest-certificate) > :not(.tutorial-stage),
+  .tutorial-finish:has(.quest-certificate) > :not(.quest-certificate) {
+    display: none !important;
+  }
+  .tutorial-hub:has(.quest-certificate) .tutorial-campaign {
+    width: 100%;
+    margin: 0;
+  }
+  .tutorial-campaign-grid:has(.quest-certificate),
+  .tutorial-stage:has(.quest-certificate) {
+    display: block;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+  }
+  .quest-certificate {
+    display: block;
+    margin: 2cm 1cm;
+    border: 2px solid #82451f;
+    padding: 16mm;
+    text-align: center;
+    color: #233b2e;
+    background: #fff;
+    break-inside: avoid;
+  }
+  .quest-certificate h2 {
+    font-size: 25pt;
+    margin-bottom: 10mm;
+  }
+}
+
+.quest-checklist {
+  display: grid;
+  gap: 6px;
+}
+.quest-checklist details {
+  border: 1px solid #e0d5bd;
+  border-radius: 9px;
+  background: #fffaf0;
+}
+.quest-checklist summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 39px;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 7px 9px;
+}
+.quest-checklist summary small,
+.quest-checklist li small {
+  font-weight: 500;
+  color: #526453;
+}
+.quest-checklist ul {
+  display: grid;
+  gap: 4px;
+  padding: 0 9px 9px;
+  margin: 0;
+  list-style: none;
+}
+.quest-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #315442;
+  font-size: 0.78rem;
+}
+.quest-checklist li > svg {
+  flex: none;
+}
+.quest-checklist .tutorial-text-button {
+  text-align: start;
+  min-height: 30px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: inherit;
+}

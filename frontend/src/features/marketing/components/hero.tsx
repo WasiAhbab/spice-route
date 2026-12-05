@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, Check, ConciergeBell } from "lucide-react";
 
+import { TutorialInviteLink } from "@/features/tutorial/components/tutorial-invite";
+
 const headlineItalic = localFont({
   src: "../../../app/fonts/fraunces-italic.woff2",
   style: "italic",
@@ -31,9 +33,12 @@ export function Hero() {
             Try the guest demo <ArrowDown size={16} aria-hidden="true" />
           </a>
         </div>
-        <p className="marketing-hero-note">
-          <Check size={15} aria-hidden="true" /> No card required
-        </p>
+        <div className="quest-hero-links">
+          <p className="marketing-hero-note">
+            <Check size={15} aria-hidden="true" /> No card required
+          </p>
+          <TutorialInviteLink />
+        </div>
       </div>
       <div className="marketing-hero-visual">
         <div className="marketing-hero-image">

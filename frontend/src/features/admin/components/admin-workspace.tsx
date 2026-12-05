@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { ApiError, request, type Session } from "@/lib/api";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
+import { PageCoach } from "@/features/tutorial/components/page-coach";
+import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
 import { SettingsPanel } from "@/features/dashboard/components/settings-panel";
 import { useToast } from "@/components/ui/toast";
 import { PlatformOverviewPanel, type PlatformOverview } from "./platform-overview";
@@ -161,6 +163,13 @@ export function AdminWorkspace() {
         {navigation.map(({ id, label, Icon }) => (
           <button
             key={id}
+            data-tutorial={
+              id === "payments"
+                ? "admin-payments"
+                : id === "settings"
+                  ? "admin-settings"
+                  : undefined
+            }
             aria-current={section === id ? "page" : undefined}
             className={`nav ${section === id ? "selected" : ""}`}
             onClick={() => {
@@ -198,9 +207,13 @@ export function AdminWorkspace() {
             <Menu />
           </button>
           <span>Platform / {heading}</span>
-          <span className="tag">ADMIN</span>
+          <div className="tutorial-workspace-actions">
+            <span className="tag">ADMIN</span>
+            <PageCoach role="ADMIN" accountId={session.id} />
+          </div>
         </header>
         <div className="content platform-content">
+          <QuestInvitation accountId={session.id} />
           <p className="eyebrow">SPICE ROUTE CONTROL CENTER</p>
           <h1 data-motion="enter" key={section}>
             {heading}

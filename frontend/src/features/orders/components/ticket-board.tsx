@@ -513,6 +513,7 @@ export function TicketBoard({
                           <button
                             type="button"
                             data-ticket-primary
+                            data-tutorial="kitchen"
                             disabled={!!busy}
                             onClick={(event) => {
                               rememberFocus(event.currentTarget, ticket);

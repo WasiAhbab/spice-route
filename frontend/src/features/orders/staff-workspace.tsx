@@ -133,7 +133,12 @@ export function StaffWorkspace() {
             </p>
           </div>
         </div>
-        <button type="button" onClick={addWaiter} disabled={!branch || !owner}>
+        <button
+          type="button"
+          data-tutorial="staff"
+          onClick={addWaiter}
+          disabled={!branch || !owner}
+        >
           <UserRoundPlus size={18} aria-hidden="true" /> Add waiter
         </button>
       </header>

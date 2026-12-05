@@ -1,3 +1,8 @@
+import {
+  recordFailedGuideAction,
+  recordSuccessfulGuideAction,
+} from "@/features/tutorial/live-actions";
+
 const API = "/api/spice";
 
 export type Session = { role: "OWNER" | "MANAGER" | "WAITER" | "ADMIN"; name: string; id?: string };
@@ -46,20 +51,30 @@ export async function request<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   const multipart = body instanceof FormData;
-  const response = await fetch(API + path, {
-    method,
-    signal,
-    credentials: "same-origin",
-    headers: {
-      ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
-      ...extraHeaders,
-      ...workspaceHeaders(),
-    },
-    ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
-    cache: "no-store",
-  });
-  await ensureSuccess(response);
-  return response.json() as Promise<T>;
+  try {
+    const response = await fetch(API + path, {
+      method,
+      signal,
+      credentials: "same-origin",
+      headers: {
+        ...(body === undefined || multipart ? {} : { "Content-Type": "application/json" }),
+        ...extraHeaders,
+        ...workspaceHeaders(),
+      },
+      ...(body === undefined ? {} : { body: multipart ? body : JSON.stringify(body) }),
+      cache: "no-store",
+    });
+    await ensureSuccess(response);
+    const result = (await response.json()) as T;
+    recordSuccessfulGuideAction(path, method, body);
+    return result;
+  } catch (failure) {
+    if (failure instanceof ApiError)
+      recordFailedGuideAction(path, method, body, failure.status, failure.message);
+    if (failure instanceof TypeError && !signal?.aborted)
+      recordFailedGuideAction(path, method, body, 0, "");
+    throw failure;
+  }
 }
 
 export async function download(path: string, _session: string, filename: string) {

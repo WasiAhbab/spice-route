@@ -11,6 +11,7 @@ import "@/styles/week4.css";
 import "@/features/billing/styles/subscription.css";
 import "@/features/billing/styles/week5.css";
 import "@/features/admin/styles/admin-access.css";
+import { PublicTutorialHelp } from "@/features/tutorial/components/public-tutorial-help";
 import { ToastProvider } from "@/components/ui/toast";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -38,7 +39,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${interfaceFont.variable} ${displayFont.variable}`}>
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {children}
+          <PublicTutorialHelp />
+        </ToastProvider>
       </body>
     </html>
   );

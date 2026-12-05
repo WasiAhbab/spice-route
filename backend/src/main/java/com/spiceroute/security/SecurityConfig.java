@@ -65,7 +65,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/manage/**", "/api/analytics/**", "/api/qr/**", "/api/menu/**").hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/api/staff/**").hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/api/orders/**").hasAnyRole("OWNER", "MANAGER", "WAITER")
-                .requestMatchers("/api/auth/me", "/api/auth/logout", "/api/auth/profile", "/api/auth/password").authenticated()
+                .requestMatchers("/api/auth/me", "/api/auth/logout", "/api/auth/profile", "/api/auth/password", "/api/auth/tutorial-progress",
+                    "/api/auth/tutorial-progress/reset").authenticated()
                 .anyRequest().denyAll())
             .addFilterBefore(new SessionAuthenticationFilter(auth, allowedOrigins(origins)), UsernamePasswordAuthenticationFilter.class)
             .build();

@@ -236,6 +236,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
                   <button
                     type="button"
                     className="secondary"
+                    data-tutorial="close-check"
                     disabled={!!busy || table.open_tickets > 0}
                     onClick={() =>
                       setDialog({
@@ -254,6 +255,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
             ) : (
               <button
                 type="button"
+                data-tutorial="visit"
                 disabled={!!busy}
                 onClick={() =>
                   void work(table, async () => {

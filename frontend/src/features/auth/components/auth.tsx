@@ -179,6 +179,7 @@ export default function Auth({
         </p>
       )}
       <form
+        data-tutorial={register ? "signup" : undefined}
         onSubmit={async (e) => {
           e.preventDefault();
           if (checking || busy) return;

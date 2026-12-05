@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { ChefHat, ClipboardList, ConciergeBell, LogOut, Table2, Utensils } from "lucide-react";
 import { ApiError, request, type Session } from "@/lib/api";
 import { MenuBrowser } from "./components/menu-browser";
+import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
+import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { OrderReview } from "./components/order-review";
 import { TicketBoard } from "./components/ticket-board";
 import { useMenuOrder } from "./hooks/use-menu-order";
@@ -119,9 +121,20 @@ export function WaiterWorkspace() {
             {workspace && <p className="menu-location">{workspace.session.name}</p>}
           </div>
           {workspace && (
-            <button aria-label="Sign out" className="waiter-logout" onClick={() => void signOut()}>
-              <LogOut size={19} />
-            </button>
+            <div className="tutorial-workspace-actions">
+              <PageCoach
+                role="WAITER"
+                accountId={workspace.session.id}
+                setup={{ hasRestaurant: true, hasBranch: workspace.branches.length > 0 }}
+              />
+              <button
+                aria-label="Sign out"
+                className="waiter-logout"
+                onClick={() => void signOut()}
+              >
+                <LogOut size={19} />
+              </button>
+            </div>
           )}
         </header>
         {error && (
@@ -142,6 +155,7 @@ export function WaiterWorkspace() {
         {!workspace && !error && <p role="status">Opening your workspace…</p>}
         {workspace && (
           <>
+            <QuestInvitation accountId={workspace.session.id} />
             <label className="ticket-branch">
               Branch
               <select
@@ -164,6 +178,9 @@ export function WaiterWorkspace() {
               {views.map(({ id, label, Icon }) => (
                 <button
                   key={id}
+                  data-tutorial={
+                    id === "service" ? "waiter-queue" : id === "order" ? "waiter-order" : undefined
+                  }
                   aria-pressed={view === id}
                   onClick={() => {
                     if (id === "order") setOpenedMenu(true);

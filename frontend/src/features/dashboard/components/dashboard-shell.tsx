@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
+import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
+import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { LifecycleBanner } from "@/features/billing/components/lifecycle-banner";
 import { useWorkspace } from "../hooks/workspace-context";
 import { currentWorkspacePage, workspaceNavigation } from "./workspace-navigation";
@@ -70,7 +72,7 @@ function WorkspaceNavigation({ path, close }: { path: string; close?: () => void
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const { session, error, ready } = useWorkspace();
+  const { session, error, ready, overview } = useWorkspace();
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const page = currentWorkspacePage(path);
@@ -119,7 +121,21 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <Link href="/dashboard">Workspace</Link>
             {page && <span> / {page.label}</span>}
           </span>
-          <span className="route-role">{session.role.toLowerCase()}</span>
+          <div className="route-header-actions">
+            <span className="route-role">{session.role.toLowerCase()}</span>
+            <PageCoach
+              role={session.role}
+              accountId={session.id}
+              setup={{
+                hasRestaurant: overview.restaurants.some(
+                  (item) => !item.archived && item.active !== false,
+                ),
+                hasBranch: overview.branches.some(
+                  (item) => !item.archived && item.active !== false,
+                ),
+              }}
+            />
+          </div>
         </header>
         <div className="route-content">
           {!page?.customHeading && (
@@ -135,6 +151,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               )}
             </div>
           )}
+          <QuestInvitation accountId={session.id} />
           <LifecycleBanner />
           {children}
         </div>

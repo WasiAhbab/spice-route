@@ -1,0 +1,977 @@
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/noto-sans-bengali.woff2") format("woff2");
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+25CC;
+}
+
+[data-quest-locale="bn"],
+.quest-language-toggle button[lang="bn"] {
+  font-family: "Noto Sans Bengali", var(--font-interface), sans-serif;
+}
+
+[data-quest-locale="bn"] :is(h1, h2, h3, h4):not(.route-brand-name) {
+  font-family: "Noto Sans Bengali", var(--font-interface), sans-serif;
+  letter-spacing: normal;
+  line-height: 1.28;
+}
+
+.quest-top-actions,
+.quest-language-toggle {
+  display: flex;
+  align-items: center;
+}
+
+.quest-top-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 18px;
+}
+
+.quest-language-toggle {
+  --language-ink: #42624f;
+  --language-border: #d7dfcd;
+  --language-back: #f0f4e9;
+  --language-current: #234c39;
+  flex: 0 0 auto;
+  gap: 2px;
+  width: fit-content;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--language-border);
+  border-radius: 10px;
+  color: var(--language-ink);
+  background: var(--language-back);
+}
+
+.quest-language-toggle > svg {
+  flex: none;
+  margin-inline-end: 2px;
+}
+
+.quest-language-toggle button {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  font-size: 0.74rem;
+  font-weight: 750;
+  line-height: 1.25;
+  transition:
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms;
+}
+
+.quest-language-toggle button:hover {
+  color: inherit;
+  border-color: var(--language-border);
+  background: var(--language-back);
+}
+
+.quest-language-toggle button[aria-pressed="true"] {
+  color: #fff8eb;
+  border-color: var(--language-current);
+  background: var(--language-current);
+}
+
+.quest-invite-feature {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.36fr) minmax(225px, 0.78fr);
+  align-items: center;
+  gap: clamp(14px, 5vw, 78px);
+  margin-block: clamp(24px, 4.4vw, 68px) 0;
+  padding: clamp(24px, 4.9vw, 70px);
+  border: 1px solid #52634d;
+  border-radius: clamp(20px, 3.4vw, 42px);
+  background:
+    radial-gradient(ellipse at 83% 42%, #714d2f 0, transparent 34%),
+    radial-gradient(ellipse at 90% 23%, #4b6248 0, transparent 63%), #17362b;
+  color: #fff2db;
+  overflow: hidden;
+  box-shadow: 0 24px 58px #4d3b282a;
+  scroll-margin-top: 90px;
+}
+
+.quest-invite-feature:not(:has(.quest-invite-art)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.quest-invite-copy {
+  min-width: 0;
+}
+
+.quest-invite-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 15px;
+}
+
+.quest-invite-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #ffda98;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.quest-invite-feature .quest-language-toggle {
+  --language-ink: #fff4d8;
+  --language-border: #fff2da3d;
+  --language-back: #ffffff0f;
+  --language-current: #4c5f46;
+}
+
+.quest-invite-copy h2 {
+  max-width: 15ch;
+  margin: 0;
+  color: #fff3db;
+  font:
+    600 clamp(2.25rem, 4.2vw, 4.65rem) / 1.04 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+
+.quest-invite-copy > p {
+  max-width: 53ch;
+  margin: 16px 0 21px;
+  color: #f0e3c9;
+  font-size: clamp(0.96rem, 1.5vw, 1.1rem);
+  line-height: 1.55;
+}
+
+.quest-invite-guides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-block-end: 23px;
+}
+
+.quest-invite-guides > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #ffedce38;
+  border-radius: 14px;
+  background: #ffebc912;
+}
+
+.quest-invite-guides .tutorial-portrait {
+  width: 43px;
+  height: 43px;
+  flex-basis: 43px;
+}
+
+.quest-invite-guides p {
+  margin: 0;
+  color: #f3e5ca;
+  font-size: 0.82rem;
+  line-height: 1.43;
+}
+
+.quest-invite-guides strong {
+  display: block;
+  margin-block-end: 2px;
+  color: #ffdb9b;
+  font-size: 0.92rem;
+}
+
+.quest-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.quest-invite-actions small {
+  color: #eadcc1;
+}
+
+.quest-invite-feature .quest-invite-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 49px;
+  padding: 10px 17px;
+  border: 1px solid #ffe7af;
+  border-radius: 11px;
+  background: #f6d48c;
+  color: #233829;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 7px 17px #19282069;
+  transition:
+    background-color 200ms,
+    transform 200ms,
+    box-shadow 200ms;
+}
+
+.quest-invite-feature .quest-invite-play:hover {
+  background: #ffe3a7;
+  color: #233829;
+  transform: translateY(-3px);
+  box-shadow: 0 12px 25px #1928209c;
+}
+
+.quest-invite-feature :focus-visible {
+  outline-color: #ffd377;
+}
+
+.quest-invite-play svg:last-child {
+  transition: transform 200ms;
+}
+
+.quest-invite-play:hover svg:last-child {
+  transform: translate(2px, -2px);
+}
+
+.quest-invite-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+
+.quest-invite-art i {
+  position: absolute;
+  inset: -3%;
+  border: 1px solid #f8d59056;
+  border-radius: 50%;
+}
+
+.quest-invite-art i:nth-child(2) {
+  inset: -9%;
+  border-style: dashed;
+  border-color: #f8d59032;
+}
+
+.quest-invite-spark {
+  position: absolute;
+  z-index: 1;
+  inset: 3% auto auto -5%;
+  color: #f5d78e;
+  filter: drop-shadow(0 0 10px #fcd68e85);
+  animation: quest-art-spark 1.05s ease-out both;
+}
+
+.quest-invite-emblem {
+  display: block;
+  width: min(92%, 380px);
+  height: auto;
+  filter: drop-shadow(0 15px 24px #14271f99);
+  animation: quest-card-in 620ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
+  transition: transform 350ms cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+
+.quest-invite-feature:hover .quest-invite-emblem {
+  transform: translateY(-4px) rotate(-3deg);
+}
+
+.quest-plan-story {
+  margin-block-start: 30px;
+  border: 1px solid #ddcdb1;
+  border-radius: clamp(18px, 2.6vw, 30px);
+  background: #fffaf0;
+  overflow: hidden;
+  box-shadow: 0 15px 38px #64472315;
+  scroll-margin-top: 24px;
+}
+
+.quest-plan-head {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+  padding: clamp(23px, 3.1vw, 42px);
+  overflow: hidden;
+  background: radial-gradient(ellipse at 90% 50%, #53694a, transparent 62%), #1a3d30;
+  color: #fff4df;
+}
+
+.quest-plan-head .tutorial-eyebrow {
+  color: #ffdc96;
+}
+
+.quest-plan-head h3 {
+  margin: 5px 0 10px;
+  font-size: clamp(1.85rem, 4vw, 3.65rem);
+  color: inherit;
+  text-wrap: balance;
+}
+
+.quest-plan-head p:last-child {
+  margin: 0;
+  color: #f2e8d2;
+}
+
+.quest-plan-mascots {
+  display: flex;
+  padding-inline-end: 8px;
+}
+
+.quest-plan-mascots .tutorial-portrait {
+  position: relative;
+  width: clamp(53px, 7vw, 96px);
+  height: clamp(53px, 7vw, 96px);
+  flex-basis: auto;
+  border-width: 3px;
+  box-shadow: 0 8px 19px #1c241866;
+  transform: rotate(-9deg);
+}
+
+.quest-plan-mascots .tutorial-portrait + span {
+  margin-inline-start: -14px;
+  transform: rotate(9deg) translateY(7px);
+}
+
+.quest-plan-body {
+  padding: clamp(15px, 3vw, 34px);
+}
+.quest-plan-selector {
+  padding: 0;
+  margin: 0 0 18px;
+  border: 0;
+  min-inline-size: 0;
+}
+.quest-plan-selector legend {
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 750;
+  padding: 0;
+}
+
+.quest-plan-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.quest-plan-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.quest-plan-option > input {
+  position: absolute;
+  width: 17px;
+  height: 17px;
+  inset: 13px 11px auto auto;
+  margin: 0;
+  accent-color: #326048;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.quest-plan-option > span {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  min-height: 87px;
+  height: 100%;
+  padding: 11px 32px 11px 13px;
+  border: 1px solid #e1d2b8;
+  border-radius: 13px;
+  background: #fffdf6;
+  color: #244135;
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    box-shadow 200ms;
+}
+
+.quest-plan-option:hover > span,
+.quest-plan-option > input:checked + span {
+  background: #eaf1e4;
+  border-color: #779780;
+}
+
+.quest-plan-option > input:checked + span {
+  box-shadow: inset 0 0 0 1px #779780;
+}
+.quest-plan-option > input:focus-visible + span {
+  outline: 2px solid #9b4f2c;
+  outline-offset: 3px;
+}
+.quest-plan-option strong {
+  overflow-wrap: anywhere;
+}
+.quest-plan-price {
+  grid-column: 2;
+  font-size: 1.13rem;
+  font-weight: 770;
+}
+.quest-plan-price small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #4c6050;
+}
+
+.quest-plan-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.quest-plan-notes,
+.quest-plan-chart {
+  min-width: 0;
+  padding: clamp(13px, 2.1vw, 23px);
+  border: 1px solid #e5d8bd;
+  border-radius: 15px;
+  background: #fbf4e6;
+}
+
+.quest-plan-notes-inner {
+  animation: quest-card-in 240ms ease-out both;
+}
+
+.quest-plan-notes h4 {
+  margin: 0 0 11px;
+  font-size: 1.05rem;
+  color: #2f4a37;
+}
+
+.quest-plan-note {
+  display: flex;
+  gap: 9px;
+  margin-block: 8px;
+  align-items: flex-start;
+}
+
+.quest-plan-note .tutorial-portrait {
+  width: 37px;
+  height: 37px;
+  flex-basis: 37px;
+}
+
+.quest-plan-note p {
+  flex: 1;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 3px 11px 11px 11px;
+  color: #3b362a;
+  background: #f6e6d2;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.quest-plan-note[data-speaker="Gingy"] p {
+  background: #e8eedf;
+}
+.quest-plan-note strong {
+  display: block;
+  margin-block-end: 2px;
+  color: #723e29;
+}
+.quest-plan-note[data-speaker="Gingy"] strong {
+  color: #355342;
+}
+
+.quest-plan-allowances {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0 0;
+}
+
+.quest-plan-allowances > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid #e8e0c9;
+  border-radius: 8px;
+  background: #fffaf0;
+}
+
+.quest-plan-allowances dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+.quest-plan-allowances dt svg {
+  flex: none;
+}
+.quest-plan-allowances dd {
+  margin: 0;
+  color: #214d37;
+  font-size: 1rem;
+  font-weight: 770;
+}
+.quest-plan-chart {
+  background: #f3f5ec;
+  border-color: #dae2cf;
+}
+.quest-plan-chart > label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-weight: 750;
+}
+.quest-plan-chart select {
+  width: 100%;
+  font: inherit;
+}
+.quest-plan-chart ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.quest-plan-chart li {
+  display: grid;
+  gap: 5px;
+  border-radius: 10px;
+  padding: 6px 8px;
+  color: #41574a;
+}
+.quest-plan-chart li[data-selected="true"] {
+  background: #e1ebda;
+  color: #203d2e;
+}
+.quest-plan-chart li > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+.quest-plan-bar {
+  display: block;
+  height: 7px;
+  border-radius: 99px;
+  background: #dce2d2;
+  overflow: hidden;
+}
+.quest-plan-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #9a6949;
+  transition:
+    width 420ms cubic-bezier(0.25, 0.75, 0.23, 1),
+    background-color 200ms;
+}
+.quest-plan-chart li[data-selected="true"] .quest-plan-bar > span {
+  background: #416c4d;
+}
+.quest-plan-chart p {
+  margin: 10px 0 0;
+  color: #465b4a;
+  font-size: 0.8rem;
+  line-height: 1.48;
+}
+.quest-plan-body footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: 13px;
+}
+
+.tutorial-widget .tutorial-coach {
+  --coach-width: 432px;
+  --coach-height: 76dvh;
+  --coach-gap: 17px;
+  --coach-left: var(--coach-gap);
+  inset-inline-end: max(var(--coach-gap), env(safe-area-inset-right));
+  inset-block-end: max(var(--coach-gap), env(safe-area-inset-bottom));
+  width: min(var(--coach-width), calc(100vw - var(--coach-gap) * 2));
+  max-height: min(820px, var(--coach-height));
+  border: 1px solid #cbd4bf;
+  border-radius: 20px;
+  box-shadow:
+    0 26px 64px #182e263f,
+    0 8px 22px #182e2626;
+  animation: quest-card-in 230ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
+  transition:
+    width 220ms,
+    max-height 220ms,
+    box-shadow 220ms;
+}
+
+.tutorial-widget .tutorial-coach[data-size="compact"] {
+  --coach-width: 324px;
+  --coach-height: 63dvh;
+}
+.tutorial-widget .tutorial-coach[data-size="expanded"] {
+  --coach-width: 566px;
+  --coach-height: 84dvh;
+}
+
+.tutorial-widget .tutorial-coach[data-side="left"] {
+  inset-inline: max(var(--coach-left), env(safe-area-inset-left)) auto;
+  width: min(var(--coach-width), calc(100vw - var(--coach-left) - var(--coach-gap)));
+}
+
+.tutorial-widget .tutorial-coach[data-minimized="true"] {
+  --coach-width: 306px;
+}
+
+.tutorial-widget[data-floating="true"] .tutorial-coach {
+  inset-block-end: max(67px, calc(env(safe-area-inset-bottom) + 57px));
+}
+
+.tutorial-coach :is(.tutorial-coach-scroll, .tutorial-coach-footer)[hidden] {
+  display: none;
+}
+
+.tutorial-coach .tutorial-coach-head {
+  flex: none;
+  min-height: 63px;
+  padding: 7px 10px 7px 13px;
+  background:
+    radial-gradient(ellipse at 0 0, #52694c 0, transparent 70%),
+    linear-gradient(106deg, #214b39, #15352a);
+}
+
+.tutorial-coach .quest-coach-title {
+  min-width: 0;
+  gap: 8px;
+}
+
+.tutorial-coach .quest-coach-title .tutorial-portrait {
+  width: 37px;
+  height: 37px;
+  flex-basis: 37px;
+}
+
+.tutorial-coach .quest-coach-title h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.14rem;
+  line-height: 1.16;
+}
+
+.tutorial-coach-head .quest-coach-tools {
+  gap: 1px;
+}
+
+.tutorial-widget .quest-coach-tools .tutorial-icon-button {
+  width: 37px;
+  min-height: 40px;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.tutorial-widget .quest-coach-tools .tutorial-icon-button:hover,
+.tutorial-widget .quest-coach-tools .tutorial-icon-button[aria-expanded="true"] {
+  color: #fff6de;
+  background: #ffffff26;
+}
+
+.tutorial-coach .tutorial-coach-scroll {
+  scrollbar-gutter: stable;
+  padding-block-start: 14px;
+}
+
+.tutorial-coach .quest-coach-mode {
+  margin-block-end: 11px;
+}
+
+.quest-coach-mode > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.quest-coach-mode small {
+  font-size: 0.72rem;
+}
+
+.tutorial-coach .tutorial-coach-tabs {
+  flex-wrap: wrap;
+  gap: 3px;
+  border: 1px solid #e4dbca;
+  border-radius: 12px;
+  padding: 4px;
+  background: #f4eee1;
+}
+
+.tutorial-coach .tutorial-coach-tabs button {
+  flex: 1 1 auto;
+  padding: 4px 7px;
+  min-height: 40px;
+  border-color: transparent;
+  background: transparent;
+  transition:
+    background-color 150ms,
+    color 150ms,
+    border-color 150ms;
+}
+
+.tutorial-coach .tutorial-coach-tabs button[aria-label] {
+  flex: 0 0 auto;
+  width: 37px;
+}
+
+.tutorial-coach .tutorial-coach-tabs button:hover {
+  background: #fbf8ef;
+}
+
+.tutorial-coach .tutorial-coach-tabs button[aria-pressed="true"] {
+  background: #e2ecde;
+  border-color: #b5c9ae;
+  color: #214936;
+}
+
+.tutorial-coach .tutorial-coach-lesson {
+  min-width: 0;
+  animation: quest-card-in 190ms ease-out both;
+  overflow-wrap: anywhere;
+}
+
+.tutorial-coach .tutorial-coach-lesson ol > li::marker {
+  color: #965235;
+  font-weight: 750;
+}
+
+.tutorial-widget .tutorial-coach-footer {
+  flex: none;
+  gap: 7px 10px;
+  flex-wrap: wrap;
+  background: #f2f2e7;
+}
+
+.quest-panel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  margin-block: 0 12px;
+  padding: 9px;
+  border: 1px solid #dfd8bf;
+  border-radius: 11px;
+  background: #f9f4e7;
+}
+
+.quest-panel-controls fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.quest-panel-controls legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: #49594b;
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+.quest-panel-controls fieldset > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.quest-panel-controls button {
+  justify-content: center;
+  min-height: 35px;
+  padding: 4px 8px;
+  border: 1px solid #e1d5bd;
+  border-radius: 7px;
+  color: #254b36;
+  background: #fffcf3;
+  box-shadow: none;
+  font-size: 0.75rem;
+  font-weight: 760;
+  transition:
+    background-color 170ms,
+    border-color 170ms;
+}
+.quest-panel-controls button:hover,
+.quest-panel-controls button[aria-pressed="true"] {
+  border-color: #9db99f;
+  background: #e1ebdc;
+  color: #254b36;
+}
+
+@keyframes quest-card-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes quest-art-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-25deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (min-width: 781px) {
+  .route-dashboard .tutorial-widget .tutorial-coach {
+    --coach-left: 251px;
+  }
+}
+
+@media (max-width: 770px) {
+  .quest-invite-feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .quest-invite-art {
+    grid-row: 1;
+    width: min(100%, 235px);
+    margin: 8px auto 13px;
+  }
+  .quest-invite-copy h2 {
+    max-width: 19ch;
+  }
+  .quest-plan-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .quest-invite-feature {
+    padding: 19px;
+  }
+  .quest-invite-art {
+    width: min(100%, 166px);
+  }
+  .quest-invite-guides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quest-top-actions {
+    gap: 3px 12px;
+  }
+  .quest-top-actions > a {
+    font-size: 0.72rem;
+  }
+  .quest-plan-head {
+    gap: 10px;
+  }
+  .quest-plan-mascots {
+    flex-direction: column;
+    padding-inline-end: 5px;
+  }
+  .quest-plan-mascots .tutorial-portrait + span {
+    margin: -6px 0 0;
+    transform: rotate(9deg) translateX(5px);
+  }
+  .quest-plan-options {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quest-plan-option > span {
+    min-height: 52px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 8px 33px 8px 9px;
+    gap: 6px;
+    font-size: 0.83rem;
+  }
+  .quest-plan-option > input {
+    inset-block-start: calc(50% - 8px);
+  }
+  .quest-plan-price {
+    grid-column: auto;
+    font-size: 0.87rem;
+    text-align: end;
+  }
+  .quest-plan-price small {
+    display: block;
+    font-size: 0.66rem;
+  }
+  .quest-plan-allowances {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tutorial-widget .tutorial-coach {
+    --coach-gap: 9px;
+    --coach-height: 74dvh;
+  }
+  .tutorial-widget .tutorial-coach[data-size="compact"] {
+    --coach-height: 61dvh;
+  }
+  .tutorial-widget .tutorial-coach[data-size="expanded"] {
+    --coach-height: 83dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-invite-feature *,
+  .quest-plan-story *,
+  .tutorial-widget .tutorial-coach,
+  .tutorial-widget .tutorial-coach * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .quest-invite-feature:hover .quest-invite-emblem,
+  .quest-invite-feature .quest-invite-play:hover,
+  .quest-invite-play:hover svg:last-child {
+    transform: none;
+  }
+}
+
+.quest-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-block-start: 14px;
+}
+
+.quest-hero-links .marketing-hero-note {
+  margin: 0;
+}
+
+.quest-invite-jump,
+.quest-cover-plans {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  font-size: 0.88rem;
+  font-weight: 740;
+  text-underline-offset: 3px;
+}
+
+.marketing .quest-invite-jump {
+  color: #345944;
+}
+.marketing .quest-invite-jump:hover {
+  color: #873c27;
+}
+.tutorial-cover .quest-cover-plans {
+  color: #ffe0a3;
+  margin-block: 12px 2px;
+}
+.tutorial-cover .quest-cover-plans:hover {
+  color: #ffedcc;
+}

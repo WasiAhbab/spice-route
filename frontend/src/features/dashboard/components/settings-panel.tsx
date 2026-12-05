@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyRound, Pencil, ShieldCheck, UserRound } from "lucide-react";
 import { request, type Session } from "@/lib/api";
 import { PasswordField } from "@/features/auth/components/password-field";
+import { QuestPreferencesPanel } from "@/features/tutorial/components/quest-preferences";
 import { ResourceDialog, type DialogSpec } from "./resource-dialog";
 import { initials } from "./workspace-identity";
 import "../styles/workspace-management.css";
@@ -134,6 +135,7 @@ export function SettingsPanel({
           </button>
         </section>
       </div>
+      <QuestPreferencesPanel />
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </div>
   );

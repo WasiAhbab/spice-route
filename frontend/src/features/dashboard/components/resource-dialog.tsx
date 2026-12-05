@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { questCopy } from "@/features/tutorial/locale";
+import { useTutorialProgress } from "@/features/tutorial/progress";
 import { AlertTriangle, X, LoaderCircle } from "lucide-react";
 
 export type DialogSpec = {
@@ -39,6 +41,9 @@ export function ResourceDialog({
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [guideTip, setGuideTip] = useState("");
+  const guide = useTutorialProgress();
+  const { t, bn } = questCopy(guide.language);
   useEffect(() => {
     const element = dialog.current;
     if (element && !element.open) element.showModal();
@@ -60,6 +65,7 @@ export function ResourceDialog({
     submitting.current = true;
     setBusy(true);
     setError("");
+    setGuideTip("");
     try {
       await spec.submit(data);
       dialog.current?.close();
@@ -84,7 +90,29 @@ export function ResourceDialog({
       }}
     >
       {media}
-      <form onSubmit={save}>
+      <form
+        onSubmit={save}
+        onInput={() => {
+          if (guideTip) setGuideTip("");
+        }}
+        onInvalid={(event) => {
+          if (!guide.enabled) return;
+          const field = event.target;
+          if (!(
+            field instanceof HTMLInputElement ||
+            field instanceof HTMLSelectElement ||
+            field instanceof HTMLTextAreaElement
+          ))
+            return;
+          setGuideTip(
+            field.validity.valueMissing
+              ? t("Fill in the highlighted field, then try saving again.")
+              : bn
+                ? t("Check the highlighted field, then try saving again.")
+                : field.validationMessage,
+          );
+        }}
+      >
         {spec.submit && (
           <div className="dialog-heading">
             {spec.destructive && (
@@ -113,6 +141,16 @@ export function ResourceDialog({
           <fieldset disabled={busy} className="dialog-fields">
             {spec.fields}
           </fieldset>
+        )}
+        {guideTip && (
+          <p
+            className="quest-dialog-tip"
+            lang={guide.language}
+            data-quest-locale={guide.language}
+            role="status"
+          >
+            <strong>{t("Gingy")}</strong> · {guideTip}
+          </p>
         )}
         {error && (
           <p className="dialog-error" role="alert">
