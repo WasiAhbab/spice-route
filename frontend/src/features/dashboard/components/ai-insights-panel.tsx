@@ -98,7 +98,12 @@ export function AiInsightsPanel({
         </p>
       )}
       <div className="insights-report-actions">
-        <button type="button" disabled={busy || checking || !scoped || !ready} onClick={onGenerate}>
+        <button
+          type="button"
+          data-tutorial="insights"
+          disabled={busy || checking || !scoped || !ready}
+          onClick={onGenerate}
+        >
           {busy ? (
             <LoaderCircle className="spin" size={18} aria-hidden="true" />
           ) : (

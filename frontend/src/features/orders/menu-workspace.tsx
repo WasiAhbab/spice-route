@@ -104,6 +104,7 @@ export function MenuWorkspace() {
           <button
             type="button"
             className="catalog-add"
+            data-tutorial="menu"
             onClick={() => setDialog(catalogDialog(restaurant, updated, categories))}
           >
             <Plus size={18} /> Add item

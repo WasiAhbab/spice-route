@@ -119,7 +119,12 @@ export function FeedbackCard({
             </span>
           )}
         </div>
-        <button type="button" className="secondary" onClick={() => onReview(row)}>
+        <button
+          type="button"
+          className="secondary"
+          data-tutorial="feedback"
+          onClick={() => onReview(row)}
+        >
           <ClipboardPenLine size={16} aria-hidden="true" /> Review
         </button>
       </footer>

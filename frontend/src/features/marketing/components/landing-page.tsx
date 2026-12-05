@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
 import { RevealSections } from "@/components/motion/reveal-sections";
+import { TutorialInvite } from "@/features/tutorial/components/tutorial-invite";
 import { Hero } from "./hero";
 import { LandingPricing } from "./landing-pricing";
 import { ProductDemo } from "./product-demo";
@@ -102,6 +103,7 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
+          <TutorialInvite />
         </div>
 
         <section

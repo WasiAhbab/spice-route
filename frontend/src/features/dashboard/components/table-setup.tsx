@@ -94,6 +94,7 @@ export function TableSetup({
 
         <form
           className="table-setup-form"
+          data-tutorial="table"
           aria-busy={pending}
           onSubmit={(event) => void submit(event)}
         >

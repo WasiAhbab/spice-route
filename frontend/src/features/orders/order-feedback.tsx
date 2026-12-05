@@ -129,7 +129,7 @@ export function OrderFeedback() {
               </div>
             </div>
           ) : served ? (
-            <form className="order-review-form" onSubmit={submit}>
+            <form className="order-review-form" data-tutorial="guest-review" onSubmit={submit}>
               <p className="order-review-private">
                 <LockKeyhole size={16} aria-hidden="true" />
                 <span>

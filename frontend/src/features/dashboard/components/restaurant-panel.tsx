@@ -231,7 +231,12 @@ export function RestaurantPanel({
                 </span>
               </div>
               {owner && (
-                <button type="button" disabled={full} onClick={addRestaurant}>
+                <button
+                  type="button"
+                  data-tutorial="restaurant"
+                  disabled={full}
+                  onClick={addRestaurant}
+                >
                   <Plus size={16} aria-hidden="true" /> Add restaurant
                 </button>
               )}
@@ -327,6 +332,7 @@ export function RestaurantPanel({
                     {owner && restaurantActive && (
                       <button
                         type="button"
+                        data-tutorial="branch"
                         disabled={branchLimitReached}
                         onClick={() => setDialog(createLocation(refresh, undefined, chosen.id))}
                       >
@@ -346,6 +352,7 @@ export function RestaurantPanel({
                       <button
                         type="button"
                         className="restaurant-action"
+                        data-tutorial="guest-form"
                         onClick={() => setDialog(guestBranding(chosen, refresh))}
                       >
                         <MessageSquare size={15} aria-hidden="true" /> Guest form

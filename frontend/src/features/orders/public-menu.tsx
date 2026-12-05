@@ -7,6 +7,7 @@ import { useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
 import { useMenuOrder } from "./hooks/use-menu-order";
 import { MenuBrowser } from "./components/menu-browser";
+import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { OrderReview } from "./components/order-review";
 import { GuestTableCheck } from "./components/guest-table-check";
 import { tableName } from "./order-model";
@@ -87,6 +88,9 @@ function TableMenu({ token }: { token: string }) {
                 {table.branch} · {tableName(table.label)}
               </p>
             )}
+          </div>
+          <div className="tutorial-workspace-actions">
+            <PageCoach role="GUEST" />
           </div>
         </header>
         {service.data?.qr_orders_paused && (

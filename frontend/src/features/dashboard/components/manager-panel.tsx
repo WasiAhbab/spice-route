@@ -223,7 +223,7 @@ export function ManagerPanel({
             Create a branch manager here, or open another branch to assign its manager to this
             location.
           </p>
-          <button type="button" onClick={create}>
+          <button type="button" data-tutorial="managers" onClick={create}>
             <UserPlus size={17} aria-hidden="true" /> Create manager
           </button>
         </div>
