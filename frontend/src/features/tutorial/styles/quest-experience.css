@@ -975,3 +975,42 @@
 .tutorial-cover .quest-cover-plans:hover {
   color: #ffedcc;
 }
+
+.menu-page-guide {
+  min-width: 0;
+  margin-block: 0 14px;
+}
+
+.tutorial-widget[data-placement="inline"] {
+  display: grid;
+  width: 100%;
+  justify-items: end;
+  gap: 7px;
+}
+
+.tutorial-widget[data-placement="inline"][data-side="left"] {
+  justify-items: start;
+}
+
+.tutorial-widget[data-placement="inline"] .tutorial-coach {
+  --coach-width: 575px;
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: min(100%, var(--coach-width));
+  max-height: none;
+  box-shadow: 0 10px 28px #21382a21;
+}
+
+.tutorial-widget[data-placement="inline"] .tutorial-coach[data-size="compact"] {
+  --coach-width: 355px;
+}
+.tutorial-widget[data-placement="inline"] .tutorial-coach[data-size="expanded"] {
+  --coach-width: 780px;
+}
+.tutorial-widget[data-placement="inline"] .tutorial-coach[data-minimized="true"] {
+  --coach-width: 306px;
+}
+.tutorial-widget[data-placement="inline"] .tutorial-coach-scroll {
+  overflow: visible;
+}

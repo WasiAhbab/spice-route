@@ -113,6 +113,59 @@ class SpiceApplicationTest {
     }
 
     @Test
+    void itemSuggestionsStayWithTheirDishAndRespectSavedChoicesAndStock() {
+        var owner = createOwner();
+        UUID restaurant = id(management.restaurant(owner,entry("Suggestions test",null,null)));
+        UUID branch = id(management.branch(owner,entry("Dining",restaurant,null)));
+        java.util.function.BiFunction<String, String, UUID> add = (name, category) -> menus.addItem(
+                owner, restaurant, new com.spiceroute.orders.MenuService.ItemInput(
+                        name, category, "", java.math.BigDecimal.TEN, java.util.List.of()));
+        UUID burger = add.apply("Beef Burger", "Snacks");
+        UUID fries = add.apply("French Fries", "Sides");
+        UUID biryani = add.apply("Chicken Biryani", "Mains");
+        UUID coke = add.apply("Coke", "Drinks");
+        assertEquals(java.util.Set.of(fries, coke), suggestionIds(branch, burger));
+        assertEquals(java.util.Set.of(coke), suggestionIds(branch, biryani));
+        assertEquals(java.util.List.of(coke), menus.itemSuggestions(owner, restaurant, biryani).get("suggestedItemIds"));
+
+        var history = new com.spiceroute.orders.OrderService.CreateOrder(
+                java.util.List.of(
+                        new com.spiceroute.orders.OrderService.RequestedItem(biryani, 1),
+                        new com.spiceroute.orders.OrderService.RequestedItem(fries, 1)), "Test order");
+        for (int index = 0; index < 3; index++) {
+            UUID ticket = (UUID) orders.placeForStaff(owner, branch, "pairing-regression-order-" + index, history).get("id");
+            for (String stage : java.util.List.of("ACCEPTED", "PREPARING", "READY", "SERVED")) {
+                orders.status(owner, ticket, stage);
+            }
+        }
+        assertEquals(java.util.Set.of(coke), suggestionIds(branch, biryani));
+
+        menus.pairing(owner, restaurant, new com.spiceroute.orders.MenuService.PairingInput(biryani, coke, "Chilled with biryani"));
+        var mixed = recommendations.suggest(branch, java.util.List.of(burger, biryani));
+        assertEquals(2, mixed.size());
+        assertTrue(mixed.stream().anyMatch(row -> coke.equals(row.get("id")) && biryani.equals(row.get("source_item_id"))
+                && "Chilled with biryani".equals(row.get("reason"))));
+        assertTrue(mixed.stream().anyMatch(row -> fries.equals(row.get("id")) && burger.equals(row.get("source_item_id"))));
+
+        menus.removePairing(owner, restaurant, biryani, coke);
+        assertTrue(suggestionIds(branch, biryani).isEmpty());
+        assertTrue(suggestionIds(branch, burger).contains(coke));
+        menus.pairing(owner, restaurant, new com.spiceroute.orders.MenuService.PairingInput(biryani, coke, "Try it chilled"));
+        menus.updateStock(owner, branch, coke, false);
+        assertTrue(suggestionIds(branch, biryani).isEmpty());
+        menus.updateStock(owner, branch, coke, true);
+        assertEquals(java.util.Set.of(coke), suggestionIds(branch, biryani));
+        assertThrows(IllegalArgumentException.class, () -> menus.pairing(owner, restaurant,
+                new com.spiceroute.orders.MenuService.PairingInput(biryani, biryani, "")));
+        assertThrows(ResponseStatusException.class, () -> menus.itemSuggestions(createOwner(), restaurant, biryani));
+    }
+
+    private java.util.Set<UUID> suggestionIds(UUID branch, UUID item) {
+        return recommendations.suggest(branch, java.util.List.of(item)).stream()
+                .map(row -> (UUID) row.get("id")).collect(java.util.stream.Collectors.toSet());
+    }
+
+    @Test
     void checkoutRecoveryIsOwnerScopedAndArchivedLocalTestsCannotActivate() {
         var owner = createOwner();
         var stranger = createOwner();

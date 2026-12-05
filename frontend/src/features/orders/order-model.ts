@@ -42,7 +42,7 @@ export type TableCheck = {
   items: TicketLine[];
 };
 
-export type Suggestion = MenuItem & { reason: string };
+export type Suggestion = MenuItem & { reason: string; source_item_id?: string };
 
 export type Ticket = {
   id: string;

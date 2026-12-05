@@ -1,107 +1,51 @@
-import { useId } from "react";
+import { CatalogItemFields } from "./catalog-item-fields";
 import type { DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { request } from "@/lib/api";
 import type { MenuItem } from "../order-model";
 
 export type CatalogItem = MenuItem & { available: boolean; base_price: number; active: boolean };
 
-function CategoryField({ value, categories }: { value?: string; categories: readonly string[] }) {
-  const suggestions = useId();
-  return (
-    <label>
-      Category
-      <input
-        name="category"
-        list={suggestions}
-        maxLength={80}
-        defaultValue={value}
-        placeholder="Mains, sides, or drinks"
-      />
-      <datalist id={suggestions}>
-        {categories.map((category) => (
-          <option key={category} value={category} />
-        ))}
-      </datalist>
-    </label>
-  );
-}
-
 export function catalogDialog(
   restaurant: string,
   done: () => void,
   categories: readonly string[],
   item?: CatalogItem,
+  startingCategory?: string,
 ): DialogSpec {
   return {
     title: item ? `Edit ${item.name}` : "Add a menu item",
-    description:
-      "These details apply to the restaurant catalog. Set branch prices and availability separately.",
+    description: "Set the details shared by all branches.",
     submitLabel: item ? "Save item" : "Add item",
+    className: "catalog-item-dialog",
     fields: (
-      <div className="catalog-fields">
-        <label>
-          Name
-          <input name="name" required maxLength={120} defaultValue={item?.name} />
-        </label>
-        <CategoryField value={item?.category} categories={categories} />
-        <label>
-          Catalog price (BDT)
-          <input
-            name="price"
-            type="number"
-            min="0"
-            max="9999999999.99"
-            step=".01"
-            required
-            defaultValue={item?.base_price}
-          />
-        </label>
-        <label>
-          Dietary tags
-          <input
-            name="dietaryTags"
-            defaultValue={item?.dietary_tags?.join(", ")}
-            placeholder="vegetarian, halal"
-          />
-        </label>
-        <label>
-          Usual prep time (minutes)
-          <input
-            name="prepMinutes"
-            type="number"
-            min="1"
-            max="180"
-            step="1"
-            required
-            defaultValue={item?.prep_minutes ?? 15}
-          />
-        </label>
-        <label className="catalog-wide">
-          Description
-          <textarea name="description" maxLength={500} rows={3} defaultValue={item?.description} />
-        </label>
-      </div>
+      <CatalogItemFields item={item} categories={categories} startingCategory={startingCategory} />
     ),
     submit: async (data) => {
+      const category = String(data.get("category") ?? "").trim();
+      if (!category) throw new Error("Choose a category or enter a new category name.");
+      const canonicalCategory =
+        categories.find((entry) => entry.toLowerCase() === category.toLowerCase()) ?? category;
+      const tags = [
+        ...data.getAll("dietaryTag"),
+        ...String(data.get("customTags") ?? "").split(","),
+      ];
+      const dietaryTags = [
+        ...new Set(tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean)),
+      ];
+      if (dietaryTags.length > 20 || dietaryTags.some((tag) => tag.length > 40)) {
+        throw new Error("Use up to 20 dietary tags, with at most 40 characters per tag.");
+      }
       await request(
         item ? `/menu/items/${item.id}` : `/menu/restaurants/${restaurant}`,
         undefined,
         item ? "PATCH" : "POST",
         {
           name: data.get("name"),
-          category: data.get("category"),
+          category: canonicalCategory,
           description: data.get("description"),
           price: Number(data.get("price")),
           prepMinutes: Number(data.get("prepMinutes")),
-          dietaryTags: [
-            ...new Set(
-              String(data.get("dietaryTags") ?? "")
-                .toLowerCase()
-                .split(",")
-                .map((tag) => tag.trim())
-                .filter(Boolean),
-            ),
-          ],
+          dietaryTags,
         },
       );
       done();

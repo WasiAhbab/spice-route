@@ -129,6 +129,24 @@ public class MenuController {
         return menus.recommendationAnalytics(actor, restaurantId, branchId);
     }
 
+    @GetMapping("/api/menu/restaurants/{restaurantId}/pairings")
+    Object itemSuggestions(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID restaurantId,
+            @RequestParam UUID itemId) {
+        return menus.itemSuggestions(actor, restaurantId, itemId);
+    }
+
+    @DeleteMapping("/api/menu/restaurants/{restaurantId}/pairings/{itemId}/{companionId}")
+    Object removePairing(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID restaurantId,
+            @PathVariable UUID itemId,
+            @PathVariable UUID companionId) {
+        menus.removePairing(actor, restaurantId, itemId, companionId);
+        return Map.of("ok", true);
+    }
+
     @PostMapping("/api/menu/restaurants/{restaurantId}/pairings")
     Object pairing(
             @AuthenticationPrincipal AuthService.Actor actor,

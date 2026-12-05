@@ -217,23 +217,13 @@
   border-radius: 11px;
   color: var(--muted);
 }
-.catalog-fields,
-.catalog-pairing-grid {
+.catalog-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .catalog-wide {
   grid-column: 1 / -1;
-}
-.catalog-activity {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.catalog-activity li {
-  border-top: 1px solid var(--line);
-  padding: 9px 0;
 }
 @container (max-width: 650px) {
   .catalog-row {
@@ -252,9 +242,6 @@
     width: 44px;
     min-width: 44px;
     min-height: 44px;
-  }
-  .catalog-pairing-grid {
-    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

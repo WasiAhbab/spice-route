@@ -243,36 +243,61 @@ order by m.category,m.name
         }
         return db.queryForList(
                 """
-select m.name item_name,c.name companion_name,count(*) filter(where not e.accepted) impressions,
+select m.id item_id,c.id companion_id,m.name item_name,c.name companion_name,
+       count(*) filter(where not e.accepted) impressions,
        count(*) filter(where e.accepted) accepted,
        round(100.0*count(*) filter(where e.accepted)/nullif(count(*) filter(where not e.accepted),0),1) acceptance_percent
 from recommendation_events e join menu_items m on m.id=e.item_id
 join menu_items c on c.id=e.companion_item_id
 where e.restaurant_id=? %s
-group by m.name,c.name order by impressions desc,m.name,c.name limit 50
+group by m.id,c.id order by impressions desc,m.name,c.name limit 50
 """
                         .formatted(filter),
                 args.toArray());
     }
 
+    public Map<String, Object> itemSuggestions(AuthService.Actor actor, UUID restaurantId, UUID itemId) {
+        access.restaurant(actor, restaurantId);
+        var items = db.queryForList(
+                "select id,name,category from menu_items where restaurant_id=? and active order by name", restaurantId);
+        var source = items.stream().filter(item -> itemId.equals(item.get("id"))).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+        var saved = db.queryForList("""
+                select p.companion_item_id,p.label
+                from recommended_pairings p join menu_items m on m.id=p.companion_item_id
+                where p.restaurant_id=? and p.item_id=? and p.active and m.active order by m.name
+                """, restaurantId, itemId);
+        var compatible = items.stream()
+                .filter(item -> !itemId.equals(item.get("id")) && RecommendationService.compatible(source, item))
+                .map(item -> item.get("id")).toList();
+        return Map.of("saved", saved, "suggestedItemIds", compatible);
+    }
+
     @Transactional
     public void pairing(AuthService.Actor actor, UUID restaurantId, PairingInput input) {
         access.restaurant(actor, restaurantId);
-        db.update(
-                "insert into recommended_pairings(id,restaurant_id,item_id,companion_item_id,label)"
-                    + " select ?,?,?,?,? where exists(select 1 from menu_items where id=? and"
-                    + " restaurant_id=?) and exists(select 1 from menu_items where id=? and"
-                    + " restaurant_id=?) on conflict(restaurant_id,item_id,companion_item_id) do"
-                    + " update set label=excluded.label,active=true",
-                UUID.randomUUID(),
-                restaurantId,
-                input.itemId(),
-                input.companionItemId(),
-                blank(input.label(), "Pairs well"),
-                input.itemId(),
-                restaurantId,
-                input.companionItemId(),
-                restaurantId);
+        if (input.itemId() == null || input.companionItemId() == null || input.itemId().equals(input.companionItemId())) {
+            throw new IllegalArgumentException("Choose two different menu items.");
+        }
+        String label = blank(input.label(), "Pairs well");
+        if (label.length() > 100) throw new IllegalArgumentException("Use 100 characters or fewer for the guest note.");
+        int updated = db.update("""
+                insert into recommended_pairings(id,restaurant_id,item_id,companion_item_id,label)
+                select ?,main.restaurant_id,main.id,companion.id,?
+                from menu_items main join menu_items companion on companion.restaurant_id=main.restaurant_id
+                where main.restaurant_id=? and main.id=? and companion.id=? and main.active and companion.active
+                on conflict(restaurant_id,item_id,companion_item_id) do update set label=excluded.label,active=true
+                """, UUID.randomUUID(), label, restaurantId, input.itemId(), input.companionItemId());
+        if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item no longer available.");
+    }
+
+    @Transactional
+    public void removePairing(AuthService.Actor actor, UUID restaurantId, UUID itemId, UUID companionId) {
+        access.restaurant(actor, restaurantId);
+        db.update("""
+                update recommended_pairings set active=false
+                where restaurant_id=? and item_id=? and companion_item_id=?
+                """, restaurantId, itemId, companionId);
     }
 
     private void validate(ItemInput i) {

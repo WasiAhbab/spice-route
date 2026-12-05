@@ -188,7 +188,7 @@ export const missions: readonly Mission[] = [
         "A dish requires exactly one spice level. Where do you set that and show an allergen note?",
         ["Choices & allergens", "Update guest wait", "Pause QR orders"],
         0,
-        "Set the group’s minimum and maximum to one. Edit prep times and photos on the catalog item and recommendations through pairings.",
+        "Set the group’s minimum and maximum to one. Edit prep times and photos on the catalog item and companion dishes through Suggest with this item.",
       ),
     ],
   },

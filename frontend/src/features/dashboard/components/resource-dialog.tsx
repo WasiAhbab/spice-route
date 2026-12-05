@@ -9,6 +9,7 @@ export type DialogSpec = {
   title: string;
   description: string;
   fields?: ReactNode;
+  className?: string;
 } & (
   | {
       submitLabel: string;
@@ -81,7 +82,7 @@ export function ResourceDialog({
   return (
     <dialog
       ref={dialog}
-      className={`resource-dialog ${className}`}
+      className={`resource-dialog ${spec.className ?? ""} ${className}`}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
       onCancel={(event) => {

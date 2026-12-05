@@ -18,6 +18,7 @@ import {
 } from "./components/menu-categories";
 import "./order.css";
 import "./styles/catalog.css";
+import "./styles/menu-management.css";
 import "./styles/service-flow.css";
 import { ModifierEditor } from "./components/modifier-editor";
 import { MenuPhotoEditor } from "./components/menu-photo-editor";
@@ -38,6 +39,7 @@ export function MenuWorkspace() {
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   const [modifiers, setModifiers] = useState<CatalogItem>();
   const [photo, setPhoto] = useState<CatalogItem>();
+  const [suggestionItem, setSuggestionItem] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [stockFilter, setStockFilter] = useState<(typeof stockOptions)[number]["value"]>("all");
@@ -105,7 +107,9 @@ export function MenuWorkspace() {
             type="button"
             className="catalog-add"
             data-tutorial="menu"
-            onClick={() => setDialog(catalogDialog(restaurant, updated, categories))}
+            onClick={() =>
+              setDialog(catalogDialog(restaurant, updated, categories, undefined, selectedCategory))
+            }
           >
             <Plus size={18} /> Add item
           </button>
@@ -176,6 +180,17 @@ export function MenuWorkspace() {
                     edit={() => setDialog(catalogDialog(restaurant, updated, categories, item))}
                     choices={() => setModifiers(item)}
                     photo={() => setPhoto(item)}
+                    suggestions={() => {
+                      setSuggestionItem(item.id);
+                      const title = document.getElementById("menu-suggestions-title");
+                      title?.focus({ preventScroll: true });
+                      title?.scrollIntoView({
+                        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                          ? "instant"
+                          : "smooth",
+                        block: "center",
+                      });
+                    }}
                     settings={() => setDialog(branchItemDialog(branch, item, updated))}
                     stock={async (available) => {
                       await request(
@@ -200,6 +215,9 @@ export function MenuWorkspace() {
         restaurant={restaurant}
         branch={branch}
         items={items}
+        branchReady={branchReady}
+        itemId={suggestionItem}
+        onItemChange={setSuggestionItem}
       />
       {modifiers && (
         <ModifierEditor item={modifiers} saved={updated} close={() => setModifiers(undefined)} />
