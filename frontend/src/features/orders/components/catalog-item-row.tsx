@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   Image,
   ImagePlus,
+  Link2,
   ListChecks,
   LoaderCircle,
   PackageCheck,
@@ -58,6 +59,7 @@ export function CatalogItemRow({
   edit,
   choices,
   photo,
+  suggestions,
   settings,
   stock,
   remove,
@@ -68,6 +70,7 @@ export function CatalogItemRow({
   edit: () => void;
   choices: () => void;
   photo: () => void;
+  suggestions: () => void;
   settings: () => void;
   stock: (available: boolean) => Promise<void>;
   remove: () => void;
@@ -120,6 +123,13 @@ export function CatalogItemRow({
           label={item.photo_version ? "Edit photo" : "Add photo"}
           effect={item.photo_version ? "edit" : "add"}
           onClick={photo}
+        />
+        <ItemAction
+          {...forItem}
+          icon={Link2}
+          label="Suggest with this item"
+          effect="settings"
+          onClick={suggestions}
         />
         {branchReady && (
           <>

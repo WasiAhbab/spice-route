@@ -60,6 +60,7 @@ export function useMenuOrder(routes: Routes) {
     ...dietary.map((tag): [string, string] => ["dietary", tag]),
   ]).toString();
   const seed = selected[0];
+  const availabilityKey = useMemo(() => [...catalog.keys()].sort().join(","), [catalog]);
   const report = useCallback(
     (itemId: string, companionItemId: string, accepted: boolean) => {
       const key = `${itemId}:${companionItemId}:${accepted}`;
@@ -82,13 +83,13 @@ export function useMenuOrder(routes: Routes) {
       .then(({ suggestions: data }) => {
         if (!active) return;
         setSuggestions(data);
-        data.forEach((item) => report(seed, item.id, false));
+        data.forEach((item) => report(item.source_item_id ?? seed, item.id, false));
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [routes.suggestions, report, seed, suggestionsQuery]);
+  }, [routes.suggestions, report, seed, suggestionsQuery, availabilityKey]);
 
   function revise(line: CartLine, delta: number) {
     if (!draftReady || pending || submitting.current) return;
@@ -108,7 +109,7 @@ export function useMenuOrder(routes: Routes) {
     });
   }
 
-  function add(item: MenuItem, optionIds: string[], note: string, suggested = false) {
+  function add(item: MenuItem, optionIds: string[], note: string, suggestionSource?: string) {
     const ids = [...optionIds].sort();
     revise(
       {
@@ -120,7 +121,8 @@ export function useMenuOrder(routes: Routes) {
       },
       1,
     );
-    if (suggested && seed) report(seed, item.id, true);
+    if (suggestionSource && selected.includes(suggestionSource))
+      report(suggestionSource, item.id, true);
   }
 
   function changeQuantity(itemId: string, delta: number) {
@@ -238,7 +240,13 @@ export function useMenuOrder(routes: Routes) {
     count,
     dietary,
     setDietary,
-    suggestions: suggestions.filter((item) => catalog.has(item.id)),
+    suggestions: suggestions.flatMap((suggestion) => {
+      const sourceId = suggestion.source_item_id ?? seed;
+      const item = catalog.get(suggestion.id);
+      return item && sourceId && selected.includes(sourceId) && !amounts[item.id]
+        ? [{ ...suggestion, ...item, source_item_id: sourceId }]
+        : [];
+    }),
     loading: menu.loading || !draftReady,
     menuError: menu.error,
     unavailableCount,

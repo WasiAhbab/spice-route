@@ -53,9 +53,9 @@ See [Week 6 ordering and service](docs/week6-ordering.md) for waiter sign-in, br
 
 ## Design and architecture
 
-The backend uses domain entities, JPA repositories, feature services, request controllers and Spring Security. Application queries are JPQL or repository methods, not raw SQL. Schema changes are SQL migrations managed by Flyway. Hibernate validates the schema and does not create/drop tables. QR generation is separated from the HTTP controller. AI generation is split into provider, redaction, validation and persistence.
+The backend uses domain entities, JPA repositories, feature services, request controllers and Spring Security. Data access uses Spring Data JPA and JPQL alongside parameterized SQL through JdbcTemplate for workflows such as orders, subscriptions, and reporting. Schema changes are SQL migrations managed by Flyway. Hibernate validates the schema and does not create/drop tables. QR generation is separated from the HTTP controller. AI generation is split into provider, redaction, validation and persistence.
 
-Browser authentication uses hashed, revocable, 12-hour opaque sessions with HttpOnly SameSite=Lax cookies. Trusted API clients can request bearer tokens using `X-Session-Mode: bearer`. Protected APIs deny access by default and enforce roles and branch ownership. Rate limits are stored in PostgreSQL with row locks. Rate-limit network buckets use the direct peer address, not untrusted forwarding headers; behind a reverse proxy users can share a bucket, so configure an appropriately trusted edge rate limiter before public traffic.
+Browser authentication uses hashed, revocable, 12-hour opaque sessions with HttpOnly SameSite=Lax cookies. Trusted API clients can request bearer tokens using `X-Session-Mode: bearer`. Protected APIs deny access by default and enforce roles and branch ownership. Rate limits are stored in PostgreSQL with row locks. On Vercel, configure the shared proxy secret described in [deployment](docs/deployment.md#network-rate-limits) so the backend can distinguish clients behind the proxy. Local and unsigned traffic uses the direct peer address. Account and table limits provide additional protection.
 
 AI outputs reference actual comment indices. Counts and examples are calculated server-side; malformed/empty reports are rejected. The primary model and optional fallback are configurable. The semantic accuracy of the analysis still requires review, and regex/literal redaction does not guarantee that arbitrary free text contains no personal information. Do not send sensitive customer comments to an AI provider without an appropriate privacy policy and consent/contractual basis. Model availability, quota, and privacy terms are provider-dependent.
 
@@ -69,12 +69,14 @@ See `docs/deployment.md`. The backend and frontend have Dockerfiles; use a manag
 mvn -f backend/pom.xml clean verify
 cd frontend
 npm ci
-npm run typecheck
 npm run format:check
+npm run typecheck
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
-GitHub Actions runs backend tests and the frontend type check and build. The PostgreSQL integration tests use Testcontainers and require Docker. See `docs/verification.md` for the release checklist.
+GitHub Actions runs Maven verification plus frontend formatting, type checking, the production build, and Playwright browser tests. Backend integration tests use PostgreSQL through Testcontainers and require Docker. The browser suite checks the interface with local API fixtures. See [verification](docs/verification.md) for hosted smoke tests.
 
 ## Refinement release
 

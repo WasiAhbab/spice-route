@@ -160,7 +160,7 @@ export const lessons: readonly Lesson[] = [
     line: "Time for the good stuff. Start with one dish you’d gladly put on the specials board.",
     steps: [
       "Choose the restaurant and select Add item.",
-      "Set a name, category, price, and usual prep time. Categories come from the items you save.",
+      "Set the item name and price. Choose an existing or common category, or create your own. Pick a prep time and add dietary tags when needed.",
       "Add a photo on the catalog row, then check how the item looks in the guest menu.",
     ],
     target: "menu",
@@ -170,14 +170,14 @@ export const lessons: readonly Lesson[] = [
     id: "stock",
     page: "/dashboard/menu",
     screen: "Menu",
-    title: "Manage stock, choices, and pairings",
+    title: "Manage stock, choices, and item suggestions",
     speaker: "Cooky",
     roles: owners,
     line: "Sold out at one branch? Keep the other kitchens cooking.",
     steps: [
       "Select a branch before changing stock or overriding a price. Edit the catalog row to update the shared item.",
       "Use Choices & allergens for options, price changes, selection limits, and restaurant-provided allergen notes.",
-      "Use pairings for suggested sides or drinks. Search and category or stock filters help find dishes. Removing a catalog item affects all branches and preserves past order slips.",
+      "Use Suggest with this item to choose the sides or drinks guests see with a particular dish. Search and category or stock filters help find dishes. Removing a catalog item affects all branches and preserves past order slips.",
     ],
   },
   {

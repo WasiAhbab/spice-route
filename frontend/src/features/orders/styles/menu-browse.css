@@ -1,3 +1,25 @@
+/* The guest menu scrolls independently above the order bar. */
+.order-page.guest-order-layout {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.guest-menu-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  padding: 14px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+}
+
+.guest-order-layout > .order-cart {
+  position: relative;
+  inset: auto;
+}
+
 .menu-hero {
   display: flex;
   align-items: center;
@@ -314,4 +336,28 @@
   border-radius: 9px;
   background: #f7ebd8;
   color: #6a482b;
+}
+
+.menu-suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 9px;
+}
+
+.menu-suggestion-grid .menu-suggestion {
+  margin: 0;
+  padding: 9px;
+  border: 1px solid #ded9c8;
+  border-radius: 11px;
+  background: #fdf9ee;
+}
+
+.menu-suggestion-grid .menu-suggestion > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.menu-suggestion-grid .menu-suggestion .menu-suggestion-source {
+  color: #355d45;
+  font-weight: 700;
 }

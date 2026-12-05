@@ -44,7 +44,9 @@ export function AdminLogin() {
           <ShieldCheck size={26} /> spice route <span> / platform</span>
         </Link>
         <div className="admin-access-card">
-          <div className="admin-access-icon"><LockKeyhole size={25} /></div>
+          <div className="admin-access-icon">
+            <LockKeyhole size={25} />
+          </div>
           <p className="eyebrow">RESTRICTED ACCESS</p>
           <h1>Administrator sign-in</h1>
           <p className="muted">Manage the platform with your dedicated administrator account.</p>
@@ -56,20 +58,36 @@ export function AdminLogin() {
             </label>
             <label htmlFor="admin-password">Password</label>
             <div className="admin-access-password">
-              <input id="admin-password" name="password" type={visible ? "text" : "password"}
-                autoComplete="current-password" required />
-              <button type="button" className="admin-access-reveal" aria-label={visible ? "Hide password" : "Show password"}
-                aria-pressed={visible} onClick={() => setVisible((value) => !value)}>
+              <input
+                id="admin-password"
+                name="password"
+                type={visible ? "text" : "password"}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="admin-access-reveal"
+                aria-label={visible ? "Hide password" : "Show password"}
+                aria-pressed={visible}
+                onClick={() => setVisible((value) => !value)}
+              >
                 {visible ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
-            {error && <p className="error" role="alert">{error}</p>}
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
             <button type="submit" className="admin-access-submit" disabled={busy}>
               {busy ? "Signing in…" : "Enter control center"}
               <ArrowUpRight size={18} />
             </button>
           </form>
-          <Link href="/login" className="link">Restaurant workspace sign-in</Link>
+          <Link href="/login" className="link">
+            Restaurant workspace sign-in
+          </Link>
         </div>
         <small className="muted">Authorized personnel only · Platform administration</small>
       </section>
@@ -78,10 +96,16 @@ export function AdminLogin() {
           <ShieldCheck size={48} strokeWidth={1.4} />
           <p className="eyebrow">SPICE ROUTE CONTROL CENTER</p>
           <h2>Manage the platform. Protect the workspace.</h2>
-          <p>Account management, billing, subscription lifecycle and operational oversight in one place.</p>
+          <p>
+            Account management, billing, subscription lifecycle and operational oversight in one
+            place.
+          </p>
           <div className="admin-access-privacy">
             <LockKeyhole size={21} />
-            <span>Restaurant reviews, customer records and private AI reports remain outside administrator access.</span>
+            <span>
+              Restaurant reviews, customer records and private AI reports remain outside
+              administrator access.
+            </span>
           </div>
         </div>
       </aside>

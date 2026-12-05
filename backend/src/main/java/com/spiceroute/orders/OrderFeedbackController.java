@@ -105,9 +105,9 @@ public class OrderFeedbackController {
             @org.springframework.security.core.annotation.AuthenticationPrincipal
                     com.spiceroute.security.AuthService.Actor actor) {
         denyAdmin(actor);
-        limiter.enforce(
+        limiter.enforceNetwork(
                 "order-feedback-network",
-                request.getRemoteAddr(),
+                request,
                 100,
                 java.time.Duration.ofHours(1));
         limiter.enforce("order-feedback-order", token.toString(), 5, java.time.Duration.ofHours(1));

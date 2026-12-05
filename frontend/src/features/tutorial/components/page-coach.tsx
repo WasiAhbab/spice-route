@@ -56,11 +56,15 @@ export function PageCoach({
   role,
   accountId,
   floating = false,
+  inline = false,
+  autoOpen = true,
   setup,
 }: {
   role?: GuideRole;
   accountId?: string;
   floating?: boolean;
+  inline?: boolean;
+  autoOpen?: boolean;
   setup?: Setup;
 }) {
   const path = guidePage(usePathname());
@@ -75,6 +79,8 @@ export function PageCoach({
       role={role}
       progress={progress}
       floating={floating}
+      inline={inline}
+      autoOpen={autoOpen}
       accountId={accountId}
       setup={setup}
     />
@@ -86,6 +92,8 @@ function Coach({
   progress,
   role,
   floating,
+  inline,
+  autoOpen,
   accountId,
   setup,
 }: {
@@ -93,6 +101,8 @@ function Coach({
   progress: ReturnType<typeof useTutorialProgress>;
   role?: GuideRole;
   floating: boolean;
+  inline: boolean;
+  autoOpen: boolean;
   accountId?: string;
   setup?: Setup;
 }) {
@@ -112,7 +122,7 @@ function Coach({
   const panelId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const manuallyOpened = useRef(false);
-  const open = override ?? progress.enabled;
+  const open = override ?? (autoOpen && progress.enabled);
   const guideRole = role ?? progress.track;
   const trail = questsFor(guideRole);
   const complete = (item: Lesson) =>
@@ -219,7 +229,7 @@ function Coach({
       setCelebration(lesson.title);
       setFailure(undefined);
       setSpotlight(null);
-      setOverride(true);
+      if (!inline) setOverride(true);
       questChime(progress.sound);
     }
     function rejected(event: Event) {
@@ -232,7 +242,7 @@ function Coach({
       window.removeEventListener("spice-route:quest-success", succeeded);
       window.removeEventListener("spice-route:quest-failure", rejected);
     };
-  }, [available, progress.enabled, progress.sound]);
+  }, [available, inline, progress.enabled, progress.sound]);
 
   function openCoach() {
     manuallyOpened.current = true;
@@ -286,6 +296,8 @@ function Coach({
     <div
       className="tutorial-widget"
       data-floating={floating}
+      data-placement={inline ? "inline" : undefined}
+      data-side={inline ? progress.panelSide : undefined}
       lang={language}
       data-quest-locale={language}
     >

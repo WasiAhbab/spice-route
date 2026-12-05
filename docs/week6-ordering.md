@@ -11,7 +11,7 @@ Week 6 adds branch-scoped menus, waiter accounts, QR self-ordering, kitchen oper
 - A mobile kitchen board and waiter order history with validated order state transitions and an event timeline. The kitchen board polls every three seconds and order history every ten seconds.
 - Printable order slips with feedback links. Restaurant bills are informational; they do not trigger payments or use the subscription sandbox.
 - Optional anonymous order feedback with separate food, environment, staff, overall, and assigned-waiter scores. One response per order is enforced by a unique index. Owner/manager feedback views include these responses; platform admins have no feedback API access.
-- A separate recommendation service using curated restaurant pairings, branch-local co-purchase confidence and lift after a three-order minimum, availability, and explicitly selected dietary tags. It uses deterministic category pairings as a cold-start fallback. It does not claim model training or send customer data to an external LLM.
+- Item suggestions are directional. Owners can save a side or drink for a specific menu item. Automatic matches use dish compatibility, with branch-local order history used to rank compatible matches after three shared orders. Availability and guest-selected dietary tags filter the results.
 
 ## Local launch
 

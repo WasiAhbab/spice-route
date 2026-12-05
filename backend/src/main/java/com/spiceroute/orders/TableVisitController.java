@@ -83,7 +83,7 @@ public class TableVisitController {
         if (actor != null && "ADMIN".equals(actor.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
-        rate.enforce("table-check-network", request.getRemoteAddr(), 120, Duration.ofMinutes(15));
+        rate.enforceNetwork("table-check-network", request, 120, Duration.ofMinutes(15));
         rate.enforce("table-check", token.toString(), 40, Duration.ofMinutes(15));
         return visits.guestCheck(token, input.code(), input.action() == null ? "view" : input.action());
     }

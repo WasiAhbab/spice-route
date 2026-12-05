@@ -73,49 +73,51 @@ function TableMenu({ token }: { token: string }) {
   }, [token]);
 
   return (
-    <main className="order-page">
-      <div className="order-wrap">
-        <header className="menu-hero spice-banner" data-motion="enter">
-          <span className="menu-hero-icon">
-            <UtensilsCrossed size={24} aria-hidden="true" />
-          </span>
-          <div>
-            <p className="menu-hero-label">Table menu</p>
-            <h1>{table?.restaurant ?? "Browse the menu"}</h1>
-            {table && (
-              <p className="menu-location">
-                <MapPin size={16} aria-hidden="true" />
-                {table.branch} · {tableName(table.label)}
-              </p>
-            )}
+    <main className="order-page guest-order-layout">
+      <div className="guest-menu-scroll">
+        <div className="order-wrap">
+          <header className="menu-hero spice-banner" data-motion="enter">
+            <span className="menu-hero-icon">
+              <UtensilsCrossed size={24} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="menu-hero-label">Table menu</p>
+              <h1>{table?.restaurant ?? "Browse the menu"}</h1>
+              {table && (
+                <p className="menu-location">
+                  <MapPin size={16} aria-hidden="true" />
+                  {table.branch} · {tableName(table.label)}
+                </p>
+              )}
+            </div>
+          </header>
+          <div className="menu-page-guide">
+            <PageCoach role="GUEST" inline autoOpen={false} />
           </div>
-          <div className="tutorial-workspace-actions">
-            <PageCoach role="GUEST" />
-          </div>
-        </header>
-        {service.data?.qr_orders_paused && (
-          <p className="order-panel" role="status">
-            {service.data.qr_pause_message ||
-              "QR ordering is paused. Please ask your waiter to order."}
-          </p>
-        )}
-        <GuestTableCheck token={token} code={code} setCode={rememberCode} />
-        <MenuBrowser order={order} />
-        <OrderReview
-          order={order}
-          orderingPaused={service.data?.qr_orders_paused}
-          visitCode={code}
-          rememberCode={rememberCode}
-          onPlaced={(result) => {
-            try {
-              sessionStorage.setItem(`spice:order-menu:${result.public_token}`, token);
-            } catch {
-              /* Guests can return to the menu using the printed QR. */
-            }
-            router.push(`/order/${result.public_token}`);
-          }}
-        />
+          {service.data?.qr_orders_paused && (
+            <p className="order-panel" role="status">
+              {service.data.qr_pause_message ||
+                "QR ordering is paused. Please ask your waiter to order."}
+            </p>
+          )}
+          <GuestTableCheck token={token} code={code} setCode={rememberCode} />
+          <MenuBrowser order={order} />
+        </div>
       </div>
+      <OrderReview
+        order={order}
+        orderingPaused={service.data?.qr_orders_paused}
+        visitCode={code}
+        rememberCode={rememberCode}
+        onPlaced={(result) => {
+          try {
+            sessionStorage.setItem(`spice:order-menu:${result.public_token}`, token);
+          } catch {
+            /* Guests can return to the menu using the printed QR. */
+          }
+          router.push(`/order/${result.public_token}`);
+        }}
+      />
     </main>
   );
 }

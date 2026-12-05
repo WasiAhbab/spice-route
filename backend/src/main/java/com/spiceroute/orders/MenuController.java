@@ -102,9 +102,9 @@ public class MenuController {
             @PathVariable UUID tableToken,
             @RequestBody Map<String, Object> input,
             jakarta.servlet.http.HttpServletRequest request) {
-        limiter.enforce(
+        limiter.enforceNetwork(
                 "recommendation-event-network",
-                request.getRemoteAddr(),
+                request,
                 300,
                 java.time.Duration.ofHours(1));
         limiter.enforce(
@@ -127,6 +127,24 @@ public class MenuController {
             @PathVariable UUID restaurantId,
             @RequestParam(required = false) UUID branchId) {
         return menus.recommendationAnalytics(actor, restaurantId, branchId);
+    }
+
+    @GetMapping("/api/menu/restaurants/{restaurantId}/pairings")
+    Object itemSuggestions(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID restaurantId,
+            @RequestParam UUID itemId) {
+        return menus.itemSuggestions(actor, restaurantId, itemId);
+    }
+
+    @DeleteMapping("/api/menu/restaurants/{restaurantId}/pairings/{itemId}/{companionId}")
+    Object removePairing(
+            @AuthenticationPrincipal AuthService.Actor actor,
+            @PathVariable UUID restaurantId,
+            @PathVariable UUID itemId,
+            @PathVariable UUID companionId) {
+        menus.removePairing(actor, restaurantId, itemId, companionId);
+        return Map.of("ok", true);
     }
 
     @PostMapping("/api/menu/restaurants/{restaurantId}/pairings")

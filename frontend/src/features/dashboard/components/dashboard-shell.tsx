@@ -77,6 +77,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const page = currentWorkspacePage(path);
   const PageIcon = page?.Icon;
+  const menuPage = path === "/dashboard/menu";
   if (!session || !ready) {
     return (
       <main className="center">
@@ -123,18 +124,20 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </span>
           <div className="route-header-actions">
             <span className="route-role">{session.role.toLowerCase()}</span>
-            <PageCoach
-              role={session.role}
-              accountId={session.id}
-              setup={{
-                hasRestaurant: overview.restaurants.some(
-                  (item) => !item.archived && item.active !== false,
-                ),
-                hasBranch: overview.branches.some(
-                  (item) => !item.archived && item.active !== false,
-                ),
-              }}
-            />
+            {!menuPage && (
+              <PageCoach
+                role={session.role}
+                accountId={session.id}
+                setup={{
+                  hasRestaurant: overview.restaurants.some(
+                    (item) => !item.archived && item.active !== false,
+                  ),
+                  hasBranch: overview.branches.some(
+                    (item) => !item.archived && item.active !== false,
+                  ),
+                }}
+              />
+            )}
           </div>
         </header>
         <div className="route-content">
@@ -149,6 +152,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <PageIcon size={29} strokeWidth={1.45} />
                 </span>
               )}
+            </div>
+          )}
+          {menuPage && (
+            <div className="menu-page-guide">
+              <PageCoach role={session.role} accountId={session.id} inline />
             </div>
           )}
           <QuestInvitation accountId={session.id} />

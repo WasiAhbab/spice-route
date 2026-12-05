@@ -63,7 +63,7 @@ public class OrderController {
         if (actor != null && "ADMIN".equals(actor.role())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
-        limiter.enforce("order-network", request.getRemoteAddr(), 100, Duration.ofHours(1));
+        limiter.enforceNetwork("order-network", request, 100, Duration.ofHours(1));
         limiter.enforce("order-table", tableToken.toString(), 30, Duration.ofHours(1));
         return orders.placeFromQr(tableToken, key, input);
     }

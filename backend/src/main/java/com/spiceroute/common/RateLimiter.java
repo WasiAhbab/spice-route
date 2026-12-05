@@ -2,6 +2,7 @@ package com.spiceroute.common;
 
 import com.spiceroute.security.AuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,16 +15,22 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class RateLimiter {
+    private final ClientNetwork networks;
     private final RateLimitRepository buckets;
     private final RateLimitBucketWriter writer;
     private final TransactionTemplate transaction;
 
     public RateLimiter(RateLimitRepository buckets, RateLimitBucketWriter writer,
-                       PlatformTransactionManager transactionManager) {
+                       PlatformTransactionManager transactionManager, ClientNetwork networks) {
+        this.networks = networks;
         this.buckets = buckets;
         this.writer = writer;
         this.transaction = new TransactionTemplate(transactionManager);
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    public void enforceNetwork(String category, HttpServletRequest request, int maximum, Duration window) {
+        enforce(category, networks.subject(request), maximum, window);
     }
 
     public void enforce(String category, String subject, int maximum, Duration window) {

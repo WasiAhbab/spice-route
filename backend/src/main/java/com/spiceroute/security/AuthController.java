@@ -40,7 +40,7 @@ public class AuthController {
 
     @PostMapping("/register")
     ResponseEntity<?> register(@RequestBody AccountRegistration.Request entry, HttpServletRequest request) {
-        rateLimiter.enforce("register-network", request.getRemoteAddr(), 30, Duration.ofHours(1));
+        rateLimiter.enforceNetwork("register-network", request, 30, Duration.ofHours(1));
         String email = AccountRegistration.validateEmail(entry.email());
         return ResponseEntity.accepted().body(Map.of("ok", true, "localInbox", registration.sendLink(email, entry.plan())));
     }
@@ -49,7 +49,7 @@ public class AuthController {
     ResponseEntity<?> confirmRegistration(@RequestBody AccountRegistration.Confirmation entry,
                                          @RequestHeader(value = "X-Session-Mode", required = false) String mode,
                                          HttpServletRequest request) {
-        rateLimiter.enforce("confirm-registration-network", request.getRemoteAddr(), 40, Duration.ofMinutes(15));
+        rateLimiter.enforceNetwork("confirm-registration-network", request, 40, Duration.ofMinutes(15));
         var result = registration.complete(entry);
         var session = result.session();
         var body = new HashMap<String, Object>();
@@ -88,7 +88,7 @@ public class AuthController {
 
     private void limitLogin(AuthService.Credentials credentials, HttpServletRequest request) {
         // Share the rate-limit buckets so switching sign-in routes cannot bypass them.
-        rateLimiter.enforce("login-network", request.getRemoteAddr(), 100, Duration.ofMinutes(15));
+        rateLimiter.enforceNetwork("login-network", request, 100, Duration.ofMinutes(15));
         if (credentials != null && credentials.email() != null) {
             rateLimiter.enforce("login-account", credentials.email().trim().toLowerCase(java.util.Locale.ROOT), 10, Duration.ofMinutes(15));
         }
@@ -99,7 +99,7 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     ResponseEntity<?> forgotPassword(@RequestBody RecoveryRequest entry, HttpServletRequest request) {
-        rateLimiter.enforce("forgot-password-network", request.getRemoteAddr(), 60, Duration.ofMinutes(15));
+        rateLimiter.enforceNetwork("forgot-password-network", request, 60, Duration.ofMinutes(15));
         if (entry.email() == null || entry.email().length() > 254) {
             throw new IllegalArgumentException("Enter a valid email address");
         }
@@ -122,7 +122,7 @@ public class AuthController {
 
     @PostMapping("/reset-password")
     Object resetPassword(@RequestBody RecoveryConfirmation entry, HttpServletRequest request) {
-        rateLimiter.enforce("reset-password-network", request.getRemoteAddr(), 40, Duration.ofMinutes(15));
+        rateLimiter.enforceNetwork("reset-password-network", request, 40, Duration.ofMinutes(15));
         auth.resetPassword(entry.token(), entry.password());
         return Map.of("ok", true);
     }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Leaf, Minus, Plus, Search, Soup, Sparkles } from "lucide-react";
 import type { MenuOrder } from "../hooks/use-menu-order";
 import { money, type MenuItem } from "../order-model";
+import { menuDietaryTags } from "../menu-dietary-tags";
 import { ItemChoices } from "./item-choices";
 import { MenuPhoto } from "./menu-photo";
 import { MenuItemCard } from "./menu-item-card";
@@ -58,12 +59,10 @@ export function Quantity({
   );
 }
 
-const preferences = ["vegetarian", "vegan", "halal", "gluten-free", "dairy-free", "nut-free"];
-
 export function MenuBrowser({ order }: { order: MenuOrder }) {
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
-  const [customizing, setCustomizing] = useState<{ item: MenuItem; suggested: boolean }>();
+  const [customizing, setCustomizing] = useState<{ item: MenuItem; suggestionSource?: string }>();
   const { items, amounts, dietary, setDietary, suggestions } = order;
   const categories = groupMenuItems(items);
   const activeCategory = categories.has(category) ? category : "";
@@ -135,7 +134,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           </summary>
           <p>Filters pairing suggestions. For allergies, confirm ingredients with staff.</p>
           <fieldset aria-label="Dietary preferences for pairing suggestions">
-            {preferences.map((tag) => (
+            {menuDietaryTags.map((tag) => (
               <label key={tag}>
                 <input
                   type="checkbox"
@@ -172,7 +171,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           )}
           <div className="order-grid">
             {visible.map((item) => {
-              const open = () => setCustomizing({ item, suggested: false });
+              const open = () => setCustomizing({ item });
               const actions = item.modifier_groups?.length ? (
                 <button type="button" className="menu-add" disabled={order.pending} onClick={open}>
                   <Plus size={17} aria-hidden="true" /> Choose options
@@ -203,31 +202,40 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           <h2>
             <Sparkles size={21} aria-hidden="true" /> Goes well with your picks
           </h2>
-          {suggestions.map((item) => (
-            <div className="menu-suggestion" key={item.id}>
-              <MenuPhoto version={item.photo_version} size="thumbnail" />
-              <div>
-                <strong>{item.name}</strong>
-                <small>
-                  {item.reason} · {money(item.price)}
-                </small>
-              </div>
-              <button
-                className="menu-add"
-                disabled={order.pending}
-                onClick={() => {
-                  const current = items.find((candidate) => candidate.id === item.id);
-                  if (!current) return;
-                  if (current.modifier_groups?.length)
-                    setCustomizing({ item: current, suggested: true });
-                  else order.add(current, [], "", true);
-                }}
-                aria-label={`Add suggested ${item.name}`}
-              >
-                <Plus size={17} /> Add
-              </button>
-            </div>
-          ))}
+          <div className="menu-suggestion-grid">
+            {suggestions.map((item) => {
+              const source = items.find((entry) => entry.id === item.source_item_id);
+              return (
+                <div className="menu-suggestion" key={item.id}>
+                  <MenuPhoto
+                    version={item.photo_version}
+                    size="thumbnail"
+                    fallback={<CategoryArt name={`${item.name} ${item.category}`} />}
+                  />
+                  <div>
+                    {source && <small className="menu-suggestion-source">With {source.name}</small>}
+                    <strong>{item.name}</strong>
+                    <small>
+                      {item.reason} · {money(item.price)}
+                    </small>
+                  </div>
+                  <button
+                    className="menu-add"
+                    type="button"
+                    disabled={order.pending}
+                    onClick={() => {
+                      if (item.modifier_groups?.length)
+                        setCustomizing({ item, suggestionSource: item.source_item_id });
+                      else order.add(item, [], "", item.source_item_id);
+                    }}
+                    aria-label={`Add suggested ${item.name}`}
+                  >
+                    <Plus size={17} aria-hidden="true" /> Add
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
       {customizing && (
@@ -242,7 +250,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           }
           close={() => setCustomizing(undefined)}
           add={(choices, note) => {
-            if (detail) order.add(detail, choices, note, customizing.suggested);
+            if (detail) order.add(detail, choices, note, customizing.suggestionSource);
           }}
         />
       )}

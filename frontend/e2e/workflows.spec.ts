@@ -1,0 +1,165 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+
+const owner = { id: "test-owner", name: "Demo Owner", role: "OWNER" };
+const restaurant = { id: "test-restaurant", name: "Saffron Table" };
+const branch = { id: "test-branch", restaurant_id: restaurant.id, name: "Old Town" };
+const table = "a1111111-1111-4111-8111-111111111111";
+const receipt = "a2222222-2222-4222-8222-222222222222";
+const dish = {
+  id: "a3333333-3333-4333-8333-333333333333",
+  name: "Chicken Biryani",
+  category: "Mains",
+  price: 350,
+  available: true,
+};
+const ticket = {
+  id: "test-ticket",
+  order_token: "SR-104",
+  public_token: receipt,
+  items: [{ name: dish.name, quantity: 1, price: dish.price }],
+  restaurant_name: restaurant.name,
+  branch_name: branch.name,
+  table_label: "04",
+  source: "QR",
+  status: "NEW",
+  subtotal: dish.price,
+  created_at: "2026-12-05T12:00:00Z",
+};
+
+type ApiHandlers = Record<string, (route: Route) => Promise<void>>;
+
+async function mockApi(page: Page, handlers: ApiHandlers) {
+  await page.route("**/api/spice/**", (route) => {
+    const request = route.request();
+    const key = `${request.method()} ${new URL(request.url()).pathname.replace("/api/spice", "")}`;
+    return (
+      handlers[key]?.(route) ??
+      route.fulfill({ status: 404, json: { message: `Unmocked route: ${key}` } })
+    );
+  });
+}
+
+test("requests a sign-up link and checks the password before creating an account", async ({
+  page,
+}) => {
+  const email = "new-owner@example.test";
+  const token = "a".repeat(43);
+  const password = "LocalBrowserFixture123!";
+  let confirmationCalls = 0;
+  await mockApi(page, {
+    "POST /auth/register": (route) => {
+      expect(route.request().postDataJSON()).toEqual({ email });
+      return route.fulfill({ status: 202, json: { ok: true, localInbox: false } });
+    },
+    "POST /auth/confirm-registration": (route) => {
+      confirmationCalls++;
+      expect(route.request().postDataJSON()).toEqual({ token, name: owner.name, password });
+      return route.fulfill({ json: { name: owner.name, role: owner.role } });
+    },
+    "GET /auth/me": (route) => route.fulfill({ json: owner }),
+    "GET /manage": (route) => route.fulfill({ json: { restaurants: [], branches: [] } }),
+  });
+
+  await page.goto("/register");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a confirmation link" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email." })).toBeVisible();
+  await page.goto(`/confirm-email#${token}`);
+  await page.getByLabel("Full name").fill(owner.name);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill("WrongConfirmation123!");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "passwords don’t match" })).toBeVisible();
+  expect(confirmationCalls).toBe(0);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(confirmationCalls).toBe(1);
+});
+
+test("reuses the original order request after a dropped connection", async ({ page }) => {
+  const attempts: string[] = [];
+  await mockApi(page, {
+    [`GET /public/menu/${table}`]: (route) => route.fulfill({ json: [dish] }),
+    [`GET /public/menu/${table}/service`]: (route) =>
+      route.fulfill({ json: { qr_orders_paused: false } }),
+    [`GET /public/menu/${table}/suggestions`]: (route) =>
+      route.fulfill({ json: { suggestions: [] } }),
+    [`GET /public/feedback/${table}`]: (route) =>
+      route.fulfill({ json: { restaurant: restaurant.name, branch: branch.name, label: "04" } }),
+    [`POST /public/orders/table/${table}`]: (route) => {
+      const data = route.request().postDataJSON();
+      expect(data).toMatchObject({
+        items: [{ itemId: dish.id, quantity: 1, optionIds: [] }],
+        expectedTotal: dish.price,
+        visitCode: "482619",
+      });
+      const key = route.request().headers()["idempotency-key"];
+      expect(key).toBeTruthy();
+      attempts.push(key);
+      return attempts.length === 1
+        ? route.abort("failed")
+        : route.fulfill({ json: { order_token: ticket.order_token, public_token: receipt } });
+    },
+    [`GET /public/orders/${receipt}`]: (route) => route.fulfill({ json: ticket }),
+  });
+
+  await page.goto(`/menu/${table}`);
+  await page.getByRole("button", { name: `Add ${dish.name}`, exact: true }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
+  const checkout = page.getByRole("dialog", { name: "Review your order" });
+  await checkout.getByLabel("Table code", { exact: true }).fill("482619");
+  await checkout.getByRole("button", { name: "Place order" }).click();
+  const review = page.getByRole("dialog", { name: "Check your submission" });
+  await expect(review.getByRole("alert")).toContainText("kitchen may have received this order");
+  await page.reload();
+  await page.getByRole("button", { name: "Check submission", exact: true }).click();
+  await review.getByRole("button", { name: "Check submission" }).click();
+  await expect(page.getByRole("heading", { name: "Order SR-104" })).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[1]).toBe(attempts[0]);
+});
+
+test("moves a kitchen ticket through accepted, preparing, and ready", async ({ page }) => {
+  let current = ticket.status;
+  const stages: string[] = [];
+  await mockApi(page, {
+    "GET /auth/me": (route) => route.fulfill({ json: owner }),
+    "GET /manage": (route) =>
+      route.fulfill({ json: { restaurants: [restaurant], branches: [branch] } }),
+    [`GET /orders/branches/${branch.id}/kitchen`]: (route) =>
+      route.fulfill({ json: [{ ...ticket, status: current }] }),
+    [`PATCH /orders/${ticket.id}/status`]: (route) => {
+      current = route.request().postDataJSON().status;
+      stages.push(current);
+      return route.fulfill({ json: { ok: true } });
+    },
+  });
+
+  await page.goto("/dashboard/kitchen");
+  await page.getByRole("button", { name: "Accept order" }).click();
+  await page.getByRole("button", { name: "Start preparing" }).click();
+  await page.getByRole("button", { name: "Mark ready" }).click();
+  await expect(page.getByRole("region", { name: "Ready to serve" })).toContainText(
+    ticket.order_token,
+  );
+  expect(stages).toEqual(["ACCEPTED", "PREPARING", "READY"]);
+});
+
+test("keeps Spice Quest progress across language changes and reload", async ({ page }) => {
+  await mockApi(page, {});
+  await page.goto("/tutorial");
+  await page.getByRole("button", { name: "Start the quest", exact: true }).click();
+  await page.getByRole("button", { name: "Use sample", exact: true }).click();
+  await page.getByRole("button", { name: "Request practice link", exact: true }).click();
+  await page.getByRole("button", { name: "Next task", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Open the confirmation" })).toBeVisible();
+  await page.getByRole("button", { name: "বাংলা", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "নিশ্চিতকরণের ইমেইল খুলুন" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "নিশ্চিতকরণের ইমেইল খুলুন" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "বাংলা", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});

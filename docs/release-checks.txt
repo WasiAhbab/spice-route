@@ -1,6 +1,4 @@
-Java 21 syntax parse: 48 files, 0 syntax errors (not a compile).
-Frontend TypeScript check: passed.
-Frontend Prettier check: passed.
-Next.js production build: blocked by unavailable Linux SWC binary and npm DNS.
-Maven compilation and runtime/integration tests: not run (Maven/Docker unavailable and dependency downloads blocked).
-V1 migration: identical to supplied archive.
+Release verification
+See verification.md for the current checks and how to record results for each release.
+Use the GitHub Actions Verify workflow for commit-specific automated results.
+Record staging and live checks separately with the release revision and environment.

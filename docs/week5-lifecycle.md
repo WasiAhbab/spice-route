@@ -1,6 +1,6 @@
 # Week 5: payment results, platform administration and subscription lifecycle
 
-Source baseline: `bf58d8345406ccd8f3e90bee32e47fd6a67801ce` (uploaded production main archive).
+This guide covers subscription renewal, quota enforcement, sandbox checkout, and platform administration.
 
 ## Lifecycle contract
 
@@ -20,11 +20,11 @@ RENEWAL_EMAIL_API_KEY=<secret, server-side only>
 RENEWAL_EMAIL_FROM=Spice Route <billing@your-verified-domain.example>
 ```
 
-Keep PUBLIC_URL set to the production Vercel hostname. The scheduler runs every five minutes while Railway is running, with unique (owner, expiry, milestone) rows, latest-due catch-up, up to five delivery attempts spaced 30 minutes apart, and provider idempotency. Milestones: 72 hours before expiry, 24 hours after expiry, 72 hours after expiry, and start of the seventh grace day (144 hours after expiry), before the 168-hour lock. If the application is down, the latest applicable milestone is queued on restart; missed older ones are not sent in a burst. Renewal supersedes obsolete unsent notices. A successful API response records provider acceptance, not guaranteed inbox delivery. Unconfigured mail leaves notices pending; five failed attempts require operator review. Email uses the account's existing email address; this release does not introduce email ownership verification or bounce/webhook handling. Do not enable external email on a copied production database or with real customer data in local tests.
+Keep PUBLIC_URL set to the production Vercel hostname. The scheduler runs every five minutes while Railway is running, with unique (owner, expiry, milestone) rows, latest-due catch-up, up to five delivery attempts spaced 30 minutes apart, and provider idempotency. Milestones: 72 hours before expiry, 24 hours after expiry, 72 hours after expiry, and start of the seventh grace day (144 hours after expiry), before the 168-hour lock. If the application is down, the latest applicable milestone is queued on restart; missed older ones are not sent in a burst. Renewal supersedes obsolete unsent notices. A successful API response records provider acceptance, not guaranteed inbox delivery. Unconfigured mail leaves notices pending; five failed attempts require operator review. Email uses the account's existing email address; New owner accounts confirm their address during registration. Renewal notices track provider acceptance and do not receive bounce webhooks. Do not enable external email on a copied production database or with real customer data in local tests.
 
 ## Admin portal
 
-Sign in through `/login` using the existing ADMIN account; routing sends administrators to `/admin`. The overview and paged directories show account/restaurant metadata, branch/table/manager counts, subscription lifecycle, sandbox payment ledger, aggregate usage and renewal delivery records. Configuration indicators are not real-time provider health probes. Owners and restaurants can be renamed or suspended/reactivated with an audit record. Admins cannot read customer ratings, reviews, contact details, notes, QR tokens, private reports or owner backups through the authenticated APIs. Admins can verify unsettled payments using the validation ID from the merchant gateway; the same verified amount/currency/status and idempotency rules apply. A `REVIEW_REQUIRED` payment still needs human reconciliation; this release does not implement refunds, plan grants or tenant impersonation. Sandbox collections are not real revenue. Infrastructure/database administrators with direct DB access remain outside the application's role boundary.
+Sign in through `/admin/login` with a platform administrator account. The overview and paged directories show account/restaurant metadata, branch/table/manager counts, subscription lifecycle, sandbox payment ledger, aggregate usage and renewal delivery records. Configuration indicators are not real-time provider health probes. Owners and restaurants can be renamed or suspended/reactivated with an audit record. Admins cannot read customer ratings, reviews, contact details, notes, QR tokens, private reports or owner backups through the authenticated APIs. Admins can verify unsettled payments using the validation ID from the merchant gateway; the same verified amount/currency/status and idempotency rules apply. A `REVIEW_REQUIRED` payment still needs human reconciliation; this release does not implement refunds, plan grants or tenant impersonation. Sandbox collections are not real revenue. Infrastructure/database administrators with direct DB access remain outside the application's role boundary.
 
 ## Payment outcome
 
@@ -58,10 +58,6 @@ GROUP BY r.owner_id;
 
 4. Test renewal at the five-day boundary, after expiry, and at grace end on a dedicated local owner using test-only subscription dates. Test both checkout success and cancel/failure, pending callback, cross-owner transaction access, duplicate callbacks, QR links for retained/locked resources, resource swap and restoration, and owner backup. Verify admin cannot call private APIs even with a valid admin session. Verify email with a test recipient and a dedicated test database, not a production data clone.
 5. Confirm `npm audit`, production frontend build, Maven verification, migration test, and live test before merging. Keep current production backup. V11 adds metadata and views; it does not delete data. Do not manually edit migration history or roll back schema by deleting V11.
-
-## Verification limitations
-
-The package was generated from the uploaded source; no repository, Railway, Neon, Vercel, or Resend account was modified. Java syntax parsing, pure subscription-window boundary assertions and TS syntax parsing were run in the authoring environment. A partial type check using older local dependency declarations reported only missing `libphonenumber-js` declarations in the unchanged feedback component; the exact locked dependency build is still required. Maven, Docker and PostgreSQL are not available in the authoring environment. Full framework compilation, SQL execution, HTTP integration tests, payment checkout and real email delivery must be verified locally before deployment.
 
 ## SSLCOMMERZ sandbox checkout
 
