@@ -1,212 +1,209 @@
 .admin-access {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
+  gap: clamp(12px, 1.4vw, 22px);
   min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  background: #f7f7f1;
-  color: #233329;
+  padding: clamp(12px, 1.4vw, 22px);
+  color: #25372d;
+  background: radial-gradient(ellipse at top left, #ecddc8, transparent 47%), #f6f1e7;
 }
-
 .admin-access-main {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(24px, 5vw, 72px);
-  gap: 48px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 24px;
+  padding: clamp(18px, 3vw, 42px);
+  min-width: 0;
 }
-
-.admin-access-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: inherit;
-  font-size: 18px;
-  font-weight: 700;
-  text-decoration: none;
+.admin-access-main > header {
+  color: #1b392c;
 }
-
-.admin-access-brand span {
-  color: #6d796f;
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .admin-access-card {
-  width: 100%;
-  max-width: 420px;
   align-self: center;
+  justify-self: center;
+  width: min(100%, 470px);
+  padding: clamp(20px, 3.4vw, 42px);
+  border: 1px solid #e6dbc9;
+  border-radius: 23px;
+  background: #fffcf4;
+  box-shadow:
+    0 20px 50px #53351e10,
+    0 2px 6px #53351e0a;
+  animation: admin-access-appear 340ms cubic-bezier(0.23, 0.75, 0.25, 1) both;
 }
-
-.admin-access-card h1 {
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1.12;
-  margin: 0 0 12px;
+@keyframes admin-access-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-
-.admin-access-icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: 16px;
-  background: #e4ecdf;
-  color: #456344;
-  margin-bottom: 24px;
-}
-
-.admin-access-card form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 28px 0 22px;
-}
-
-.admin-access-card label {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.admin-access-card input {
-  width: 100%;
-  min-height: 48px;
-  background: #fff;
-}
-
-.admin-access-password {
-  position: relative;
-}
-
-.admin-access-password input {
-  padding-right: 50px;
-}
-
-.admin-access-reveal {
-  position: absolute;
-  top: 50%;
-  right: 5px;
-  transform: translateY(-50%);
-  background: transparent;
-  color: #415747;
-  padding: 9px;
-  border: 0;
-  min-height: 0;
-}
-
-.admin-access-reveal:hover:not(:disabled) {
-  background: #edf2e9;
-  transform: translateY(-50%);
-}
-
-.admin-access-submit {
-  display: flex;
+.admin-access-kicker {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 8px;
-  background: #294638;
-  color: #fff;
+  gap: 6px;
+  padding: 5px 9px;
+  margin: 0 0 13px;
+  border-radius: 99px;
+  color: #31573e;
+  background: #eaf0e3;
+  font-size: 0.75rem;
+  font-weight: 740;
 }
-
-.admin-access-notice {
-  padding: 14px;
-  margin-top: 20px;
-  border: 1px solid #d5dfd1;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 1.5;
-  background: #eef3e9;
+.admin-access-card h1 {
+  margin-bottom: 9px;
+  font-size: clamp(2rem, 3.8vw, 3.55rem);
+  line-height: 1;
+  text-wrap: balance;
 }
-
-.admin-access-aside {
-  display: grid;
-  place-items: center;
-  margin: 16px 16px 16px 0;
-  padding: clamp(24px, 6vw, 84px);
-  border-radius: 22px;
-  background: radial-gradient(ellipse at 85% 12%, #486452, transparent 68%), #182e24;
-  color: #edf2e9;
-}
-
-.admin-access-aside-content {
-  max-width: 500px;
-}
-
-.admin-access-aside .eyebrow {
-  color: #a7baa8;
-  margin-top: 30px;
-}
-
-.admin-access-aside h2 {
-  font-size: clamp(34px, 4.4vw, 64px);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
-  margin: 12px 0 24px;
-}
-
-.admin-access-aside p {
-  color: #c9d7c9;
+.admin-access-intro {
+  margin: 0 0 23px;
+  color: #596657;
   line-height: 1.6;
 }
-
-.admin-access-privacy {
+.admin-access-card form {
+  display: grid;
+  gap: 16px;
+}
+.admin-access-card label,
+.admin-access-password {
+  display: grid;
+  gap: 7px;
+  color: #36473a;
+  font-size: 0.82rem;
+  font-weight: 730;
+}
+.admin-access-field {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 32px;
-  padding: 18px;
-  border-radius: 14px;
-  border: 1px solid #ffffff30;
-  font-size: 14px;
-  line-height: 1.5;
+  align-items: center;
 }
-
-.admin-access-privacy svg {
-  flex-shrink: 0;
+.admin-access-field > svg {
+  position: absolute;
+  left: 13px;
+  color: #5e6a5b;
+  pointer-events: none;
 }
-
-@media (max-width: 760px) {
+.admin-access-field input {
+  min-height: 47px;
+  padding-inline-start: 38px;
+  border-color: #ded5c5;
+  border-radius: 9px;
+  background: #fffdf7;
+  font-size: 1rem;
+  font-weight: 540;
+}
+.admin-access-password input {
+  padding-inline-end: 45px;
+}
+.admin-access-reveal {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  padding: 0;
+  border-radius: 7px;
+  color: #345744;
+  background: transparent;
+}
+.admin-access-reveal:hover:not(:disabled) {
+  transform: none;
+  background: #e9eee3;
+}
+.admin-access-submit {
+  min-height: 47px;
+  justify-content: space-between;
+  background: #224c39;
+}
+.admin-access-submit svg {
+  transition: transform 180ms ease;
+}
+.admin-access-submit:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+.admin-access-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e8c9bc;
+  border-radius: 8px;
+  color: #843d2b;
+  background: #faede6;
+  overflow-wrap: anywhere;
+}
+.admin-access-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 22px;
+  color: #315740;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.admin-access-return svg {
+  flex: 0 0 auto;
+}
+.admin-access-aside {
+  display: grid;
+  align-items: end;
+  min-height: 520px;
+  padding: clamp(22px, 4vw, 58px);
+  border: 1px solid #264233;
+  border-radius: 25px;
+  color: #fff6e3;
+  background:
+    linear-gradient(180deg, #172a2110 15%, #172a2159 47%, #14291ff0 92%),
+    #243f2d url("/images/bistro-before-service.webp") center 55% / cover;
+  box-shadow: 0 16px 43px #37271919;
+}
+.admin-access-aside-content {
+  max-width: 375px;
+}
+.admin-access-aside-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 13px;
+  place-items: center;
+  border: 1px solid #f5df9e6b;
+  border-radius: 13px;
+  color: #f7daad;
+  background: #263a2cc2;
+}
+.admin-access-aside h2 {
+  margin-bottom: 8px;
+  font-size: clamp(2.4rem, 4.5vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.051em;
+}
+.admin-access-aside p {
+  margin: 0;
+  color: #f1e9d5;
+  font-size: 0.97rem;
+  line-height: 1.6;
+}
+@media (max-width: 730px) {
   .admin-access {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-
+  .admin-access-main {
+    padding: 14px clamp(4px, 3vw, 25px) 24px;
+  }
   .admin-access-aside {
     display: none;
   }
-
-  .admin-access-main {
-    min-height: 100dvh;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-access-card {
+    animation: none;
   }
-}
-
-.platform-shell .admin-sidebar {
-  background: radial-gradient(ellipse at 12% 0%, #3a5540, transparent 45%), var(--olive-dark);
-  color: #faf2e4;
-  scrollbar-width: thin;
-}
-
-.platform-shell .admin-sidebar .eyebrow {
-  color: #bfcdbb;
-}
-.platform-shell .admin-sidebar .nav {
-  color: #e7eddf;
-}
-.platform-shell .admin-sidebar .nav:hover:not(:disabled) {
-  color: #fff;
-  background: #fff2;
-}
-.platform-shell .admin-sidebar .nav.selected {
-  color: var(--olive-dark);
-  background: linear-gradient(105deg, #e9e7d3, #d4e1ca);
-}
-.platform-content .panel {
-  border-radius: var(--radius-surface);
-  box-shadow: var(--shadow-surface);
-}
-.platform-content > h1 {
-  letter-spacing: -0.045em;
-}
-
-.platform-shell .admin-sidebar .brand {
-  color: #fff3e1;
+  .admin-access-submit svg {
+    transition: none;
+  }
+  .admin-access-submit:hover:not(:disabled) svg {
+    transform: none;
+  }
 }

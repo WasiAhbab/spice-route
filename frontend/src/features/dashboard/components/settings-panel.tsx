@@ -12,10 +12,12 @@ export function SettingsPanel({
   session,
   onProfile,
   onSignedOut,
+  showIdentity = true,
 }: {
   session: Session;
   onProfile: (session: Session) => void;
   onSignedOut: () => void;
+  showIdentity?: boolean;
 }) {
   const [dialog, setDialog] = useState<DialogSpec | null>(null);
   function profile() {
@@ -82,17 +84,19 @@ export function SettingsPanel({
   }
   return (
     <div className="workspace-management">
-      <header className="settings-identity spice-banner" data-motion="enter">
-        <div className="workspace-person">
-          <span className="workspace-avatar" aria-hidden="true">
-            {initials(session.name)}
-          </span>
-          <div>
-            <span className="workspace-status">{session.role.toLowerCase()}</span>
-            <h2>{session.name}</h2>
+      {showIdentity && (
+        <header className="settings-identity spice-banner" data-motion="enter">
+          <div className="workspace-person">
+            <span className="workspace-avatar" aria-hidden="true">
+              {initials(session.name)}
+            </span>
+            <div>
+              <span className="workspace-status">{session.role.toLowerCase()}</span>
+              <h2>{session.name}</h2>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
       <div className="settings-sections">
         <section
           className="panel workspace-card settings-card"
