@@ -266,7 +266,7 @@ function Coach({
 
   function showControl() {
     const target = Array.from(
-      document.querySelectorAll<HTMLElement>(`[data-tutorial="${active.target}"]`),
+      document.querySelectorAll<HTMLElement>(`[data-tutorial~="${active.target}"]`),
     ).find((element) => element.getClientRects().length > 0 && !element.matches(":disabled"));
     if (!target) {
       const missingBranch =

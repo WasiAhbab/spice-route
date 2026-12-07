@@ -232,17 +232,4 @@
   .usage-grid {
     grid-template-columns: 1fr;
   }
-  .admin-sidebar {
-    position: static;
-    height: auto;
-    width: 100%;
-    display: flex;
-    box-shadow: none;
-  }
-  .admin-sidebar .brand {
-    margin-bottom: 10px;
-  }
-  .admin-sidebar .nav {
-    padding: 8px 12px;
-  }
 }
