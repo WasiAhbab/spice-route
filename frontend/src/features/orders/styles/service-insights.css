@@ -1,0 +1,165 @@
+.service-insights {
+  display: grid;
+  min-width: 0;
+  gap: 15px;
+}
+.service-insights .panel {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(13px, 2vw, 21px);
+}
+.service-insights h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--olive-dark);
+}
+.service-insights h2 svg {
+  flex: none;
+}
+.service-insights p {
+  margin: 5px 0 0;
+}
+.service-insights-filter h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.service-insights-filter > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.service-insights-filter .filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 9px;
+  margin: 0;
+}
+.service-insights-filter .date-range {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+.service-insights-filter select,
+.service-insights-filter input {
+  min-height: 44px;
+}
+.service-insights-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+}
+.replay-controls label {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+.replay-controls input[type="range"] {
+  min-height: 36px;
+  padding: 0;
+  accent-color: var(--olive);
+}
+.service-insights-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+  gap: 7px;
+  margin: 10px 0 0;
+}
+.service-insights-stats div {
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #dce4d6;
+  border-radius: 11px;
+  background: #edf2e6;
+  overflow-wrap: anywhere;
+}
+.service-insights-stats div:nth-child(even) {
+  border-color: #eee0cd;
+  background: #fbf0e0;
+}
+.service-insights-stats dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.service-insights-stats dd {
+  margin: 1px 0 0;
+  color: var(--olive-dark);
+  font: 630 1.42rem var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+.service-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  align-items: flex-start;
+  gap: 14px;
+}
+.replay-events ol,
+.dish-pairings ul,
+.dish-reviews ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.replay-events ol button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  width: 100%;
+  text-align: start;
+  padding-inline: 8px;
+}
+.replay-events button[aria-pressed="true"] {
+  border-color: #92ad92;
+  background: #e9f0e4;
+}
+.replay-events li time {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.service-insights-badge {
+  padding: 4px 7px;
+  border-radius: 99px;
+  color: #345941;
+  background: #e7eee1;
+  font-size: 0.7rem;
+  text-align: center;
+}
+.replay-ticket dl div,
+.dish-pairings li,
+.dish-reviews li > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+}
+.replay-ticket dl div,
+.dish-pairings li,
+.dish-reviews li {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.replay-ticket dd {
+  margin: 0;
+  font-weight: 700;
+}
+.dish-overview-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dish-reviews strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dish-reviews svg {
+  color: #934f31;
+}
+.dish-reviews time {
+  color: var(--muted);
+  font-size: 0.75rem;
+}

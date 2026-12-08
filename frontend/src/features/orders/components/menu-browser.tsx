@@ -67,11 +67,13 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
   const categories = groupMenuItems(items);
   const activeCategory = categories.has(category) ? category : "";
   const needle = query.trim().toLocaleLowerCase();
-  const visible = (categories.get(activeCategory) ?? items).filter((item) =>
-    [item.name, item.description, categoryName(item.category)].some((text) =>
-      text?.toLocaleLowerCase().includes(needle),
-    ),
+  const visible = (categories.get(activeCategory) ?? [...categories.values()].flat()).filter(
+    (item) =>
+      [item.name, item.description, categoryName(item.category)].some((text) =>
+        text?.toLocaleLowerCase().includes(needle),
+      ),
   );
+  const visibleGroups = groupMenuItems(visible);
   const detail = customizing && items.find((item) => item.id === customizing.item.id);
 
   if (order.loading && !items.length)
@@ -161,16 +163,14 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
       {!visible.length && (
         <p className="order-panel">No matching items. Try another category or search.</p>
       )}
-      {visible.length > 0 && (
-        <section className="menu-group" aria-label={activeCategory || "Menu items"}>
-          {activeCategory && (
-            <div className="menu-group-heading">
-              <CategoryArt name={activeCategory} />
-              <h2>{activeCategory}</h2>
-            </div>
-          )}
+      {Array.from(visibleGroups, ([name, dishes]) => (
+        <section className="menu-group" aria-label={name} key={name}>
+          <div className="menu-group-heading">
+            <CategoryArt name={name} />
+            <h2>{name}</h2>
+          </div>
           <div className="order-grid">
-            {visible.map((item) => {
+            {dishes.map((item) => {
               const open = () => setCustomizing({ item });
               const actions = item.modifier_groups?.length ? (
                 <button type="button" className="menu-add" disabled={order.pending} onClick={open}>
@@ -184,19 +184,11 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
                   change={(delta) => order.changeQuantity(item.id, delta)}
                 />
               );
-              return (
-                <MenuItemCard
-                  key={item.id}
-                  item={item}
-                  open={open}
-                  actions={actions}
-                  showCategory={!activeCategory}
-                />
-              );
+              return <MenuItemCard key={item.id} item={item} open={open} actions={actions} />;
             })}
           </div>
         </section>
-      )}
+      ))}
       {!!suggestions.length && (
         <section className="order-suggestions" data-motion="enter">
           <h2>

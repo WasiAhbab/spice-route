@@ -17,6 +17,7 @@ import { useLayoutMotion } from "@/components/motion/use-layout-motion";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
 import { money, tableName, type TableCheck } from "../order-model";
+import { CheckSplit } from "./check-split";
 import { TableCheckSummary } from "./table-check-summary";
 
 type Table = {
@@ -26,6 +27,7 @@ type Table = {
   code: string | null;
   total: number;
   open_tickets: number;
+  closed_split_id?: string | null;
   bill_requested_at: string | null;
   service_requested_at: string | null;
 };
@@ -46,6 +48,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [closed, setClosed] = useState<{ label: string; visit: string }>();
   const [dialog, setDialog] = useState<DialogSpec>();
   const [view, setView] = useState<(typeof floorViews)[number]["id"]>("all");
   const tables = live.data ?? [];
@@ -80,8 +83,31 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
         ? `${tableName(table.label)} is closed.`
         : `Requests for ${table.label} cleared.`,
     );
+    if (action === "close") setClosed({ label: table.label, visit: table.visit_id });
     live.refresh();
     publishLiveUpdate(`orders:${branch}`);
+  }
+
+  async function showCheck(label: string, visit: string) {
+    const check = await request<TableCheck>(`${path}/checks/${visit}`);
+    setDialog({
+      title: `Check for ${label}`,
+      description: "Shared total across all rounds at this table.",
+      dismissLabel: "Done",
+      fields: (
+        <div className="service-check-print">
+          <TableCheckSummary check={check} />
+          <CheckSplit branch={branch} visit={visit} />
+          <button
+            type="button"
+            className="secondary service-no-print"
+            onClick={() => window.print()}
+          >
+            <Printer size={16} aria-hidden="true" /> Print check
+          </button>
+        </div>
+      ),
+    });
   }
 
   if (!branch) {
@@ -198,28 +224,10 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
                     type="button"
                     className="secondary"
                     disabled={!!busy}
-                    onClick={() =>
-                      void work(table, async () => {
-                        const check = await request<TableCheck>(`${path}/checks/${table.visit_id}`);
-                        setDialog({
-                          title: `Check for ${table.label}`,
-                          description: "Shared total across all rounds at this table.",
-                          dismissLabel: "Done",
-                          fields: (
-                            <div className="service-check-print">
-                              <TableCheckSummary check={check} />
-                              <button
-                                type="button"
-                                className="secondary service-no-print"
-                                onClick={() => window.print()}
-                              >
-                                <Printer size={16} /> Print check
-                              </button>
-                            </div>
-                          ),
-                        });
-                      })
-                    }
+                    onClick={() => {
+                      const visit = table.visit_id;
+                      if (visit) void work(table, () => showCheck(table.label, visit));
+                    }}
                   >
                     <ReceiptText size={16} aria-hidden="true" /> View check
                   </button>
@@ -270,9 +278,38 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
                 {busy === table.id ? "Opening…" : "Open visit"}
               </button>
             )}
+            {table.closed_split_id && table.closed_split_id !== closed?.visit && (
+              <button
+                className="secondary"
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  const visit = table.closed_split_id;
+                  if (visit) void work(table, () => showCheck(table.label, visit));
+                }}
+              >
+                <ReceiptText size={16} aria-hidden="true" /> Recent split check
+              </button>
+            )}
           </article>
         ))}
       </div>
+      {closed && (
+        <button
+          className="secondary"
+          type="button"
+          onClick={() => {
+            setError("");
+            void showCheck(closed.label, closed.visit).catch((failure: unknown) => {
+              setError(
+                failure instanceof Error ? failure.message : "Could not load the closed check.",
+              );
+            });
+          }}
+        >
+          <ReceiptText size={16} aria-hidden="true" /> View latest closed check · {closed.label}
+        </button>
+      )}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(undefined)} />}
     </section>
   );

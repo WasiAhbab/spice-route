@@ -67,6 +67,106 @@ class ShiftWorkflowTest {
     @Autowired ObjectMapper json;
 
     @Test
+    void splitClaimsStayPrivateAndCounterSettlementKeepsExactCents() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner();
+        var visit = visits.open(owner.actor(), fixture.branch(), fixture.table());
+        UUID visitId = (UUID) visit.get("id");
+        String code = (String) visit.get("code");
+        menu.branchUpdate(owner.actor(), fixture.branch(), fixture.item(),
+            new MenuService.BranchItemUpdate(true, new BigDecimal("200.01")));
+        UUID order = id(orders.placeForStaff(owner.actor(), fixture.branch(), "split-fixture",
+            new OrderService.CreateOrder(List.of(new OrderService.RequestedItem(fixture.item(), 1)), "", fixture.table())));
+        UUID line = db.queryForObject("SELECT id FROM order_items WHERE order_id=?", UUID.class, order);
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        String guest = "/api/public/orders/table/{token}/split";
+        String staff = "/api/orders/branches/{branch}/checks/{visit}/split";
+
+        for (var payload : List.of(
+            Map.of("code", code, "action", "configure", "mode", "ITEMS", "guests", 2),
+            Map.of("code", code, "action", "join", "guestKey", first),
+            Map.of("code", code, "action", "join", "guestKey", second))) {
+            mvc.perform(post(guest, fixture.token()).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(payload))).andExpect(status().isOk());
+        }
+        mvc.perform(post(guest, fixture.token()).contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("code", code, "action", "claim", "guestKey", first, "item", line, "quantity", 1))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.mySeat").value(1))
+            .andExpect(jsonPath("$.items[0].mine").value(1)).andExpect(jsonPath("$.unassigned").value(0));
+        mvc.perform(post(guest, fixture.token()).contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("code", code, "action", "claim", "guestKey", second, "item", line, "quantity", 1))))
+            .andExpect(status().isConflict());
+        mvc.perform(post(guest, fixture.token()).contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("code", code, "action", "view", "guestKey", second))))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].mine").value(0))
+            .andExpect(jsonPath("$.guestKey").doesNotExist());
+        mvc.perform(get(staff, fixture.branch(), visitId).header("Authorization", restaurant().owner().session()))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(staff, fixture.branch(), visitId).header("Authorization", owner.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"settle\",\"seat\":1}"))
+            .andExpect(status().isConflict());
+
+        markServed(owner.actor(), order);
+        visits.update(owner.actor(), fixture.branch(), fixture.table(), visitId, "close");
+        var waiter = waiter(fixture.branch());
+        mvc.perform(get("/api/orders/branches/{branch}/visits", fixture.branch())
+            .header("Authorization", waiter.session())).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].closed_split_id").value(visitId.toString()));
+        var backup = mvc.perform(get("/api/manage/subscription/backup").header("Authorization", owner.session()))
+            .andExpect(status().isOk()).andReturn();
+        var exported = json.readTree(backup.getResponse().getContentAsString());
+        assertEquals(2, exported.get("checkSplitGuests").size());
+        assertFalse(exported.get("checkSplitGuests").get(0).has("guest_key"));
+        mvc.perform(post(staff, fixture.branch(), visitId).header("Authorization", waiter.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"even\",\"guests\":2}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.shares[0].amount").value(100.01))
+            .andExpect(jsonPath("$.shares[1].amount").value(100));
+        for (int retry = 0; retry < 2; retry++) {
+            mvc.perform(post(staff, fixture.branch(), visitId).header("Authorization", waiter.session())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"settle\",\"seat\":1}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.shares[0].settled").value(true));
+        }
+        assertEquals(1, db.queryForObject("SELECT count(*) FROM check_split_settlements WHERE visit_id=?", Integer.class, visitId));
+        mvc.perform(post(staff, fixture.branch(), visitId).header("Authorization", waiter.session())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"even\",\"guests\":3}"))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    void dishFeedbackUsesTheServedLineAndReportsStayInTheBranch() throws Exception {
+        var fixture = restaurant();
+        var owner = fixture.owner();
+        UUID order = id(orders.placeForStaff(owner.actor(), fixture.branch(), "dish-report-fixture",
+            new OrderService.CreateOrder(List.of(new OrderService.RequestedItem(fixture.item(), 2)), "", fixture.table())));
+        markServed(owner.actor(), order);
+        UUID token = db.queryForObject("SELECT public_token FROM restaurant_orders WHERE id=?", UUID.class, order);
+        UUID line = db.queryForObject("SELECT id FROM order_items WHERE order_id=?", UUID.class, order);
+        String date = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Dhaka")).toString();
+        String feedback = "/api/public/feedback/order/{token}";
+        String dish = "/api/analytics/branches/{branch}/dish-performance";
+        String replay = "/api/analytics/branches/{branch}/shift-replay";
+        mvc.perform(post(feedback, token).contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("overall", 5, "dishItem", UUID.randomUUID(), "dishRating", 3))))
+            .andExpect(status().isBadRequest());
+        mvc.perform(post(feedback, token).contentType(MediaType.APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("overall", 5, "dishItem", line, "dishRating", 4, "dishComment", "Great spices"))))
+            .andExpect(status().isOk());
+        mvc.perform(get(dish, fixture.branch()).param("from", date).param("to", date).param("item", fixture.item().toString())
+            .header("Authorization", owner.session()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.stats.portions").value(2))
+            .andExpect(jsonPath("$.stats.timed_orders").value(1))
+            .andExpect(jsonPath("$.dayparts[0].portions").value(2))
+            .andExpect(jsonPath("$.reviewStats.average").value(4))
+            .andExpect(jsonPath("$.reviews[0].comment").value("Great spices"));
+        mvc.perform(get(replay, fixture.branch()).param("date", date).header("Authorization", owner.session()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.tickets[0].accepted_at").exists())
+            .andExpect(jsonPath("$.tickets[0].served_at").exists());
+        mvc.perform(get(replay, fixture.branch()).param("date", date)
+            .header("Authorization", waiter(fixture.branch()).session())).andExpect(status().isForbidden());
+    }
+
+    @Test
     void stockControlsKeepBranchPricingAndExposeUnavailableItemsOnlyWhenRequested() throws Exception {
         var fixture = restaurant();
         var owner = fixture.owner();

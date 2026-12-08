@@ -35,6 +35,7 @@ import {
 } from "../progress";
 import { GuideEmblem } from "./guide-art";
 import { GuideDialogue, questChime } from "./guide-dialogue";
+import { DemoShift } from "./demo-shift";
 import { PracticeExercise } from "./practice-exercise";
 import { QuestIntro } from "./quest-intro";
 import { QuestPreferencesPanel } from "./quest-preferences";
@@ -147,6 +148,9 @@ export function TutorialHub() {
               <Play size={18} aria-hidden="true" />{" "}
               {t(completed ? "Continue my quest" : "Play the tutorial")}
             </a>
+            <a className="tutorial-button tutorial-quiet" href="#demo-shift">
+              {bn ? "ডেমো শিফট চালান" : "Run a demo shift"}
+            </a>
             <a className="tutorial-button tutorial-quiet" href="#live-guide">
               {t("Real Setup")} <ArrowDown size={16} aria-hidden="true" />
             </a>
@@ -174,6 +178,8 @@ export function TutorialHub() {
       {!progress.introSeen && (
         <QuestIntro key={progress.track} progress={progress} onStart={showPractice} />
       )}
+
+      <DemoShift bangla={bn} />
 
       <section className="tutorial-campaign wrap" id="practice" aria-labelledby="practice-title">
         <div className="tutorial-section-heading">

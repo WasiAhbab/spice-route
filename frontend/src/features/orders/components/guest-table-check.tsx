@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bell, ReceiptText } from "lucide-react";
 import { request } from "@/lib/api";
 import type { TableCheck } from "../order-model";
+import { CheckSplit } from "./check-split";
 import { TableCheckSummary } from "./table-check-summary";
 
 export function GuestTableCheck({
@@ -15,7 +16,8 @@ export function GuestTableCheck({
   code: string;
   setCode: (value: string) => void;
 }) {
-  const [check, setCheck] = useState<TableCheck>();
+  const [loaded, setLoaded] = useState<{ code: string; check: TableCheck }>();
+  const check = loaded?.code === code ? loaded.check : undefined;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -26,12 +28,13 @@ export function GuestTableCheck({
     setError("");
     setMessage("");
     try {
-      setCheck(
-        await request<TableCheck>(`/public/orders/table/${token}/check`, undefined, "POST", {
-          code,
-          action,
-        }),
+      const summary = await request<TableCheck>(
+        `/public/orders/table/${token}/check`,
+        undefined,
+        "POST",
+        { code, action },
       );
+      setLoaded({ code, check: summary });
       if (action !== "view")
         setMessage(
           action === "bill"
@@ -39,7 +42,7 @@ export function GuestTableCheck({
             : "The team has your service request.",
         );
     } catch (failure) {
-      setCheck(undefined);
+      setLoaded(undefined);
       setError(failure instanceof Error ? failure.message : "Could not reach the table check.");
     } finally {
       setBusy(false);
@@ -65,7 +68,7 @@ export function GuestTableCheck({
             maxLength={6}
             onChange={(event) => {
               setCode(event.target.value.replace(/[^0-9]/g, ""));
-              setCheck(undefined);
+              setLoaded(undefined);
               setMessage("");
               setError("");
             }}
@@ -101,7 +104,12 @@ export function GuestTableCheck({
         {busy && <p role="status">Updating your table…</p>}
         {message && <p role="status">{message}</p>}
         {error && <p role="alert">{error}</p>}
-        {check && <TableCheckSummary check={check} />}
+        {check && (
+          <>
+            <TableCheckSummary check={check} />
+            <CheckSplit key={code} token={token} code={code} />
+          </>
+        )}
       </details>
     </section>
   );

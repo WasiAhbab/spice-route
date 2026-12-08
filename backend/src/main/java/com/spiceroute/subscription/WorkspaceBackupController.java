@@ -59,6 +59,22 @@ public class WorkspaceBackupController {
                 SELECT (to_jsonb(v)-'code')::text FROM table_visits v
                 JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
                 """, owner);
+            rows(out, "checkSplits", """
+                SELECT to_jsonb(s)::text FROM check_splits s JOIN table_visits v ON v.id=s.visit_id
+                JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+                """, owner);
+            rows(out, "checkSplitGuests", """
+                SELECT (to_jsonb(g)-'guest_key')::text FROM check_split_guests g JOIN table_visits v ON v.id=g.visit_id
+                JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+                """, owner);
+            rows(out, "checkSplitClaims", """
+                SELECT to_jsonb(c)::text FROM check_split_claims c JOIN table_visits v ON v.id=c.visit_id
+                JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+                """, owner);
+            rows(out, "checkSplitSettlements", """
+                SELECT to_jsonb(s)::text FROM check_split_settlements s JOIN table_visits v ON v.id=s.visit_id
+                JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
+                """, owner);
             rows(out, "orders", """
                 SELECT (to_jsonb(o)-'public_token'-'idempotency_key'-'request_hash')::text FROM restaurant_orders o
                 JOIN restaurants r ON r.id=o.restaurant_id WHERE r.owner_id=?

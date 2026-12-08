@@ -1,5 +1,7 @@
 import {
+  ChartNoAxesColumn,
   ClipboardList,
+  Film,
   CreditCard,
   LayoutDashboard,
   MessageSquare,
@@ -53,6 +55,12 @@ export const workspaceNavigation: Group[] = [
         description: "Find past orders, timelines, and printable slips.",
       },
       {
+        label: "Shift replay",
+        path: "/dashboard/replay",
+        Icon: Film,
+        description: "See when tickets arrived and where they spent time during service.",
+      },
+      {
         label: "Menu",
         path: "/dashboard/menu",
         Icon: Utensils,
@@ -75,6 +83,12 @@ export const workspaceNavigation: Group[] = [
         path: "/dashboard/feedback",
         Icon: MessageSquare,
         description: "Read responses and follow up on guest concerns.",
+      },
+      {
+        label: "Dish performance",
+        path: "/dashboard/dishes",
+        Icon: ChartNoAxesColumn,
+        description: "See what sells, how tickets move, and what guests say about each dish.",
       },
       {
         label: "AI insights",

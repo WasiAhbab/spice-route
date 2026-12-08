@@ -21,10 +21,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class TableVisitController {
     private final TableVisitService visits;
     private final RateLimiter rate;
+    private final CheckSplitService splits;
 
-    public TableVisitController(TableVisitService visits, RateLimiter rate) {
+    public TableVisitController(TableVisitService visits, RateLimiter rate, CheckSplitService splits) {
         this.visits = visits;
         this.rate = rate;
+        this.splits = splits;
     }
 
     record Action(String action) {}
@@ -77,14 +79,37 @@ public class TableVisitController {
         return visits.staffCheck(actor, branch, visit);
     }
 
+    @GetMapping("/api/orders/branches/{branch}/checks/{visit}/split")
+    Object split(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID branch, @PathVariable UUID visit) {
+        return splits.staff(actor, branch, visit, null);
+    }
+
+    @PostMapping("/api/orders/branches/{branch}/checks/{visit}/split")
+    Object updateSplit(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID branch, @PathVariable UUID visit,
+                       @RequestBody CheckSplitService.StaffAction input) {
+        return splits.staff(actor, branch, visit, input);
+    }
+
+    @PostMapping("/api/public/orders/table/{token}/split")
+    Object guestSplit(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID token,
+                      @RequestBody CheckSplitService.GuestAction input, HttpServletRequest request) {
+        denyAdmin(actor);
+        rate.enforceNetwork("table-split-network", request, 240, Duration.ofMinutes(15));
+        rate.enforce("table-split", token.toString(), 240, Duration.ofMinutes(15));
+        return splits.guest(token, input);
+    }
+
     @PostMapping("/api/public/orders/table/{token}/check")
     Object check(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID token,
                  @RequestBody GuestRequest input, HttpServletRequest request) {
-        if (actor != null && "ADMIN".equals(actor.role())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
-        }
+        denyAdmin(actor);
         rate.enforceNetwork("table-check-network", request, 120, Duration.ofMinutes(15));
         rate.enforce("table-check", token.toString(), 40, Duration.ofMinutes(15));
         return visits.guestCheck(token, input.code(), input.action() == null ? "view" : input.action());
+    }
+    private void denyAdmin(AuthService.Actor actor) {
+        if (actor != null && "ADMIN".equals(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+        }
     }
 }

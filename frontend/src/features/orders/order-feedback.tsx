@@ -28,6 +28,7 @@ type Info = {
   reviewed: boolean;
   waiterName?: string;
   collectContact: boolean;
+  items?: { id: string; name: string; reviewable?: boolean }[];
 };
 
 const questions = [
@@ -48,6 +49,9 @@ export function OrderFeedback() {
   });
   const info = live.data;
   const [ratings, setRatings] = useState<Partial<Record<RatingKey, number>>>({});
+  const [dishItem, setDishItem] = useState("");
+  const [dishRating, setDishRating] = useState(0);
+  const [dishComment, setDishComment] = useState("");
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -69,6 +73,7 @@ export function OrderFeedback() {
       await request(`/public/feedback/order/${token}`, undefined, "POST", {
         ...ratings,
         comment,
+        ...(dishItem ? { dishItem, dishRating, dishComment } : {}),
         ...details,
       });
       setDone(true);
@@ -158,6 +163,53 @@ export function OrderFeedback() {
                   onChange={(value) => rate("waiter", value)}
                 />
               )}
+              {!!info.items?.some((item) => item.reviewable) && (
+                <fieldset className="order-review-contact">
+                  <legend>Rate a dish · Optional</legend>
+                  <label>
+                    Choose a dish
+                    <select
+                      value={dishItem}
+                      disabled={busy}
+                      onChange={(event) => {
+                        setDishItem(event.target.value);
+                        setDishRating(0);
+                        setDishComment("");
+                      }}
+                    >
+                      <option value="">Choose from your order</option>
+                      {info.items
+                        .filter((item) => item.reviewable)
+                        .map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  {dishItem && (
+                    <>
+                      <ReviewRating
+                        name="dish"
+                        question="How was this dish?"
+                        value={dishRating}
+                        disabled={busy}
+                        onChange={setDishRating}
+                      />
+                      <label>
+                        A note about the dish
+                        <textarea
+                          rows={2}
+                          maxLength={500}
+                          value={dishComment}
+                          disabled={busy}
+                          onChange={(event) => setDishComment(event.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
+                </fieldset>
+              )}
               <div className="order-review-comment">
                 <div className="order-review-comment-heading">
                   <label htmlFor="feedback-comment">Anything you’d like us to know?</label>
@@ -191,7 +243,7 @@ export function OrderFeedback() {
               <button
                 className="order-review-submit"
                 type="submit"
-                disabled={busy || !ratings.overall}
+                disabled={busy || !ratings.overall || (!!dishItem && !dishRating)}
               >
                 {busy ? "Sending…" : "Send feedback"} <ArrowRight size={17} aria-hidden="true" />
               </button>
