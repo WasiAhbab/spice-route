@@ -5,7 +5,7 @@ import { CirclePlay, LayoutGrid, Tag } from "lucide-react";
 
 const sections = [
   { href: "#features", label: "Features", Icon: LayoutGrid },
-  { href: "#demo", label: "Live demo", Icon: CirclePlay },
+  { href: "#demo", label: "Demo shift", Icon: CirclePlay },
   { href: "#pricing", label: "Pricing", Icon: Tag },
 ];
 

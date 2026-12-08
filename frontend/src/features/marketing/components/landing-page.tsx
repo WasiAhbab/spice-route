@@ -1,13 +1,13 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Bell,
   ChefHat,
   ChevronDown,
   MessageSquareHeart,
   QrCode,
   ShieldCheck,
   Smartphone,
-  Store,
 } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
 import { RevealSections } from "@/components/motion/reveal-sections";
@@ -27,23 +27,23 @@ const highlights = [
 const features = [
   {
     Icon: QrCode,
-    title: "Menus made for the table",
-    text: "Guests scan, browse, and order from their phones. Update prices and availability by branch.",
+    title: "At the table",
+    text: "Guests scan the QR menu, order from their phones, and split the check evenly or by dish.",
   },
   {
     Icon: ChefHat,
-    title: "A clear view of the kitchen",
-    text: "Waiters and kitchen staff see which orders are new, preparing, ready, or served.",
+    title: "In the kitchen",
+    text: "Accept tickets, keep guests up to date while you cook, and mark orders ready for pickup.",
+  },
+  {
+    Icon: Bell,
+    title: "On the floor",
+    text: "Waiters see which tables need a hand, claim ready orders, and record each guest’s payment at the counter.",
   },
   {
     Icon: MessageSquareHeart,
-    title: "Feedback you can act on",
-    text: "Collect reviews after service, track waiter performance, and find recurring themes with saved AI reports.",
-  },
-  {
-    Icon: Store,
-    title: "Every location in one place",
-    text: "Manage your menus, table QR codes, and staff across locations from one workspace.",
+    title: "After service",
+    text: "Replay a shift to find slow handoffs. Check each dish’s sales, prep times, and guest reviews.",
   },
 ];
 
@@ -103,7 +103,6 @@ export default function LandingPage() {
               </li>
             ))}
           </ul>
-          <TutorialInvite />
         </div>
 
         <section
@@ -112,9 +111,7 @@ export default function LandingPage() {
           aria-labelledby="features-title"
         >
           <div className="marketing-section-intro" data-reveal>
-            <p className="marketing-kicker">Built for the whole shift</p>
-            <h2 id="features-title">One workspace for the whole restaurant.</h2>
-            <p>Connect the dining room, kitchen, and back office in the same service flow.</p>
+            <h2 id="features-title">How a shift works</h2>
           </div>
           <div className="marketing-feature-grid">
             {features.map(({ Icon, title, text }) => (
@@ -130,6 +127,9 @@ export default function LandingPage() {
         </section>
 
         <ProductDemo />
+        <div className="marketing-container marketing-quest">
+          <TutorialInvite />
+        </div>
         <LandingPricing />
 
         <section
@@ -137,7 +137,6 @@ export default function LandingPage() {
           aria-labelledby="faq-title"
         >
           <div className="marketing-section-intro" data-reveal>
-            <p className="marketing-kicker">Before you get started</p>
             <h2 id="faq-title">Frequently asked questions</h2>
           </div>
           <div className="marketing-faq-list">

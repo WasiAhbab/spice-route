@@ -1,7 +1,7 @@
 import Image from "next/image";
 import localFont from "next/font/local";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, ConciergeBell } from "lucide-react";
+import { ArrowDown, ArrowRight, Check } from "lucide-react";
 
 import { TutorialInviteLink } from "@/features/tutorial/components/tutorial-invite";
 
@@ -16,21 +16,21 @@ export function Hero() {
   return (
     <section className="marketing-container marketing-hero" aria-labelledby="marketing-title">
       <div className="marketing-hero-copy">
-        <p className="marketing-kicker">For restaurants and their teams</p>
+        <p className="marketing-kicker">QR ordering and restaurant service</p>
         <h1 id="marketing-title">
-          <span>Good service</span> <span>starts at</span>{" "}
-          <em className={headlineItalic.className}>the table.</em>
+          <span>From first order</span>{" "}
+          <em className={headlineItalic.className}>to the last table.</em>
         </h1>
         <p className="marketing-lead">
-          QR menus, live kitchen tickets, and guest feedback in one workspace. Give your team a
-          clear view from the first order to the last table.
+          Guests scan to order. Your kitchen and waiters work from the same ticket. After service,
+          review what sold, what ran late, and what guests said.
         </p>
         <div className="marketing-actions">
           <Link className="marketing-button" href="/register">
             Start for free <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <a className="marketing-outline" href="#demo">
-            Try the guest demo <ArrowDown size={16} aria-hidden="true" />
+            Try a demo shift <ArrowDown size={16} aria-hidden="true" />
           </a>
         </div>
         <div className="quest-hero-links">
@@ -50,16 +50,6 @@ export function Hero() {
             sizes="(max-width: 759px) 95vw, (max-width: 1279px) 54vw, 695px"
           />
         </div>
-        <aside className="marketing-photo-note" aria-label="Sample kitchen ticket">
-          <span className="marketing-photo-icon">
-            <ConciergeBell size={23} aria-hidden="true" />
-          </span>
-          <div>
-            <span>Sample ticket · Table 04</span>
-            <strong>Ready to serve</strong>
-          </div>
-          <Check className="marketing-photo-check" size={17} aria-hidden="true" />
-        </aside>
       </div>
     </section>
   );

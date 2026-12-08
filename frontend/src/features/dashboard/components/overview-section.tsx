@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RefreshCw, SlidersHorizontal } from "lucide-react";
+import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
 import { useDateRange } from "../hooks/date-range";
 import type { OverviewSummary, Row } from "../types";
@@ -21,7 +22,8 @@ export function OverviewSection() {
   const branch = selectedBranch?.id ?? "";
   const tables = useWorkspaceQuery<Row[]>(branch ? `/manage/tables/${branch}` : null);
   const table = tables.data?.find((item) => item.id === selection.table)?.id ?? "";
-  const canReport = overview.restaurants.length > 0 && Boolean(from && to && from <= to);
+  const hasBranches = overview.branches.length > 0;
+  const canReport = hasBranches && Boolean(from && to && from <= to);
   const parameters = new URLSearchParams({ from, to });
   for (const [key, value] of Object.entries({
     restaurant: selectedRestaurant?.id,
@@ -46,12 +48,9 @@ export function OverviewSection() {
 
   return (
     <div className="location-overview">
-      <OverviewStart
-        hasBranches={overview.branches.length > 0}
-        owner={session?.role === "OWNER"}
-        name={session?.name}
-      />
-      {overview.restaurants.length > 0 && (
+      <OverviewStart />
+      <QuestInvitation accountId={session?.id} />
+      {hasBranches && (
         <section className="overview-report" aria-label="Guest feedback overview">
           <div className="panel overview-filters">
             <div className="overview-filter-heading">

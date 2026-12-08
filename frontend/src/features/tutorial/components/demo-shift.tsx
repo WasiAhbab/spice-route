@@ -92,7 +92,15 @@ const story = [
   },
 ] as const;
 
-export function DemoShift({ bangla }: { bangla: boolean }) {
+export function DemoShift({
+  bangla,
+  embedded = false,
+  showGuides = true,
+}: {
+  bangla: boolean;
+  embedded?: boolean;
+  showGuides?: boolean;
+}) {
   const [started, setStarted] = useState(false);
   const [role, setRole] = useState<Role>("Guest");
   const [step, setStep] = useState(0);
@@ -113,17 +121,31 @@ export function DemoShift({ bangla }: { bangla: boolean }) {
     setStep(0);
     setRole("Guest");
     setStarted(true);
-    heading.current?.focus();
+    heading.current?.focus({ preventScroll: true });
   }
 
   return (
-    <section className="demo-shift wrap" id="demo-shift" aria-labelledby="demo-shift-title">
+    <section
+      className={embedded ? "demo-shift demo-shift-embedded" : "demo-shift wrap"}
+      id="demo-shift"
+      lang={bangla ? "bn" : "en"}
+      data-quest-locale={bangla ? "bn" : "en"}
+      aria-labelledby="demo-shift-title"
+    >
       <header>
+        {embedded && !started && showGuides && (
+          <div className="demo-shift-portraits" aria-hidden="true">
+            <GuidePortrait speaker="Cooky" />
+            <GuidePortrait speaker="Gingy" />
+          </div>
+        )}
         <div>
-          <p className="tutorial-eyebrow">
-            <ChefHat size={18} aria-hidden="true" />{" "}
-            {bangla ? "স্পাইস কোয়েস্ট অনুশীলন" : "Spice Quest practice"}
-          </p>
+          {!embedded && (
+            <p className="tutorial-eyebrow">
+              <ChefHat size={18} aria-hidden="true" />{" "}
+              {bangla ? "স্পাইস কোয়েস্ট অনুশীলন" : "Spice Quest practice"}
+            </p>
+          )}
           <h2 id="demo-shift-title" ref={heading} tabIndex={-1}>
             {bangla ? "একটি ডেমো শিফট চালান" : "Run a demo shift"}
           </h2>
@@ -218,8 +240,8 @@ export function DemoShift({ bangla }: { bangla: boolean }) {
                 </button>
               )}
             </article>
-            <div className="demo-shift-coach" aria-live="polite">
-              <GuidePortrait speaker={instruction?.speaker ?? "Gingy"} />
+            <div className="demo-shift-coach" data-portraits={showGuides} aria-live="polite">
+              {showGuides && <GuidePortrait speaker={instruction?.speaker ?? "Gingy"} />}
               <div>
                 <strong>{instruction?.speaker ?? "Gingy"}</strong>
                 <p>

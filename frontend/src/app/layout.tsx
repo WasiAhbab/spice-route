@@ -30,8 +30,9 @@ const displayFont = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Spice Route | Guest experience",
-  description: "Make every guest experience count.",
+  title: "Spice Route | Restaurant workspace",
+  description:
+    "Manage QR menus, kitchen tickets, table service, and guest feedback with Spice Route.",
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
