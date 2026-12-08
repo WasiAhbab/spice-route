@@ -11,7 +11,7 @@ export function DateRange({
   setTo: (v: string) => void;
 }) {
   return (
-    <div className="filters">
+    <div className="filters date-range">
       <label>
         From
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />

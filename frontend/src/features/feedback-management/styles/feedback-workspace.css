@@ -61,6 +61,11 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@container response-filters (max-width: 350px) {
+  .feedback-filter-grid > label:has(> input[type="date"]) {
+    grid-column: 1 / -1;
+  }
+}
 .feedback-results-heading {
   justify-content: space-between;
   flex-wrap: wrap;

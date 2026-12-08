@@ -30,6 +30,9 @@
 .insights-section-heading p {
   margin: 5px 0 0;
 }
+.insights-scope {
+  container: insights-scope / inline-size;
+}
 .insights-scope-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -41,6 +44,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 0;
+}
+.insights-scope-fields .date-range {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
 }
 .insights-scope-fields :is(select, input) {
   min-height: 44px;
@@ -262,9 +268,13 @@
 .insights-report-footer {
   margin-top: 12px;
 }
-@media (max-width: 930px) {
-  .insights-overview-grid,
+@container insights-scope (max-width: 705px) {
   .insights-scope-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 930px) {
+  .insights-overview-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -224,6 +224,25 @@
 .route-content .filters > label {
   min-width: 0;
 }
+.route-content input[type="date"] {
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+}
+
+/* Mobile WebKit can give a native date field a wider minimum than its grid column. */
+@media (hover: none) and (pointer: coarse) {
+  .route-content input[type="date"] {
+    appearance: none;
+    font-size: max(1em, 1rem);
+  }
+  .route-content input[type="date"]::-webkit-date-and-time-value {
+    min-height: 1.25em;
+    text-align: start;
+  }
+}
+
 .route-mobile-nav,
 .route-nav-toggle {
   display: none;
