@@ -2,79 +2,63 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, type ReactNode } from "react";
-import { LogOut, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronRight, Menu } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
 import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
 import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { LifecycleBanner } from "@/features/billing/components/lifecycle-banner";
 import { useWorkspace } from "../hooks/workspace-context";
-import { currentWorkspacePage, workspaceNavigation } from "./workspace-navigation";
+import { currentWorkspacePage } from "./workspace-navigation";
+import { WorkspaceSidebar } from "./workspace-sidebar";
 import "../styles/workspace-shell.css";
 
-function WorkspaceNavigation({ path, close }: { path: string; close?: () => void }) {
-  const { session, signOut } = useWorkspace();
-  if (!session) return null;
-  return (
-    <>
-      <div className="route-sidebar-brand">
-        <Brand href="/dashboard" />
-        {close && (
-          <button
-            type="button"
-            className="route-sidebar-control"
-            aria-label="Close navigation"
-            onClick={close}
-          >
-            <X size={22} />
-          </button>
-        )}
-      </div>
-      <nav aria-label="Workspace navigation" className="route-sidebar-links">
-        {workspaceNavigation.map((group) => (
-          <div className="route-nav-group" key={group.label}>
-            <p>{group.label}</p>
-            {group.pages
-              .filter((page) => !page.owner || session.role === "OWNER")
-              .map(({ label, path: href, Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={close}
-                  aria-current={path === href ? "page" : undefined}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                  {label}
-                </Link>
-              ))}
-          </div>
-        ))}
-      </nav>
-      <div className="route-sidebar-account">
-        <span className="route-sidebar-avatar" aria-hidden="true">
-          {session.name.slice(0, 1).toUpperCase()}
-        </span>
-        <div>
-          <strong>{session.name}</strong>
-          <small>{session.role.toLowerCase()}</small>
-        </div>
-        <button
-          type="button"
-          className="route-sidebar-control"
-          aria-label="Sign out"
-          onClick={() => void signOut()}
-        >
-          <LogOut size={18} />
-        </button>
-      </div>
-    </>
-  );
-}
+const sidebarPreference = "spice-workspace-compact-sidebar";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const { session, error, ready, overview } = useWorkspace();
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCompact(localStorage.getItem(sidebarPreference) === "true");
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 780px)");
+    function closeOnDesktop() {
+      if (!mobile.matches && dialog.current?.open) dialog.current.close();
+    }
+    mobile.addEventListener("change", closeOnDesktop);
+    return () => mobile.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    if (dialog.current?.open) dialog.current.close();
+  }, [path]);
+
+  function toggleSidebar() {
+    const next = !compact;
+    setCompact(next);
+    try {
+      localStorage.setItem(sidebarPreference, String(next));
+    } catch {}
+  }
+
+  function openMenu() {
+    if (!dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    setMenuOpen(true);
+  }
+
+  function closeMenu() {
+    dialog.current?.close();
+  }
   const page = currentWorkspacePage(path);
   const PageIcon = page?.Icon;
   const menuPage = path === "/dashboard/menu";
@@ -97,31 +81,50 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <div className="route-dashboard">
+    <div className="route-dashboard" data-compact={compact}>
       <a className="route-skip" href="#workspace-content">
         Skip to content
       </a>
       <aside className="route-sidebar">
-        <WorkspaceNavigation path={path} />
+        <WorkspaceSidebar path={path} compact={compact} onToggle={toggleSidebar} />
       </aside>
-      <dialog className="route-mobile-nav" ref={dialog} aria-label="Workspace navigation">
-        <WorkspaceNavigation path={path} close={() => dialog.current?.close()} />
+      <dialog
+        className="route-mobile-nav"
+        id="workspace-navigation-drawer"
+        ref={dialog}
+        aria-label="Workspace navigation"
+        onClose={(event) => {
+          const open = event.currentTarget.open;
+          setMenuOpen(open);
+          if (!open) menuButton.current?.focus({ preventScroll: true });
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeMenu();
+        }}
+      >
+        <div className="route-drawer-inner">
+          <WorkspaceSidebar path={path} active={menuOpen} onClose={closeMenu} />
+        </div>
       </dialog>
       <main className="route-workspace" id="workspace-content" tabIndex={-1}>
         <header className="route-top">
           <button
             type="button"
             className="route-nav-toggle"
-            onClick={() => dialog.current?.showModal()}
+            ref={menuButton}
+            onClick={openMenu}
             aria-label="Open workspace navigation"
             aria-haspopup="dialog"
+            aria-controls="workspace-navigation-drawer"
+            aria-expanded={menuOpen}
           >
-            <Menu size={23} />
+            <Menu size={22} aria-hidden="true" />
           </button>
-          <span>
+          <div className="route-crumbs">
             <Link href="/dashboard">Workspace</Link>
-            {page && <span> / {page.label}</span>}
-          </span>
+            <ChevronRight size={14} aria-hidden="true" />
+            <span title={page?.label}>{page?.label ?? "Workspace"}</span>
+          </div>
           <div className="route-header-actions">
             <span className="route-role">{session.role.toLowerCase()}</span>
             {!menuPage && (
@@ -159,7 +162,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <PageCoach role={session.role} accountId={session.id} inline />
             </div>
           )}
-          <QuestInvitation accountId={session.id} />
+          {path !== "/dashboard" && <QuestInvitation accountId={session.id} />}
           <LifecycleBanner />
           {children}
         </div>

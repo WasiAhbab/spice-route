@@ -64,6 +64,9 @@
   grid-template-columns: auto minmax(0, 1fr);
   background: #f8edda;
 }
+.demo-shift-coach[data-portraits="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
 .demo-ticket .tutorial-button {
   justify-self: start;
   max-width: 100%;

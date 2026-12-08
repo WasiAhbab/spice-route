@@ -1,13 +1,14 @@
 import {
   ChartNoAxesColumn,
-  ClipboardList,
-  Film,
+  ChefHat,
   CreditCard,
+  Film,
   LayoutDashboard,
   MessageSquare,
   QrCode,
   ReceiptText,
   Settings,
+  ShieldCheck,
   Sparkles,
   Store,
   Table2,
@@ -28,13 +29,14 @@ type Group = { label: string; pages: Page[] };
 
 export const workspaceNavigation: Group[] = [
   {
-    label: "Service",
+    label: "During service",
     pages: [
       {
         label: "Overview",
         path: "/dashboard",
         Icon: LayoutDashboard,
         description: "Guest feedback and activity across your branches.",
+        customHeading: true,
       },
       {
         label: "Table service",
@@ -43,9 +45,9 @@ export const workspaceNavigation: Group[] = [
         description: "Manage table visits, shared checks, and guest requests.",
       },
       {
-        label: "Kitchen",
+        label: "Kitchen board",
         path: "/dashboard/kitchen",
-        Icon: ClipboardList,
+        Icon: ChefHat,
         description: "Follow active tickets from arrival to service.",
       },
       {
@@ -54,11 +56,17 @@ export const workspaceNavigation: Group[] = [
         Icon: ReceiptText,
         description: "Find past orders, timelines, and printable slips.",
       },
+    ],
+  },
+  {
+    label: "Restaurant setup",
+    pages: [
       {
-        label: "Shift replay",
-        path: "/dashboard/replay",
-        Icon: Film,
-        description: "See when tickets arrived and where they spent time during service.",
+        label: "Restaurants",
+        path: "/dashboard/restaurants",
+        Icon: Store,
+        description: "Manage restaurants, branches, and guest branding.",
+        customHeading: true,
       },
       {
         label: "Menu",
@@ -73,16 +81,36 @@ export const workspaceNavigation: Group[] = [
         Icon: QrCode,
         description: "Set up tables and print codes for guest ordering.",
       },
+      {
+        label: "Staff & service",
+        path: "/dashboard/staff",
+        Icon: Users,
+        description: "Set up waiter accounts and review service activity.",
+        owner: true,
+      },
+      {
+        label: "Managers",
+        path: "/dashboard/managers",
+        Icon: ShieldCheck,
+        description: "Control manager access by branch.",
+        owner: true,
+      },
     ],
   },
   {
-    label: "Guest experience",
+    label: "Reports & feedback",
     pages: [
       {
-        label: "Feedback",
+        label: "Guest feedback",
         path: "/dashboard/feedback",
         Icon: MessageSquare,
         description: "Read responses and follow up on guest concerns.",
+      },
+      {
+        label: "Shift replay",
+        path: "/dashboard/replay",
+        Icon: Film,
+        description: "See when tickets arrived and where they spent time during service.",
       },
       {
         label: "Dish performance",
@@ -99,29 +127,8 @@ export const workspaceNavigation: Group[] = [
     ],
   },
   {
-    label: "Workspace",
+    label: "Account",
     pages: [
-      {
-        label: "Restaurants",
-        path: "/dashboard/restaurants",
-        Icon: Store,
-        description: "Manage restaurants, branches, and guest branding.",
-        customHeading: true,
-      },
-      {
-        label: "Staff & service",
-        path: "/dashboard/staff",
-        Icon: Users,
-        description: "Set up waiter accounts and review service activity.",
-        owner: true,
-      },
-      {
-        label: "Managers",
-        path: "/dashboard/managers",
-        Icon: Users,
-        description: "Control manager access by branch.",
-        owner: true,
-      },
       {
         label: "Subscription",
         path: "/dashboard/billing",
