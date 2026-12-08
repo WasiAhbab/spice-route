@@ -118,6 +118,10 @@
   margin: 0;
 }
 
+.staff-period {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+
 .staff-performance-scope label {
   display: grid;
   min-width: 0;

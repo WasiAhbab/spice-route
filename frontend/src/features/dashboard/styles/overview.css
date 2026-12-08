@@ -134,6 +134,10 @@
   background: #f3e5d4;
 }
 
+.overview-filters {
+  container: overview-filters / inline-size;
+}
+
 .overview-filter-heading {
   display: flex;
   align-items: center;
@@ -323,6 +327,18 @@
 
 .overview-loading span:nth-child(2) {
   width: min(62%, 18rem);
+}
+
+@container overview-filters (min-width: 350px) and (max-width: 620px) {
+  .overview-filter-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container overview-filters (max-width: 350px) {
+  .overview-filter-fields > label:has(> input[type="date"]) {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 1250px) {
