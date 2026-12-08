@@ -1,0 +1,108 @@
+.check-split {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: clamp(12px, 3vw, 18px);
+  border: 1px solid #dce3d6;
+  border-radius: 13px;
+  background: #f1f4ea;
+  color: var(--olive-dark);
+}
+.check-split > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.check-split h3,
+.check-split p {
+  margin: 0;
+}
+.check-split h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+  font: 570 1.25rem var(--font-heading);
+}
+.check-split p {
+  color: var(--muted);
+}
+.check-split button {
+  min-height: 42px;
+  padding: 7px 10px;
+}
+.check-split-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+.check-split-options label {
+  min-width: min(112px, 100%);
+}
+.check-split-options select {
+  min-height: 42px;
+}
+.check-split-shares,
+.check-split-items {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.check-split-shares {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+}
+.check-split-shares li,
+.check-split-items li {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dfe5d9;
+  border-radius: 9px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.check-split-shares li {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 3px;
+}
+.check-split-shares li[data-mine="true"] {
+  border-color: #7e9a81;
+  background: #e3efde;
+}
+.check-split-shares small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.check-split-shares button {
+  line-height: 1.25;
+  text-align: center;
+}
+.check-split-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.check-split-line-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.check-split-line-actions button {
+  min-width: 42px;
+}
+.check-split-caption {
+  font-weight: 680;
+}

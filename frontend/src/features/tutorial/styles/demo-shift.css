@@ -1,0 +1,119 @@
+.demo-shift {
+  display: grid;
+  gap: 15px;
+  padding: clamp(15px, 3vw, 30px);
+  border: 1px solid #d8e2d0;
+  border-radius: 20px;
+  color: var(--olive-dark);
+  background: linear-gradient(125deg, #fff8e9, #e6efdf);
+}
+.demo-shift > header,
+.demo-ticket-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.demo-shift h2,
+.demo-ticket h3,
+.demo-shift p {
+  margin: 0;
+}
+.demo-shift h2 {
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+}
+.demo-shift p {
+  margin-top: 4px;
+}
+.demo-shift-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.demo-shift-roles button {
+  flex-wrap: wrap;
+  min-height: 44px;
+  padding: 5px;
+  border-color: #ccd9c7;
+  color: var(--olive-dark);
+  background: #fffdf4;
+}
+.demo-shift-roles button[aria-pressed="true"],
+.demo-shift-roles button:hover:not(:disabled) {
+  border-color: var(--olive);
+  color: #fff9e8;
+  background: var(--olive);
+}
+.demo-shift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.demo-ticket,
+.demo-shift-coach {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  padding: 13px;
+  border: 1px solid #e0d9c9;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.demo-shift-coach {
+  grid-template-columns: auto minmax(0, 1fr);
+  background: #f8edda;
+}
+.demo-ticket .tutorial-button {
+  justify-self: start;
+  max-width: 100%;
+}
+.demo-ticket-status {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #e6eddd;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.demo-ticket-items,
+.demo-shift-log ol {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.demo-ticket-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.demo-shift-coach small {
+  margin-top: 8px;
+}
+.demo-shift-coach progress {
+  width: 100%;
+  accent-color: var(--olive);
+}
+.demo-ticket-alert,
+.demo-shift-log summary,
+.demo-shift-log li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.demo-ticket-alert {
+  padding: 7px;
+  border-radius: 8px;
+  color: #7c422d;
+  background: #fae8d8;
+}
+.demo-shift-log summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.demo-shift-log ol {
+  margin-top: 6px;
+}

@@ -151,7 +151,7 @@ public class TableVisitService {
         access.branch(actor, branch);
         return db.queryForList("""
             SELECT t.id,t.label,v.id AS visit_id,v.code,v.opened_at,v.bill_requested_at,v.service_requested_at,
-                   coalesce(o.total,0) AS total,coalesce(o.open_tickets,0) AS open_tickets
+                   coalesce(o.total,0) AS total,coalesce(o.open_tickets,0) AS open_tickets,recent.id AS closed_split_id
             FROM restaurant_tables t LEFT JOIN usable_tables usable ON usable.id=t.id
             LEFT JOIN table_visits v ON v.table_id=t.id AND v.closed_at IS NULL
             LEFT JOIN LATERAL (
@@ -159,6 +159,11 @@ public class TableVisitService {
                        count(*) FILTER (WHERE status NOT IN ('CANCELLED','SERVED')) AS open_tickets
                 FROM restaurant_orders WHERE visit_id=v.id
             ) o ON true
+            LEFT JOIN LATERAL (
+                SELECT closed.id FROM table_visits closed JOIN check_splits s ON s.visit_id=closed.id
+                WHERE closed.table_id=t.id AND closed.closed_at>=now()-interval '24 hours'
+                ORDER BY closed.closed_at DESC,closed.id LIMIT 1
+            ) recent ON true
             WHERE t.branch_id=? AND ((t.active AND usable.id IS NOT NULL) OR v.id IS NOT NULL)
             ORDER BY t.label,t.id
             """, branch);

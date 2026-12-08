@@ -3,7 +3,7 @@ import { ArrowUpRight, Info } from "lucide-react";
 import { money, type MenuItem } from "../order-model";
 import { MenuPhoto } from "./menu-photo";
 import { StockBadge } from "./stock-badge";
-import { CategoryArt, categoryName } from "./menu-categories";
+import { CategoryArt } from "./menu-categories";
 
 export function MenuItemInformation({ item }: { item: MenuItem }) {
   return (
@@ -33,12 +33,10 @@ export function MenuItemCard({
   item,
   open,
   actions,
-  showCategory,
 }: {
   item: MenuItem;
   open: () => void;
   actions: ReactNode;
-  showCategory: boolean;
 }) {
   const available = item.available !== false;
   return (
@@ -54,9 +52,6 @@ export function MenuItemCard({
           <MenuPhoto version={item.photo_version} fallback={<CategoryArt name={item.category} />} />
           <span className="menu-item-title-row">
             <span>
-              {showCategory && (
-                <small className="menu-item-category">{categoryName(item.category)}</small>
-              )}
               <span className="menu-item-title">{item.name}</span>
             </span>
             <span className="menu-item-detail-icon">

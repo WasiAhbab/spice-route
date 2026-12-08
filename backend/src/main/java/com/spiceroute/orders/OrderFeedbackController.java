@@ -21,7 +21,10 @@ public class OrderFeedbackController {
             Integer waiter,
             String comment,
             String name,
-            String phone) {}
+            String phone,
+            UUID dishItem,
+            Integer dishRating,
+            String dishComment) {}
 
     private record FeedbackOrder(UUID id, UUID tableId, UUID waiterId, String orderToken,
             String status, java.sql.Timestamp createdAt, String restaurant, String branch,
@@ -62,7 +65,7 @@ public class OrderFeedbackController {
         result.put(
                 "items",
                 db.queryForList(
-                        "select item_name name,quantity,unit_price price from order_items where"
+                        "select id,item_name name,quantity,unit_price price,menu_item_id IS NOT NULL AS reviewable from order_items where"
                             + " order_id=? and voided_at is null order by item_name",
                         order.id()));
         return result;
@@ -129,6 +132,19 @@ public class OrderFeedbackController {
         if (!"SERVED".equals(order.status()))
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Feedback opens after your order has been served");
+        if (ratings.dishItem() != null) {
+            if (!valid(ratings.dishRating()) || ratings.dishComment() != null && ratings.dishComment().length() > 500) {
+                throw new IllegalArgumentException("Choose a dish rating and keep its note to 500 characters.");
+            }
+            if (!Boolean.TRUE.equals(db.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM order_items WHERE id=? AND order_id=?
+                    AND voided_at IS NULL AND menu_item_id IS NOT NULL)
+                """, Boolean.class, ratings.dishItem(), order.id()))) {
+                throw new IllegalArgumentException("Choose a served dish from this order.");
+            }
+        } else if (ratings.dishRating() != null || ratings.dishComment() != null) {
+            throw new IllegalArgumentException("Choose a dish before leaving a dish rating.");
+        }
         String name = order.collectContact() ? GuestContact.name(ratings.name()) : null;
         String phone = order.collectContact() ? GuestContact.phone(ratings.phone()) : null;
         try {
@@ -136,8 +152,8 @@ public class OrderFeedbackController {
                     """
                     insert into feedback(id,table_id,rating,comment,language,created_at,order_id,
                         food_rating,environment_rating,staff_rating,overall_rating,waiter_user_id,
-                        waiter_rating,customer_name,phone)
-                    values(?,?,?,?,'en',now(),?,?,?,?,?,?,?,?,?)
+                        waiter_rating,customer_name,phone,dish_order_item_id,dish_rating,dish_comment)
+                    values(?,?,?,?,'en',now(),?,?,?,?,?,?,?,?,?,?,?,?)
                     """,
                     UUID.randomUUID(),
                     order.tableId(),
@@ -151,7 +167,10 @@ public class OrderFeedbackController {
                     order.waiterId(),
                     order.waiterId() == null ? null : ratings.waiter(),
                     name,
-                    phone);
+                    phone,
+                    ratings.dishItem(),
+                    ratings.dishRating(),
+                    ratings.dishComment() == null ? null : ratings.dishComment().strip());
         } catch (org.springframework.dao.DuplicateKeyException e) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Feedback has already been submitted for this order");

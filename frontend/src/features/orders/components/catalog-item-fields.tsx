@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Clock3, Leaf } from "lucide-react";
 import { menuDietaryTags } from "../menu-dietary-tags";
 import type { CatalogItem } from "./catalog-dialogs";
-import { CategoryArt } from "./menu-categories";
+import { CategoryArt, compareMenuCategories } from "./menu-categories";
 
 const starterCategories = [
   "Starters",
@@ -30,11 +30,13 @@ function CategoryField({
   categories: readonly string[];
 }) {
   const [value, setValue] = useState(initial ? `category:${initial}` : "");
-  const existing = [...new Set(initial ? [...categories, initial] : categories)];
-  const existingKeys = new Set(existing.map((category) => category.toLowerCase()));
-  const suggested = starterCategories.filter(
-    (category) => !existingKeys.has(category.toLowerCase()),
+  const existing = [...new Set(initial ? [...categories, initial] : categories)].sort(
+    compareMenuCategories,
   );
+  const existingKeys = new Set(existing.map((category) => category.toLowerCase()));
+  const suggested = starterCategories
+    .filter((category) => !existingKeys.has(category.toLowerCase()))
+    .sort(compareMenuCategories);
   const custom = value === "custom";
   const selected = custom ? "" : value.slice("category:".length);
 

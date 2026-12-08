@@ -26,6 +26,24 @@ export function categoryName(category: string) {
   return category.trim() || "Other";
 }
 
+const courseOrder = [
+  /\b(appeti[sz]ers?|starters?|first course|snacks?|small plates?|mezze|soups?)\b|নাস্তা|স্টার্টার|স্যুপ/i,
+  /\b(sides?|salads?|bread|naan|add-ons?)\b|সালাদ|নান/i,
+  /\b(drinks?|beverages?|juice|coffee|tea|mocktails?)\b|পানীয়|চা|কফি|জুস/i,
+  /\b(desserts?|sweets?|cakes?|ice creams?|bakery|falooda|dahi)\b|ডেজার্ট|মিষ্টি|আইসক্রিম|ফালুদা|দই/i,
+];
+const courseRanks = [0, 2, 3, 4];
+const categoryCollator = new Intl.Collator("en-BD", { sensitivity: "base", numeric: true });
+
+function courseRank(name: string) {
+  const rank = courseOrder.findIndex((pattern) => pattern.test(name));
+  return courseRanks[rank] ?? 1;
+}
+
+export function compareMenuCategories(a: string, b: string) {
+  return courseRank(a) - courseRank(b) || categoryCollator.compare(a, b);
+}
+
 export function groupMenuItems<T extends { category: string }>(items: readonly T[]) {
   const groups = new Map<string, T[]>();
   for (const item of items) {
@@ -34,7 +52,7 @@ export function groupMenuItems<T extends { category: string }>(items: readonly T
     if (group) group.push(item);
     else groups.set(category, [item]);
   }
-  return groups;
+  return new Map(Array.from(groups).sort(([a], [b]) => compareMenuCategories(a, b)));
 }
 
 export function CategoryArt({ name }: { name: string }) {

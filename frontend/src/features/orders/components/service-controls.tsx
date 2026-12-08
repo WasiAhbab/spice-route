@@ -15,6 +15,7 @@ import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
 import { money, type TableCheck } from "../order-model";
+import { CheckSplit } from "./check-split";
 import { TableCheckSummary } from "./table-check-summary";
 
 type Settings = { qr_orders_paused: boolean; qr_pause_message: string };
@@ -91,6 +92,7 @@ export function ServiceControls({ branch }: { branch: string }) {
         fields: (
           <div className="service-check-print">
             <TableCheckSummary check={check} />
+            <CheckSplit branch={branch} visit={id} />
             <button
               type="button"
               className="secondary service-no-print"
