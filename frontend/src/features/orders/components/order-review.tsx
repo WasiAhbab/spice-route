@@ -6,6 +6,8 @@ import { ResourceDialog } from "@/features/dashboard/components/resource-dialog"
 import type { MenuOrder } from "../hooks/use-menu-order";
 import { money } from "../order-model";
 import { Quantity } from "./menu-browser";
+import { CategoryArt } from "./menu-categories";
+import { MenuPhoto } from "./menu-photo";
 
 export function OrderReview({
   order,
@@ -30,15 +32,44 @@ export function OrderReview({
       {(order.count > 0 || order.pending) && (
         <div className="order-cart motion-cart">
           <div className="order-cart-inner">
-            <div className="cart-summary" aria-live="polite" aria-atomic="true">
-              <ShoppingBag size={21} aria-hidden="true" />
-              <div>
-                <strong key={order.total} className="motion-tally">
+            <div className="order-cart-content">
+              <div className="cart-summary" aria-live="polite" aria-atomic="true">
+                <span className="cart-summary-icon">
+                  <ShoppingBag size={20} aria-hidden="true" />
+                </span>
+                <div className="cart-summary-copy">
+                  <strong>Your order</strong>
+                  <small>
+                    {order.count} {order.count === 1 ? "item" : "items"}
+                  </small>
+                </div>
+                <strong key={order.total} className="cart-summary-total motion-tally">
                   {money(order.total)}
                 </strong>
-                <small>
-                  {order.count} {order.count === 1 ? "item" : "items"}
-                </small>
+              </div>
+              <div className="cart-preview" aria-label="Items in your order">
+                {order.lines.slice(0, 3).map((line) => (
+                  <div
+                    className="cart-preview-item"
+                    key={line.key}
+                    aria-label={`${line.quantity} × ${line.item.name}, ${money(line.unitPrice)}`}
+                  >
+                    <MenuPhoto
+                      version={line.item.photo_version}
+                      size="thumbnail"
+                      fallback={<CategoryArt name={`${line.item.name} ${line.item.category}`} />}
+                    />
+                    <span className="cart-preview-copy">
+                      <strong>{line.item.name}</strong>
+                      <small>
+                        {line.quantity} × {money(line.unitPrice)}
+                      </small>
+                    </span>
+                  </div>
+                ))}
+                {order.lines.length > 3 && (
+                  <span className="cart-preview-more">+{order.lines.length - 3} more</span>
+                )}
               </div>
             </div>
             <button disabled={orderingPaused && !order.pending} onClick={() => setOpen(true)}>
