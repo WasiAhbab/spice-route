@@ -10,11 +10,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface RateLimitRepository extends JpaRepository<RateLimitBucket, String> {
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT bucket FROM RateLimitBucket bucket WHERE bucket.bucketKey = :key")
-    Optional<RateLimitBucket> findLocked(@Param("key") String key);
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT bucket FROM RateLimitBucket bucket WHERE bucket.bucketKey = :key")
+  Optional<RateLimitBucket> findLocked(@Param("key") String key);
 
-    @Modifying
-    @Query("DELETE FROM RateLimitBucket bucket WHERE bucket.expiresAt < :before")
-    int deleteExpired(@Param("before") Instant before);
+  @Modifying
+  @Query("DELETE FROM RateLimitBucket bucket WHERE bucket.expiresAt < :before")
+  int deleteExpired(@Param("before") Instant before);
 }

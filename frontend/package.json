@@ -6,9 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write src e2e next.config.mjs playwright.config.ts",
-    "format:check": "prettier --check src e2e next.config.mjs playwright.config.ts",
+    "format": "prettier --write src e2e next.config.mjs eslint.config.mjs playwright.config.ts",
+    "format:check": "prettier --check src e2e next.config.mjs eslint.config.mjs playwright.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -24,6 +25,8 @@
     "@types/node": "22.15.3",
     "@types/react": "19.1.2",
     "@types/react-dom": "19.1.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
     "prettier": "^3.10.1",
     "typescript": "5.8.3"
   },

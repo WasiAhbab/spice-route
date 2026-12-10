@@ -4,8 +4,7 @@ import type { GuideRole } from "./lessons";
 const key = "spice-route:quest:v2";
 const previousKey = "spice-route:tutorial:v1";
 const event = "spice-route:tutorial-change";
-const kinds = ["guided", "verified", "skipped"] as const;
-type Kind = (typeof kinds)[number];
+type Kind = "guided" | "verified" | "skipped";
 
 export type QuestPreferences = {
   enabled: boolean;

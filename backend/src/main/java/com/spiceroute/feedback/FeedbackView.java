@@ -21,5 +21,4 @@ public record FeedbackView(
     @JsonProperty("staff_rating") Integer staffRating,
     @JsonProperty("overall_rating") Integer overallRating,
     @JsonProperty("waiter_rating") Integer waiterRating,
-    @JsonProperty("waiter_user_id") UUID waiterUserId
-) {}
+    @JsonProperty("waiter_user_id") UUID waiterUserId) {}

@@ -36,17 +36,25 @@ function StaffMenu({
 }) {
   const path = `/orders/branches/${branch}`;
   const [tables, setTables] = useState<{ id: string; label: string }[]>([]);
+  const [tablesError, setTablesError] = useState(false);
+  const [tablesAttempt, setTablesAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    setTablesError(false);
     request<{ id: string; label: string }[]>(path + "/tables")
       .then((data) => {
-        if (active) setTables(data);
+        if (active) {
+          setTables(data);
+          setTablesError(false);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setTablesError(true);
+      });
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [path, tablesAttempt]);
   const order = useMenuOrder({
     menu: path + "/menu",
     submit: path,
@@ -58,6 +66,14 @@ function StaffMenu({
   return (
     <>
       <MenuBrowser order={order} />
+      {tablesError && (
+        <div className="error" role="alert">
+          <span>Tables could not be loaded. Check your connection and try again.</span>
+          <button type="button" onClick={() => setTablesAttempt((value) => value + 1)}>
+            Retry
+          </button>
+        </div>
+      )}
       <OrderReview
         order={order}
         staff

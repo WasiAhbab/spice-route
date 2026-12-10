@@ -11,6 +11,20 @@ const config = {
     return [{ source: "/api/spice/:path*", destination: `${backendUrl}/api/:path*` }];
   },
   async headers() {
+    const production = process.env.NODE_ENV === "production";
+    const contentSecurityPolicy = [
+      "default-src 'self'",
+      `script-src 'self' 'unsafe-inline'${production ? "" : " 'unsafe-eval'"}`,
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      `connect-src 'self'${production ? "" : " http: ws:"}`,
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      ...(production ? ["upgrade-insecure-requests"] : []),
+    ].join("; ");
     return [
       {
         source: "/:path*",
@@ -19,6 +33,8 @@ const config = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          ...(production ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }] : []),
         ],
       },
       {

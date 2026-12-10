@@ -1,9 +1,9 @@
 package com.spiceroute.feedback;
 
-import java.util.UUID;
-import java.time.Duration;
-import jakarta.servlet.http.HttpServletRequest;
 import com.spiceroute.common.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Duration;
+import java.util.UUID;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,10 +25,9 @@ public class FeedbackController {
 
   @PostMapping("/{token}")
   Object submit(
-    @PathVariable UUID token,
-    @RequestBody FeedbackService.Submission submission,
-    HttpServletRequest request
-  ) {
+      @PathVariable UUID token,
+      @RequestBody FeedbackService.Submission submission,
+      HttpServletRequest request) {
     rateLimiter.enforceNetwork("feedback-network", request, 300, Duration.ofHours(1));
     rateLimiter.enforce("feedback-table", token.toString(), 30, Duration.ofHours(1));
     return service.submit(token, submission);

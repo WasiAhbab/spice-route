@@ -24,18 +24,18 @@
   align-items: center;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid #cddcc4;
+  border: 1px solid var(--border-success);
   border-radius: 12px;
-  background: #f4faef;
-  color: #355432;
+  background: var(--surface-success);
+  color: var(--text-success);
   box-shadow: 0 14px 45px #303c2b24;
   max-width: min(420px, calc(100vw - 32px));
   animation: enter 0.2s ease-out;
 }
 .app-toast.error {
-  background: #fff4ee;
-  border-color: #e9c9bb;
-  color: #923c2c;
+  background: var(--surface-error);
+  border-color: var(--border-error);
+  color: var(--text-error);
 }
 .app-toast > svg {
   flex-shrink: 0;
@@ -121,7 +121,7 @@
   text-decoration: none;
 }
 .marketing-button:hover {
-  background: #414c31;
+  background: var(--olive-hover);
 }
 .plan-grid {
   display: grid;
