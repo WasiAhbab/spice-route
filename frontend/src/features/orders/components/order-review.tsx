@@ -48,7 +48,7 @@ export function OrderReview({
                 </strong>
               </div>
               <div className="cart-preview" aria-label="Items in your order">
-                {order.lines.slice(0, 3).map((line) => (
+                {order.lines.map((line) => (
                   <div
                     className="cart-preview-item"
                     key={line.key}
@@ -67,9 +67,6 @@ export function OrderReview({
                     </span>
                   </div>
                 ))}
-                {order.lines.length > 3 && (
-                  <span className="cart-preview-more">+{order.lines.length - 3} more</span>
-                )}
               </div>
             </div>
             <button disabled={orderingPaused && !order.pending} onClick={() => setOpen(true)}>
