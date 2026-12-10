@@ -1,6 +1,7 @@
 package com.spiceroute.orders;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,7 +11,8 @@ import org.springframework.jdbc.core.ColumnMapRowMapper;
 final class OrderRows {
   private OrderRows() {}
 
-  private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper JSON =
+      new ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
   static final ColumnMapRowMapper JSON_COLUMNS =
       new ColumnMapRowMapper() {
@@ -19,7 +21,10 @@ final class OrderRows {
           if ("jsonb".equals(result.getMetaData().getColumnTypeName(column))) {
             try {
               String value = result.getString(column);
-              return value == null ? null : JSON.readTree(value);
+              // Read into ordinary Java collections. A JsonNode from the legacy Jackson 2
+              // mapper is serialized by Spring's Jackson 3 mapper as bean properties, not JSON
+              // arrays/objects, which breaks menu option consumers in the browser.
+              return value == null ? null : JSON.readValue(value, Object.class);
             } catch (JsonProcessingException error) {
               throw new SQLException("Invalid order JSON", error);
             }

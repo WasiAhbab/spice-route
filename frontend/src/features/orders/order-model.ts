@@ -20,6 +20,39 @@ export type ModifierGroup = {
   max: number;
   options: ModifierOption[];
 };
+
+export function readModifierGroups(value: unknown): {
+  groups: ModifierGroup[];
+  unreadable: boolean;
+} {
+  let source = value;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source) as unknown;
+    } catch {
+      return { groups: [], unreadable: true };
+    }
+  }
+  if (typeof source === "object" && source !== null && !Array.isArray(source)) {
+    const tree = source as Record<string, unknown>;
+    if (tree.nodeType === "ARRAY" && tree.empty === true) return { groups: [], unreadable: false };
+    source = tree.elements ?? tree.groups ?? tree.value ?? source;
+  }
+  if (!Array.isArray(source)) {
+    return { groups: [], unreadable: source != null && source !== "" };
+  }
+  const groups: ModifierGroup[] = [];
+  let unreadable = false;
+  for (const entry of source) {
+    if (typeof entry !== "object" || entry === null || !Array.isArray(entry.options)) {
+      unreadable = true;
+      continue;
+    }
+    groups.push(entry as ModifierGroup);
+  }
+  return { groups, unreadable };
+}
+
 export type OrderChoice = { group: string; name: string; price: number };
 export type TicketLine = {
   id?: string;

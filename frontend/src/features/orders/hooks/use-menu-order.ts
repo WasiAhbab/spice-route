@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/api";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
-import type { MenuItem, Suggestion } from "../order-model";
+import { readModifierGroups, type MenuItem, type Suggestion } from "../order-model";
 import { newOrderKey, readDraft, saveDraft, type CartLine, type OrderIntent } from "./order-draft";
 
 type Routes = {
@@ -135,7 +135,9 @@ export function useMenuOrder(routes: Routes) {
   const lines = cart.flatMap((line) => {
     const item = catalog.get(line.itemId);
     if (!item) return [];
-    const groups = item.modifier_groups ?? [];
+    const choices = readModifierGroups(item.modifier_groups);
+    if (choices.unreadable) return [];
+    const groups = choices.groups;
     const selectedOptions = groups.flatMap((group) =>
       group.options.filter((option) => line.optionIds.includes(option.id)),
     );

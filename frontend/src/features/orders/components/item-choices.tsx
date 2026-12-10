@@ -1,7 +1,7 @@
 "use client";
 
 import { ResourceDialog } from "@/features/dashboard/components/resource-dialog";
-import { money, type MenuItem } from "../order-model";
+import { money, readModifierGroups, type MenuItem } from "../order-model";
 import { MenuItemInformation } from "./menu-item-card";
 import { MenuPhoto } from "./menu-photo";
 
@@ -16,7 +16,9 @@ export function ItemChoices({
   close: () => void;
   canAdd: boolean;
 }) {
-  const groups = item.modifier_groups ?? [];
+  const choices = readModifierGroups(item.modifier_groups);
+  const groups = choices.groups;
+  const canPlaceOrder = canAdd && !choices.unreadable;
   const description = [
     item.category,
     money(item.price) + (groups.length ? " base price" : ""),
@@ -24,7 +26,7 @@ export function ItemChoices({
   const fields = (
     <div className="menu-detail-content">
       <MenuItemInformation item={item} />
-      {canAdd ? (
+      {canPlaceOrder ? (
         <>
           {groups.map((group) => (
             <fieldset key={group.id} className="service-choice-group">
@@ -59,9 +61,11 @@ export function ItemChoices({
         </>
       ) : (
         <p role="status">
-          {item.available === false
-            ? "This item is out of stock at this branch."
-            : "This item can’t be added to the current order right now."}
+          {choices.unreadable
+            ? "This dish’s choices are temporarily unavailable. Please ask a team member for help."
+            : item.available === false
+              ? "This item is out of stock at this branch."
+              : "This item can’t be added to the current order right now."}
         </p>
       )}
     </div>
@@ -79,7 +83,7 @@ export function ItemChoices({
         )
       }
       spec={
-        canAdd
+        canPlaceOrder
           ? {
               title: item.name,
               description,
