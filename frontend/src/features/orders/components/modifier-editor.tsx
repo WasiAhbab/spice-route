@@ -8,6 +8,67 @@ import type { MenuItem, ModifierGroup } from "../order-model";
 
 const option = () => ({ id: crypto.randomUUID(), name: "", price: 0 });
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readGroups(value: unknown): { groups: ModifierGroup[]; unreadable: boolean } {
+  let source = value;
+  if (typeof source === "string") {
+    try {
+      source = JSON.parse(source) as unknown;
+    } catch {
+      return { groups: [], unreadable: true };
+    }
+  }
+
+  // Older API responses can expose a JSON tree wrapper instead of the JSON array itself.
+  if (isRecord(source)) {
+    source = source.elements ?? source.groups ?? source.value ?? source;
+  }
+  if (!Array.isArray(source)) {
+    return { groups: [], unreadable: source != null && source !== "" };
+  }
+
+  let unreadable = false;
+  const groups = source.flatMap((entry): ModifierGroup[] => {
+    if (!isRecord(entry) || !Array.isArray(entry.options)) {
+      unreadable = true;
+      return [];
+    }
+    const options = entry.options.flatMap((choice): ModifierGroup["options"] => {
+      if (!isRecord(choice)) {
+        unreadable = true;
+        return [];
+      }
+      const price = Number(choice.price ?? 0);
+      return [
+        {
+          id: typeof choice.id === "string" ? choice.id : crypto.randomUUID(),
+          name: typeof choice.name === "string" ? choice.name : "",
+          price: Number.isFinite(price) && price >= 0 ? price : 0,
+        },
+      ];
+    });
+    if (!options.length) {
+      unreadable = true;
+      return [];
+    }
+    const max = Math.min(options.length, Math.max(1, Number(entry.max) || 1));
+    const min = Math.min(max, Math.max(0, Number(entry.min) || 0));
+    return [
+      {
+        id: typeof entry.id === "string" ? entry.id : crypto.randomUUID(),
+        name: typeof entry.name === "string" ? entry.name : "",
+        min,
+        max,
+        options,
+      },
+    ];
+  });
+  return { groups, unreadable };
+}
+
 export function ModifierEditor({
   item,
   close,
@@ -17,7 +78,9 @@ export function ModifierEditor({
   close: () => void;
   saved: () => void;
 }) {
-  const [groups, setGroups] = useState(item.modifier_groups ?? []);
+  const [initial] = useState(() => readGroups(item.modifier_groups));
+  const [groups, setGroups] = useState(initial.groups);
+  const [unreadable, setUnreadable] = useState(initial.unreadable);
   function update(id: string, change: (group: ModifierGroup) => ModifierGroup) {
     setGroups((current) => current.map((group) => (group.id === id ? change(group) : group)));
   }
@@ -32,6 +95,22 @@ export function ModifierEditor({
         submitLabel: "Save choices",
         fields: (
           <div className="service-choices">
+            {unreadable && (
+              <div className="dialog-error" role="alert">
+                Some saved choices could not be read. Your allergen note is still available. To
+                replace the unreadable choices, start a fresh set below.
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    setGroups([]);
+                    setUnreadable(false);
+                  }}
+                >
+                  Start a fresh set of choices
+                </button>
+              </div>
+            )}
             <label>
               Allergen information
               <textarea
@@ -197,6 +276,9 @@ export function ModifierEditor({
           </div>
         ),
         submit: async (data) => {
+          if (unreadable) {
+            throw new Error("Choose “Start a fresh set of choices” before saving this item.");
+          }
           await request(`/menu/items/${item.id}/modifiers`, undefined, "PATCH", {
             groups,
             allergenNote: String(data.get("allergenNote") ?? ""),
