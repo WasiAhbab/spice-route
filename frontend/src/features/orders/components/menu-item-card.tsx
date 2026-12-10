@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, Info } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
 import { money, type MenuItem } from "../order-model";
 import { MenuPhoto } from "./menu-photo";
 import { StockBadge } from "./stock-badge";
@@ -39,36 +39,46 @@ export function MenuItemCard({
   actions: ReactNode;
 }) {
   const available = item.available !== false;
+  const tags = item.dietary_tags ?? [];
   return (
     <article className="menu-item">
-      <h3>
-        <button
-          type="button"
-          data-tutorial="guest-menu"
-          className="menu-item-open"
-          aria-label={`View ${item.name} details`}
-          onClick={open}
-        >
-          <MenuPhoto version={item.photo_version} fallback={<CategoryArt name={item.category} />} />
-          <span className="menu-item-title-row">
-            <span>
-              <span className="menu-item-title">{item.name}</span>
-            </span>
-            <span className="menu-item-detail-icon">
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </span>
-          </span>
-        </button>
-      </h3>
       <div className="menu-item-copy">
-        <MenuItemInformation item={item} />
+        <h3>
+          <button
+            type="button"
+            data-tutorial="guest-menu"
+            className="menu-item-open"
+            aria-label={`View ${item.name} details`}
+            onClick={open}
+          >
+            <span>{item.name}</span>
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
+        </h3>
+        {item.description && <p className="menu-item-excerpt">{item.description}</p>}
+        {tags.length > 0 && (
+          <div className="menu-tags">
+            {tags.slice(0, 2).map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+            {tags.length > 2 && <span>+{tags.length - 2}</span>}
+          </div>
+        )}
+        {item.allergen_note && (
+          <span className="menu-allergen-link">
+            <Info size={14} aria-hidden="true" /> Allergen info
+          </span>
+        )}
+      </div>
+      <div className="menu-item-visual" aria-hidden="true">
+        <MenuPhoto
+          version={item.photo_version}
+          fallback={<CategoryArt name={`${item.name} ${item.category}`} />}
+        />
       </div>
       <div className="menu-item-actions">
-        <div className="menu-item-price">
-          <strong>{money(item.price)}</strong>
-          <StockBadge available={available} />
-        </div>
-        {available && actions}
+        <strong className="menu-item-price">{money(item.price)}</strong>
+        {available ? actions : <StockBadge available={false} />}
       </div>
     </article>
   );

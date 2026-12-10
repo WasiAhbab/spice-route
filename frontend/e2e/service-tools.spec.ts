@@ -6,6 +6,77 @@ const starter = { id: "samosa", name: "Samosa", category: "Appetizers", price: 1
 const dessert = { id: "kheer", name: "Kheer", category: "Dessert", price: 120 };
 const owner = { id: "owner", name: "Spice Owner", role: "OWNER" };
 
+test("keeps the guest menu compact even when a category has one dish", async ({
+  page,
+  isMobile,
+}) => {
+  const burger = {
+    id: "burger",
+    name: "House burger",
+    category: "Snacks",
+    price: 300,
+    photo_version: "dish-photo",
+    description: "A grilled beef patty with pickled onions and the house sauce.",
+    allergen_note: "Contains wheat and milk.",
+    dietary_tags: ["halal", "spicy", "high protein"],
+    modifier_groups: [
+      {
+        id: "cheese",
+        name: "Cheese",
+        min: 1,
+        max: 1,
+        options: [{ id: "extra-cheese", name: "Extra cheese", price: 30 }],
+      },
+    ],
+  };
+  const secondMain = { ...main, id: "curry", name: "Chicken curry", available: false };
+  await page.route("**/api/spice/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/photos/dish-photo")) {
+      return route.fulfill({ path: "public/images/restaurant-service-hero.webp" });
+    }
+    const data = path.endsWith(`/menu/${table}`)
+      ? [burger, main, secondMain]
+      : path.endsWith(`/feedback/${table}`)
+        ? { restaurant: "Saffron", branch: "Dhaka", label: "04" }
+        : { qr_orders_paused: false, suggestions: [] };
+    return route.fulfill({ json: data });
+  });
+
+  await page.goto(`/menu/${table}`);
+  const mains = page.getByRole("region", { name: "Mains", exact: true }).getByRole("article");
+  await expect(mains).toHaveCount(2);
+  const firstMain = await mains.first().boundingBox();
+  const lastMain = await mains.last().boundingBox();
+  expect(firstMain).not.toBeNull();
+  expect(lastMain).not.toBeNull();
+  if (isMobile) expect(lastMain!.y).toBeGreaterThan(firstMain!.y);
+  else expect(lastMain!.x).toBeGreaterThan(firstMain!.x);
+  await expect(mains.last().getByText("Out of stock")).toBeVisible();
+  await expect(mains.last().getByRole("button", { name: "Add Chicken curry" })).toHaveCount(0);
+
+  const categories = page.getByRole("navigation", { name: "Menu categories" });
+  await categories.getByRole("button", { name: "Snacks", exact: true }).click();
+  await expect(mains).toHaveCount(0);
+  const card = page.getByRole("region", { name: "Snacks", exact: true }).getByRole("article");
+  const picture = card.locator(".menu-photo");
+  await expect(picture.locator("img")).toBeVisible();
+  const cardBox = await card.boundingBox();
+  const pictureBox = await picture.boundingBox();
+  expect(cardBox!.width).toBeCloseTo(firstMain!.width, 0);
+  expect(cardBox!.height).toBeLessThanOrEqual(205);
+  expect(pictureBox!.height).toBeLessThanOrEqual(110);
+  await expect(card.getByText("Allergen info")).toBeVisible();
+
+  await picture.click({ force: true });
+  const details = page.getByRole("dialog", { name: burger.name });
+  await expect(details.getByText(burger.allergen_note)).toBeVisible();
+  await expect(details.getByText("high protein")).toBeVisible();
+  await details.getByLabel("Extra cheese").check();
+  await details.getByRole("button", { name: "Add to order" }).click();
+  await expect(page.getByRole("button", { name: "Review order" })).toBeVisible();
+});
+
 test("follows the same Spice Quest order from the guest to the kitchen and waiter", async ({
   page,
 }) => {
