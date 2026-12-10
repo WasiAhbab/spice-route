@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Leaf, Minus, Plus, Search, Soup, Sparkles } from "lucide-react";
 import type { MenuOrder } from "../hooks/use-menu-order";
-import { money, type MenuItem } from "../order-model";
+import { money, readModifierGroups, type MenuItem } from "../order-model";
 import { menuDietaryTags } from "../menu-dietary-tags";
 import { ItemChoices } from "./item-choices";
 import { MenuPhoto } from "./menu-photo";
@@ -172,7 +172,17 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           <div className="menu-item-grid">
             {dishes.map((item) => {
               const open = () => setCustomizing({ item });
-              const actions = item.modifier_groups?.length ? (
+              const choices = readModifierGroups(item.modifier_groups);
+              const actions = choices.unreadable ? (
+                <button
+                  type="button"
+                  className="menu-add"
+                  disabled
+                  title="Dish choices are temporarily unavailable"
+                >
+                  Choices unavailable
+                </button>
+              ) : choices.groups.length ? (
                 <button
                   type="button"
                   className="menu-add"
@@ -203,6 +213,7 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
           <div className="menu-suggestion-grid">
             {suggestions.map((item) => {
               const source = items.find((entry) => entry.id === item.source_item_id);
+              const choices = readModifierGroups(item.modifier_groups);
               return (
                 <div className="menu-suggestion" key={item.id}>
                   <MenuPhoto
@@ -220,9 +231,10 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
                   <button
                     className="menu-add"
                     type="button"
-                    disabled={order.pending}
+                    disabled={order.pending || choices.unreadable}
                     onClick={() => {
-                      if (item.modifier_groups?.length)
+                      if (choices.unreadable) return;
+                      if (choices.groups.length)
                         setCustomizing({ item, suggestionSource: item.source_item_id });
                       else order.add(item, [], "", item.source_item_id);
                     }}

@@ -24,6 +24,9 @@ function readGroups(value: unknown): { groups: ModifierGroup[]; unreadable: bool
 
   // Older API responses can expose a JSON tree wrapper instead of the JSON array itself.
   if (isRecord(source)) {
+    if (source.nodeType === "ARRAY" && source.empty === true) {
+      return { groups: [], unreadable: false };
+    }
     source = source.elements ?? source.groups ?? source.value ?? source;
   }
   if (!Array.isArray(source)) {
