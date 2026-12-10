@@ -17,58 +17,64 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class Errors {
 
-    private static final Logger log = LoggerFactory.getLogger(Errors.class);
+  private static final Logger log = LoggerFactory.getLogger(Errors.class);
 
-    @ExceptionHandler(ResponseStatusException.class)
-    ResponseEntity<?> status(ResponseStatusException exception) {
-        return ResponseEntity.status(exception.getStatusCode()).body(Map.of("message",
-            exception.getReason() == null ? "Request rejected" : exception.getReason()));
-    }
+  @ExceptionHandler(ResponseStatusException.class)
+  ResponseEntity<?> status(ResponseStatusException exception) {
+    return ResponseEntity.status(exception.getStatusCode())
+        .body(
+            Map.of(
+                "message",
+                exception.getReason() == null ? "Request rejected" : exception.getReason()));
+  }
 
-    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
-    ResponseEntity<?> stale() {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(Map.of("message", "This record changed. Refresh before editing again."));
-    }
+  @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+  ResponseEntity<?> stale() {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(Map.of("message", "This record changed. Refresh before editing again."));
+  }
 
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    ResponseEntity<?> conflict() {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-            .body(Map.of("message", "This record conflicts with an existing record."));
-    }
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<?> conflict() {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(Map.of("message", "This record conflicts with an existing record."));
+  }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<?> invalid(IllegalArgumentException exception) {
-        return ResponseEntity.badRequest().body(Map.of("message",
-            exception.getMessage() == null ? "Invalid input" : exception.getMessage()));
-    }
+  @ExceptionHandler(IllegalArgumentException.class)
+  ResponseEntity<?> invalid(IllegalArgumentException exception) {
+    return ResponseEntity.badRequest()
+        .body(
+            Map.of(
+                "message",
+                exception.getMessage() == null ? "Invalid input" : exception.getMessage()));
+  }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    ResponseEntity<?> malformed() {
-        return ResponseEntity.badRequest().body(Map.of("message", "Invalid request body"));
-    }
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  ResponseEntity<?> malformed() {
+    return ResponseEntity.badRequest().body(Map.of("message", "Invalid request body"));
+  }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<?> largeUpload() {
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
-            .body(Map.of("message", "Upload an image under 2 MB."));
-    }
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ResponseEntity<?> largeUpload() {
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        .body(Map.of("message", "Upload an image under 2 MB."));
+  }
 
-    @ExceptionHandler(MissingServletRequestPartException.class)
-    ResponseEntity<?> missingUpload() {
-        return ResponseEntity.badRequest().body(Map.of("message", "Choose a photo to upload."));
-    }
+  @ExceptionHandler(MissingServletRequestPartException.class)
+  ResponseEntity<?> missingUpload() {
+    return ResponseEntity.badRequest().body(Map.of("message", "Choose a photo to upload."));
+  }
 
-    @ExceptionHandler(HttpTimeoutException.class)
-    ResponseEntity<?> timeout() {
-        return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
-            .body(Map.of("message", "AI analysis timed out. Please try again."));
-    }
+  @ExceptionHandler(HttpTimeoutException.class)
+  ResponseEntity<?> timeout() {
+    return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
+        .body(Map.of("message", "AI analysis timed out. Please try again."));
+  }
 
-    @ExceptionHandler(Exception.class)
-    ResponseEntity<?> unexpected(Exception exception) {
-        // Do not log provider responses, credentials, SQL bind parameters or customer data.
-        log.error("Unhandled request failure: {}", exception.getClass().getName());
-        return ResponseEntity.internalServerError().body(Map.of("message", "Unexpected server error"));
-    }
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<?> unexpected(Exception exception) {
+    // Do not log provider responses, credentials, SQL bind parameters or customer data.
+    log.error("Unhandled request failure: {}", exception.getClass().getName());
+    return ResponseEntity.internalServerError().body(Map.of("message", "Unexpected server error"));
+  }
 }

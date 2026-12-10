@@ -12,7 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { request, ApiError, type Session } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
-import type { Overview, Row } from "../types";
+import type { Overview } from "../types";
 import { parseTransaction } from "@/features/billing/checkout";
 import { parsePlan, planPath } from "@/features/billing/plan-catalog";
 

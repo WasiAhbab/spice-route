@@ -21,74 +21,110 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 class MenuPhotoController {
-    private static final CacheControl PHOTO_CACHE = CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic();
+  private static final CacheControl PHOTO_CACHE =
+      CacheControl.maxAge(5, TimeUnit.MINUTES).cachePublic();
 
-    private final JdbcTemplate db;
-    private final AccessService access;
-    private final RateLimiter limiter;
+  private final JdbcTemplate db;
+  private final AccessService access;
+  private final RateLimiter limiter;
 
-    MenuPhotoController(JdbcTemplate db, AccessService access, RateLimiter limiter) {
-        this.db = db;
-        this.access = access;
-        this.limiter = limiter;
+  MenuPhotoController(JdbcTemplate db, AccessService access, RateLimiter limiter) {
+    this.db = db;
+    this.access = access;
+    this.limiter = limiter;
+  }
+
+  @PostMapping(
+      path = "/api/menu/items/{item}/photo",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  Map<String, UUID> upload(
+      @AuthenticationPrincipal AuthService.Actor actor,
+      @PathVariable UUID item,
+      @RequestParam("photo") MultipartFile upload) {
+    UUID restaurant = requireCatalogItem(actor, item);
+    limiter.enforce("menu-photo", actor.id().toString(), 120, Duration.ofHours(1));
+    if (upload.isEmpty()) throw new IllegalArgumentException("Choose a photo to upload.");
+    if (upload.getSize() > 2 * 1024 * 1024) {
+      throw new ResponseStatusException(
+          HttpStatus.PAYLOAD_TOO_LARGE, "Upload an image under 2 MB.");
     }
-
-    @PostMapping(path = "/api/menu/items/{item}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    Map<String, UUID> upload(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID item,
-                             @RequestParam("photo") MultipartFile upload) {
-        UUID restaurant = requireCatalogItem(actor, item);
-        limiter.enforce("menu-photo", actor.id().toString(), 120, Duration.ofHours(1));
-        if (upload.isEmpty()) throw new IllegalArgumentException("Choose a photo to upload.");
-        if (upload.getSize() > 2 * 1024 * 1024) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Upload an image under 2 MB.");
-        }
-        byte[] jpeg;
-        try (var input = upload.getInputStream()) {
-            jpeg = MenuPhotoImage.normalize(input);
-        } catch (IOException exception) {
-            throw MenuPhotoImage.invalidPhoto();
-        }
-        UUID version = UUID.randomUUID();
-        int changed = db.update("""
+    byte[] jpeg;
+    try (var input = upload.getInputStream()) {
+      jpeg = MenuPhotoImage.normalize(input);
+    } catch (IOException exception) {
+      throw MenuPhotoImage.invalidPhoto();
+    }
+    UUID version = UUID.randomUUID();
+    int changed =
+        db.update(
+            """
             INSERT INTO menu_item_photos (item_id, version, jpeg)
             SELECT id, ?, ? FROM menu_items WHERE id=? AND restaurant_id=? AND active FOR SHARE
             ON CONFLICT (item_id) DO UPDATE SET version=excluded.version, jpeg=excluded.jpeg
-            """, version, jpeg, item, restaurant);
-        if (changed == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found");
-        return Map.of("photo_version", version);
-    }
+            """,
+            version,
+            jpeg,
+            item,
+            restaurant);
+    if (changed == 0)
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found");
+    return Map.of("photo_version", version);
+  }
 
-    @DeleteMapping("/api/menu/items/{item}/photo")
-    Map<String, Boolean> remove(@AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID item) {
-        requireCatalogItem(actor, item);
-        db.update("DELETE FROM menu_item_photos WHERE item_id=?", item);
-        return Map.of("ok", true);
-    }
+  @DeleteMapping("/api/menu/items/{item}/photo")
+  Map<String, Boolean> remove(
+      @AuthenticationPrincipal AuthService.Actor actor, @PathVariable UUID item) {
+    requireCatalogItem(actor, item);
+    db.update("DELETE FROM menu_item_photos WHERE item_id=?", item);
+    return Map.of("ok", true);
+  }
 
-    @GetMapping("/api/public/menu/photos/{version}")
-    ResponseEntity<byte[]> photo(@PathVariable UUID version, WebRequest request) {
-        byte[] jpeg = db.query("""
-            SELECT p.jpeg FROM menu_item_photos p
-            JOIN menu_items m ON m.id=p.item_id AND m.active
-            JOIN usable_restaurants r ON r.id=m.restaurant_id
-            WHERE p.version=?
-            """, (rs, row) -> rs.getBytes(1), version).stream().findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo not found"));
-        String tag = "\"" + version + "\"";
-        if (request.checkNotModified(tag)) {
-            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).cacheControl(PHOTO_CACHE).eTag(tag).build();
-        }
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).cacheControl(PHOTO_CACHE)
-            .eTag(tag).body(jpeg);
+  @GetMapping("/api/public/menu/photos/{version}")
+  ResponseEntity<byte[]> photo(@PathVariable UUID version, WebRequest request) {
+    byte[] jpeg =
+        db
+            .query(
+                """
+                SELECT p.jpeg FROM menu_item_photos p
+                JOIN menu_items m ON m.id=p.item_id AND m.active
+                JOIN usable_restaurants r ON r.id=m.restaurant_id
+                WHERE p.version=?
+                """,
+                (rs, row) -> rs.getBytes(1),
+                version)
+            .stream()
+            .findFirst()
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo not found"));
+    String tag = "\"" + version + "\"";
+    if (request.checkNotModified(tag)) {
+      return ResponseEntity.status(HttpStatus.NOT_MODIFIED)
+          .cacheControl(PHOTO_CACHE)
+          .eTag(tag)
+          .build();
     }
+    return ResponseEntity.ok()
+        .contentType(MediaType.IMAGE_JPEG)
+        .cacheControl(PHOTO_CACHE)
+        .eTag(tag)
+        .body(jpeg);
+  }
 
-    private UUID requireCatalogItem(AuthService.Actor actor, UUID item) {
-        access.owner(actor);
-        UUID restaurant = db.query("""
-            SELECT restaurant_id FROM menu_items WHERE id=? AND active
-            """, (rs, row) -> rs.getObject(1, UUID.class), item).stream().findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
-        access.restaurant(actor, restaurant);
-        return restaurant;
-    }
+  private UUID requireCatalogItem(AuthService.Actor actor, UUID item) {
+    access.owner(actor);
+    UUID restaurant =
+        db
+            .query(
+                """
+                SELECT restaurant_id FROM menu_items WHERE id=? AND active
+                """,
+                (rs, row) -> rs.getObject(1, UUID.class),
+                item)
+            .stream()
+            .findFirst()
+            .orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found"));
+    access.restaurant(actor, restaurant);
+    return restaurant;
+  }
 }

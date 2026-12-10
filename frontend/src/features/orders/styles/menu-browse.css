@@ -216,7 +216,7 @@
 }
 .menu-item .menu-item-open {
   display: inline-flex;
-  justify-content: start;
+  justify-content: flex-start;
   align-items: baseline;
   gap: 3px;
   min-width: 0;

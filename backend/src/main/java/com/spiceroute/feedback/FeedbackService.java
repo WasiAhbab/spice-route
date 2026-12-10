@@ -2,13 +2,11 @@ package com.spiceroute.feedback;
 
 import com.spiceroute.management.DiningTable;
 import com.spiceroute.management.DiningTableRepository;
-
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,76 +15,59 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class FeedbackService {
 
-    private static final Set<String> SUPPORTED_LANGUAGES =
-        Set.of("en", "bn", "mixed");
+  private static final Set<String> SUPPORTED_LANGUAGES = Set.of("en", "bn", "mixed");
 
-    private final DiningTableRepository tables;
-    private final FeedbackRepository feedback;
+  private final DiningTableRepository tables;
+  private final FeedbackRepository feedback;
 
-    public FeedbackService(
-        DiningTableRepository tables,
-        FeedbackRepository feedback
-    ) {
-        this.tables = tables;
-        this.feedback = feedback;
+  public FeedbackService(DiningTableRepository tables, FeedbackRepository feedback) {
+    this.tables = tables;
+    this.feedback = feedback;
+  }
+
+  public record Submission(
+      int rating, String comment, String name, String phone, String language) {}
+
+  @Transactional(readOnly = true)
+  public Map<String, Object> lookup(UUID token) {
+    DiningTable table = availableTable(token);
+
+    var branch = table.getBranch();
+    var restaurant = branch.getRestaurant();
+
+    Map<String, Object> response = new LinkedHashMap<>();
+
+    response.put("id", table.getId());
+    response.put("label", table.getLabel());
+    response.put("branch", branch.getName());
+    response.put("restaurant", restaurant.getName());
+    response.put("welcome_message", restaurant.getWelcomeMessage());
+    response.put("thank_you_message", restaurant.getThankYouMessage());
+    response.put("collect_contact", restaurant.isCollectContact());
+
+    return response;
+  }
+
+  @Transactional
+  public Object submit(UUID token, Submission submission) {
+    if (submission == null) {
+      throw new IllegalArgumentException("Feedback submission is required.");
     }
 
-    public record Submission(
-        int rating,
-        String comment,
-        String name,
-        String phone,
-        String language
-    ) {}
+    DiningTable table = availableTable(token);
 
-    @Transactional(readOnly = true)
-    public Map<String, Object> lookup(UUID token) {
-        DiningTable table = availableTable(token);
+    validateSubmission(submission);
 
-        var branch = table.getBranch();
-        var restaurant = branch.getRestaurant();
+    boolean collectContact = table.getBranch().getRestaurant().isCollectContact();
 
-        Map<String, Object> response = new LinkedHashMap<>();
+    String comment = clean(submission.comment(), 2000);
 
-        response.put("id", table.getId());
-        response.put("label", table.getLabel());
-        response.put("branch", branch.getName());
-        response.put("restaurant", restaurant.getName());
-        response.put("welcome_message", restaurant.getWelcomeMessage());
-        response.put("thank_you_message", restaurant.getThankYouMessage());
-        response.put("collect_contact", restaurant.isCollectContact());
+    String customerName = collectContact ? GuestContact.name(submission.name()) : null;
 
-        return response;
-    }
+    String customerPhone = collectContact ? GuestContact.phone(submission.phone()) : null;
 
-    @Transactional
-    public Object submit(UUID token, Submission submission) {
-        if (submission == null) {
-            throw new IllegalArgumentException(
-                "Feedback submission is required."
-            );
-        }
-
-        DiningTable table = availableTable(token);
-
-        validateSubmission(submission);
-
-        boolean collectContact = table
-            .getBranch()
-            .getRestaurant()
-            .isCollectContact();
-
-        String comment = clean(submission.comment(), 2000);
-
-        String customerName = collectContact
-            ? GuestContact.name(submission.name())
-            : null;
-
-        String customerPhone = collectContact
-            ? GuestContact.phone(submission.phone())
-            : null;
-
-        CustomerFeedback customerFeedback = new CustomerFeedback(
+    CustomerFeedback customerFeedback =
+        new CustomerFeedback(
             UUID.randomUUID(),
             table,
             submission.rating(),
@@ -94,53 +75,42 @@ public class FeedbackService {
             customerName,
             customerPhone,
             submission.language(),
-            Instant.now()
-        );
+            Instant.now());
 
-        feedback.save(customerFeedback);
+    feedback.save(customerFeedback);
 
-        return Map.of("ok", true);
-    } 
+    return Map.of("ok", true);
+  }
 
-    private void validateSubmission(Submission submission) {
-        if (submission.rating() < 1 || submission.rating() > 5) {
-            throw new IllegalArgumentException(
-                "Rating must be between 1 and 5."
-            );
-        }
-
-        if (submission.language() == null
-                || !SUPPORTED_LANGUAGES.contains(submission.language())) {
-            throw new IllegalArgumentException(
-                "Invalid feedback language."
-            );
-        }
+  private void validateSubmission(Submission submission) {
+    if (submission.rating() < 1 || submission.rating() > 5) {
+      throw new IllegalArgumentException("Rating must be between 1 and 5.");
     }
 
-    private DiningTable availableTable(UUID token) {
-        return tables.findAvailableByToken(token)
-            .orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Feedback link unavailable"
-            ));
-    } 
-    
-
-
-    private String clean(String value, int maximumLength) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-
-        String cleaned = value.strip();
-
-        if (cleaned.length() > maximumLength) {
-            throw new IllegalArgumentException(
-                "Input exceeds the maximum allowed length of "
-                    + maximumLength + " characters."
-            );
-        }
-
-        return cleaned;
+    if (submission.language() == null || !SUPPORTED_LANGUAGES.contains(submission.language())) {
+      throw new IllegalArgumentException("Invalid feedback language.");
     }
+  }
+
+  private DiningTable availableTable(UUID token) {
+    return tables
+        .findAvailableByToken(token)
+        .orElseThrow(
+            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Feedback link unavailable"));
+  }
+
+  private String clean(String value, int maximumLength) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+
+    String cleaned = value.strip();
+
+    if (cleaned.length() > maximumLength) {
+      throw new IllegalArgumentException(
+          "Input exceeds the maximum allowed length of " + maximumLength + " characters.");
+    }
+
+    return cleaned;
+  }
 }

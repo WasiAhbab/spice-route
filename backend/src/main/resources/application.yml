@@ -14,8 +14,9 @@ spring:
     hibernate:
       ddl-auto: validate
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
 server:
   forward-headers-strategy: none
   max-http-request-header-size: 32KB

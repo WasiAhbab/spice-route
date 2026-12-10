@@ -11,6 +11,14 @@
   --paprika: #ae6246;
   --gold: #d2a66e;
   --clay: #f4e5d8;
+  --surface-success: #f4faef;
+  --border-success: #cddcc4;
+  --text-success: #355432;
+  --surface-error: #fff4ee;
+  --border-error: #e9c9bb;
+  --text-error: #923c2c;
+  --olive-hover: #414c31;
+  --shadow-overlay: 0 18px 50px #3332;
   --shadow-surface: 0 8px 25px #3725180b, 0 2px 5px #37251808;
   --radius-surface: 18px;
   --font-body: var(--font-interface), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -28,8 +36,8 @@ body {
   line-height: 1.45;
 }
 ::selection {
-  background: #eac6ab;
-  color: #31251a;
+  background: var(--clay);
+  color: var(--ink);
 }
 h1,
 h2,
@@ -190,9 +198,9 @@ small {
   color: var(--accent);
 }
 .error {
-  background: #f8e8e1;
-  color: #923c2c;
-  border: 1px solid #e9c9bb;
+  background: var(--surface-error);
+  color: var(--text-error);
+  border: 1px solid var(--border-error);
   padding: 12px;
   border-radius: 8px;
   display: flex;
@@ -212,7 +220,7 @@ small {
   border-radius: 18px;
   padding: 30px;
   width: min(100%, 460px);
-  box-shadow: 0 18px 50px #3332;
+  box-shadow: var(--shadow-overlay);
   animation: enter 0.3s ease-out;
 }
 .guest-card > .brand {

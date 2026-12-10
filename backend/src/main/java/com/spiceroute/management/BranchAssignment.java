@@ -14,44 +14,41 @@ import java.util.UUID;
 @IdClass(BranchAssignment.Key.class)
 public class BranchAssignment {
 
-    @Id
-    @Column(name = "user_id")
-    private UUID userId;
+  @Id
+  @Column(name = "user_id")
+  private UUID userId;
 
-    @Id
-    @Column(name = "branch_id")
+  @Id
+  @Column(name = "branch_id")
+  private UUID branchId;
+
+  protected BranchAssignment() {}
+
+  public BranchAssignment(UUID userId, UUID branchId) {
+    this.userId = userId;
+    this.branchId = branchId;
+  }
+
+  public static class Key implements Serializable {
+    private UUID userId;
     private UUID branchId;
 
-    protected BranchAssignment() {}
+    public Key() {}
 
-    public BranchAssignment(UUID userId, UUID branchId) {
-        this.userId = userId;
-        this.branchId = branchId;
+    public Key(UUID userId, UUID branchId) {
+      this.userId = userId;
+      this.branchId = branchId;
     }
-    
 
-    public static class Key implements Serializable {
-        private UUID userId;
-        private UUID branchId;
-
-        public Key() {}
-
-
-        public Key(UUID userId, UUID branchId) {
-            this.userId = userId;
-            this.branchId = branchId;
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            if (!(other instanceof Key key)) return false;
-            return Objects.equals(userId, key.userId) && Objects.equals(branchId, key.branchId);
-        }
- 
-        @Override
-        public int hashCode() {
-            return Objects.hash(userId, branchId);
-        }
+    @Override
+    public boolean equals(Object other) {
+      if (!(other instanceof Key key)) return false;
+      return Objects.equals(userId, key.userId) && Objects.equals(branchId, key.branchId);
     }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(userId, branchId);
+    }
+  }
 }
-          
