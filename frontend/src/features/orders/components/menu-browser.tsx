@@ -169,11 +169,17 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
             <CategoryArt name={name} />
             <h2>{name}</h2>
           </div>
-          <div className="order-grid">
+          <div className="menu-item-grid">
             {dishes.map((item) => {
               const open = () => setCustomizing({ item });
               const actions = item.modifier_groups?.length ? (
-                <button type="button" className="menu-add" disabled={order.pending} onClick={open}>
+                <button
+                  type="button"
+                  className="menu-add"
+                  disabled={order.pending}
+                  aria-label={`Choose options for ${item.name}`}
+                  onClick={open}
+                >
                   <Plus size={17} aria-hidden="true" /> Choose options
                 </button>
               ) : (

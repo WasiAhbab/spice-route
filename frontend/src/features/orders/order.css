@@ -24,11 +24,6 @@
 .order-muted {
   color: #73776e;
 }
-.order-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-  gap: 12px;
-}
 .order-card,
 .order-panel,
 .order-slip,
@@ -163,9 +158,6 @@
 @media (max-width: 560px) {
   .order-page {
     padding-inline: 12px;
-  }
-  .order-grid {
-    grid-template-columns: 1fr;
   }
   .order-card {
     padding: 12px;
