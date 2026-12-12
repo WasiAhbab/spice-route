@@ -16,18 +16,20 @@ export function Quantity({
   count,
   change,
   disabled = false,
+  addDisabled = false,
 }: {
   item: MenuItem;
   count: number;
   change: (delta: number) => void;
   disabled?: boolean;
+  addDisabled?: boolean;
 }) {
   if (count === 0)
     return (
       <button
         className="menu-add"
         type="button"
-        disabled={disabled}
+        disabled={disabled || addDisabled}
         onClick={() => change(1)}
         aria-label={`Add ${item.name}`}
       >
@@ -50,7 +52,7 @@ export function Quantity({
       <button
         aria-label={`Add one ${item.name}`}
         type="button"
-        disabled={disabled || count >= 50}
+        disabled={disabled || addDisabled || count >= 50}
         onClick={() => change(1)}
       >
         <Plus size={17} />
@@ -161,7 +163,19 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
         </div>
       )}
       {!visible.length && (
-        <p className="order-panel">No matching items. Try another category or search.</p>
+        <div className="order-panel" role="status">
+          <p>No dishes match your search and category.</p>
+          <button
+            className="secondary"
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setCategory("");
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
       )}
       {Array.from(visibleGroups, ([name, dishes]) => (
         <section className="menu-group" aria-label={name} key={name}>
@@ -173,6 +187,12 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
             {dishes.map((item) => {
               const open = () => setCustomizing({ item });
               const choices = readModifierGroups(item.modifier_groups);
+              const totalQuantity = amounts[item.id] ?? 0;
+              const plainQuantity =
+                order.lines.find(
+                  (line) => line.itemId === item.id && !line.note && !line.optionIds.length,
+                )?.quantity ?? 0;
+              const customizedQuantity = totalQuantity - plainQuantity;
               const actions = choices.unreadable ? (
                 <button
                   type="button"
@@ -193,12 +213,18 @@ export function MenuBrowser({ order }: { order: MenuOrder }) {
                   <Plus size={17} aria-hidden="true" /> Choose options
                 </button>
               ) : (
-                <Quantity
-                  item={item}
-                  disabled={order.pending}
-                  count={amounts[item.id] ?? 0}
-                  change={(delta) => order.changeQuantity(item.id, delta)}
-                />
+                <div className="menu-item-quantity-actions">
+                  {customizedQuantity > 0 && (
+                    <small>{customizedQuantity} with notes in order</small>
+                  )}
+                  <Quantity
+                    item={item}
+                    disabled={order.pending}
+                    addDisabled={totalQuantity >= 50}
+                    count={plainQuantity}
+                    change={(delta) => order.changeQuantity(item.id, delta)}
+                  />
+                </div>
               );
               return <MenuItemCard key={item.id} item={item} open={open} actions={actions} />;
             })}

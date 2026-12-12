@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ResourceDialog } from "@/features/dashboard/components/resource-dialog";
 import { money, readModifierGroups, type MenuItem } from "../order-model";
 import { MenuItemInformation } from "./menu-item-card";
@@ -16,9 +17,21 @@ export function ItemChoices({
   close: () => void;
   canAdd: boolean;
 }) {
+  const [selected, setSelected] = useState<Record<string, string[]>>({});
   const choices = readModifierGroups(item.modifier_groups);
   const groups = choices.groups;
   const canPlaceOrder = canAdd && !choices.unreadable;
+  const selectedPrice = groups.reduce((total, group) => {
+    const picked = selected[group.id] ?? [];
+    return (
+      total +
+      group.options.reduce(
+        (sum, option) => sum + (picked.includes(option.id) ? option.price : 0),
+        0,
+      )
+    );
+  }, item.price);
+
   const description = [
     item.category,
     money(item.price) + (groups.length ? " base price" : ""),
@@ -38,7 +51,14 @@ export function ItemChoices({
               </small>
               {group.max === 1 && group.min === 0 && (
                 <label>
-                  <input name={group.id} type="radio" value="" defaultChecked /> None
+                  <input
+                    name={group.id}
+                    type="radio"
+                    value=""
+                    checked={!selected[group.id]?.length}
+                    onChange={() => setSelected((current) => ({ ...current, [group.id]: [] }))}
+                  />{" "}
+                  None
                 </label>
               )}
               {group.options.map((option) => (
@@ -47,6 +67,20 @@ export function ItemChoices({
                     name={group.id}
                     type={group.max === 1 ? "radio" : "checkbox"}
                     value={option.id}
+                    checked={selected[group.id]?.includes(option.id) ?? false}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setSelected((current) => {
+                        const picked = current[group.id] ?? [];
+                        const next =
+                          group.max === 1
+                            ? [option.id]
+                            : checked
+                              ? [...picked, option.id]
+                              : picked.filter((id) => id !== option.id);
+                        return { ...current, [group.id]: next };
+                      });
+                    }}
                   />
                   <span>{option.name}</span>
                   {option.price > 0 && <small>+{money(option.price)}</small>}
@@ -87,14 +121,16 @@ export function ItemChoices({
           ? {
               title: item.name,
               description,
-              submitLabel: "Add to order",
+              submitLabel: `Add to order · ${money(selectedPrice)}`,
               fields,
               submit: async (form) => {
                 const choices = groups.flatMap((group) => {
                   const selected = form.getAll(group.id).map(String).filter(Boolean);
                   if (selected.length < group.min || selected.length > group.max) {
                     throw new Error(
-                      `Choose between ${group.min} and ${group.max} in ${group.name}.`,
+                      group.min === group.max
+                        ? `Choose ${group.min} in ${group.name}.`
+                        : `Choose ${group.min} to ${group.max} in ${group.name}.`,
                     );
                   }
                   return selected;

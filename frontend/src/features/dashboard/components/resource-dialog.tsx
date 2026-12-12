@@ -13,6 +13,7 @@ export type DialogSpec = {
 } & (
   | {
       submitLabel: string;
+      submitDisabled?: boolean;
       destructive?: boolean;
       submit: (data: FormData) => Promise<void>;
       dismissLabel?: never;
@@ -21,6 +22,7 @@ export type DialogSpec = {
       dismissLabel: string;
       submit?: never;
       submitLabel?: never;
+      submitDisabled?: never;
       destructive?: never;
     }
 );
@@ -37,6 +39,7 @@ export function ResourceDialog({
   media?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
   const descriptionId = useId();
   const submitting = useRef(false);
@@ -53,6 +56,10 @@ export function ResourceDialog({
     };
   }, []);
 
+  useEffect(() => {
+    if (error) errorMessage.current?.focus();
+  }, [error]);
+
   function dismiss() {
     if (submitting.current) return;
     dialog.current?.close();
@@ -61,7 +68,7 @@ export function ResourceDialog({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!spec.submit || submitting.current) return;
+    if (!spec.submit || spec.submitDisabled || submitting.current) return;
     const data = new FormData(event.currentTarget);
     submitting.current = true;
     setBusy(true);
@@ -154,7 +161,7 @@ export function ResourceDialog({
           </p>
         )}
         {error && (
-          <p className="dialog-error" role="alert">
+          <p className="dialog-error" role="alert" ref={errorMessage} tabIndex={-1}>
             {error}
           </p>
         )}
@@ -171,7 +178,7 @@ export function ResourceDialog({
             <button
               type="submit"
               className={spec.destructive ? "danger-button" : undefined}
-              disabled={busy}
+              disabled={busy || spec.submitDisabled}
             >
               {busy && <LoaderCircle className="spin" size={16} />}
               {busy ? "Saving…" : spec.submitLabel}

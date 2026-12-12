@@ -120,6 +120,133 @@ test("reuses the original order request after a dropped connection", async ({ pa
   expect(attempts[1]).toBe(attempts[0]);
 });
 
+test("keeps each dish reachable in the cart on narrow and wide screens", async ({
+  page,
+  isMobile,
+}) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  const dishes = Array.from({ length: 7 }, (_, index) => ({
+    ...dish,
+    id: `dish-${index + 1}`,
+    name: `House special ${index + 1} with roasted vegetables`,
+  }));
+
+  await mockApi(page, {
+    [`GET /public/menu/${table}`]: (route) => route.fulfill({ json: dishes }),
+    [`GET /public/menu/${table}/service`]: (route) =>
+      route.fulfill({ json: { qr_orders_paused: false } }),
+    [`GET /public/menu/${table}/suggestions`]: (route) =>
+      route.fulfill({ json: { suggestions: [] } }),
+  });
+
+  await page.goto(`/menu/${table}`);
+  for (const { name } of dishes) {
+    await page.getByRole("button", { name: `Add ${name}`, exact: true }).click();
+  }
+
+  const cart = page.getByRole("region", { name: "Your order" });
+  const items = cart.getByRole("list", { name: "Items in your order" });
+  await expect(items.getByRole("listitem")).toHaveCount(dishes.length);
+  await expect(cart).toContainText("7 items");
+  await items.focus();
+  await page.keyboard.press("End");
+  await expect(items.getByRole("listitem").last()).toBeInViewport();
+  await expect
+    .poll(() => cart.evaluate((element) => element.scrollWidth - element.clientWidth))
+    .toBe(0);
+
+  await cart.getByRole("button", { name: "Review order" }).click();
+  const checkout = page.getByRole("dialog", { name: "Review your order" });
+  await expect(checkout.getByText(dishes[6].name, { exact: true })).toBeVisible();
+});
+
+test("keeps broken choices local and updates the price for valid choices", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const broken = {
+    ...dish,
+    id: "broken",
+    name: "Broken special",
+    allergen_note: "Contains dairy.",
+    modifier_groups: [{ id: "large", name: "Size", min: 1, max: 1, options: [null] }],
+  };
+  const valid = {
+    ...dish,
+    modifier_groups: [
+      {
+        id: "size",
+        name: "Size",
+        min: 1,
+        max: 1,
+        options: [{ id: "large", name: "Large", price: 50 }],
+      },
+    ],
+  };
+  await mockApi(page, {
+    [`GET /public/menu/${table}`]: (route) => route.fulfill({ json: [broken, valid] }),
+    [`GET /public/menu/${table}/suggestions`]: (route) =>
+      route.fulfill({ json: { suggestions: [] } }),
+  });
+
+  await page.goto(`/menu/${table}`);
+  await page.getByRole("button", { name: "View Broken special details" }).click();
+  const brokenDetail = page.getByRole("dialog", { name: broken.name });
+  await expect(brokenDetail.getByText("Contains dairy.")).toBeVisible();
+  await brokenDetail.getByRole("button", { name: "Back to menu" }).click();
+
+  await page.getByRole("button", { name: `Choose options for ${valid.name}` }).click();
+  const detail = page.getByRole("dialog", { name: valid.name });
+  await detail.getByRole("button", { name: /Add to order/ }).click();
+  await expect(detail.getByRole("alert")).toContainText("Choose 1 in Size.");
+  await detail.getByRole("radio", { name: /Large/ }).check();
+  const add = detail.getByRole("button", { name: /Add to order/ });
+  await expect(add).toContainText("৳400");
+  await add.click();
+
+  const cart = page.getByRole("region", { name: "Your order" });
+  await expect(cart.getByText("Large", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("keeps a waiter’s draft while retrying table loading", async ({ page }) => {
+  const branchPath = `/orders/branches/${branch.id}`;
+  let tableRequests = 0;
+  let submittedTable: string | undefined;
+  await mockApi(page, {
+    "GET /auth/me": (route) => route.fulfill({ json: { ...owner, role: "WAITER" } }),
+    "GET /orders/my-branches": (route) =>
+      route.fulfill({ json: [{ ...branch, restaurant: restaurant.name }] }),
+    [`GET ${branchPath}/menu`]: (route) => route.fulfill({ json: [dish] }),
+    [`GET ${branchPath}/service`]: (route) => route.fulfill({ json: [] }),
+    [`GET ${branchPath}/suggestions`]: (route) => route.fulfill({ json: { suggestions: [] } }),
+    [`GET ${branchPath}/tables`]: (route) => {
+      tableRequests++;
+      return tableRequests === 1
+        ? route.fulfill({ status: 503, json: { message: "Unavailable" } })
+        : route.fulfill({ json: [{ id: table, label: "Table 4" }] });
+    },
+    [`POST ${branchPath}`]: (route) => {
+      submittedTable = route.request().postDataJSON().tableId;
+      return route.fulfill({ json: { order_token: ticket.order_token, public_token: receipt } });
+    },
+  });
+
+  await page.goto("/waiter/orders");
+  await page.getByRole("button", { name: "New order" }).click();
+  await page.getByRole("button", { name: `Add ${dish.name}`, exact: true }).click();
+  await page.getByRole("button", { name: "Review order" }).click();
+
+  const checkout = page.getByRole("dialog", { name: "Review this ticket" });
+  const submit = checkout.getByRole("button", { name: "Send order" });
+  await expect(submit).toBeDisabled();
+  await checkout.getByRole("button", { name: "Retry tables" }).click();
+  await checkout.getByRole("combobox", { name: "Table", exact: true }).selectOption(table);
+  await expect(checkout.getByText(dish.name, { exact: true })).toBeVisible();
+  await submit.click();
+  await expect(page.getByText("Order SR-104 sent to the kitchen.", { exact: false })).toBeVisible();
+  expect(submittedTable).toBe(table);
+});
+
 test("moves a kitchen ticket through accepted, preparing, and ready", async ({ page }) => {
   let current = ticket.status;
   const stages: string[] = [];

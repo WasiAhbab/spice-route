@@ -8,6 +8,7 @@ Run the same checks as the GitHub Actions **Verify** workflow.
 mvn -f backend/pom.xml verify
 cd frontend
 npm ci
+npm run lint
 npm run format:check
 npm run typecheck
 npm run build
@@ -25,8 +26,13 @@ The Maven suite uses Java 21 and runs PostgreSQL integration tests through Testc
 | 2026-12-05 | Frontend formatting, TypeScript and production build | Passed |
 | 2026-12-05 | Playwright desktop and mobile-emulated Chromium | 8 passed across sign-up, guest order retry, kitchen status, and Spice Quest |
 | 2026-12-05 | Local production frontend, Spring Boot and PostgreSQL with simulated Vercel ingress | Two source networks stayed separate, repeat requests shared their own bucket, and unsigned requests used the direct peer |
+| 2026-12-12 | Maven verification | 68 passed, zero skipped, including PostgreSQL integration tests |
+| 2026-12-12 | Playwright desktop and mobile Chromium | 36 passed, including the cart at 320 px, malformed dish choices, and waiter table loading recovery |
+| 2026-12-12 | Guest, kitchen, and waiter browser smoke test | Passed in Chromium and WebKit over a local Next.js production build and real Spring Boot and PostgreSQL services. A guest customized a dish, the kitchen prepared it, and a waiter claimed and served the same ticket. |
+| 2026-12-12 | PostgreSQL backup and restore into a separate local database | Restored successfully. Order, order item, served order, and migration counts matched. |
+| 2026-12-12 | Local public menu API concurrency check | 120 successful reads with eight concurrent clients. This measured local menu reads only. |
 
-Hosted acceptance, physical-phone testing, and capacity measurements are pending for the audited changes.
+Hosted acceptance, physical phone testing, and production capacity measurements are pending.
 
 ## Staging and hosted checks
 
