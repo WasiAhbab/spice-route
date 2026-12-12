@@ -399,16 +399,41 @@
   padding: 8px 0;
   border-bottom: 1px solid #e3dacb;
 }
+
+.cart-review-line {
+  flex-wrap: wrap;
+}
+
+.cart-review-line > div:first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cart-dialog .dialog-actions button {
+  min-height: 44px;
+}
+
+.cart-dialog :is(input, select, textarea) {
+  font-size: 1rem;
+}
+
+.menu-item-quantity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 10px;
+}
+
+.menu-item-quantity-actions small {
+  color: var(--spice-muted);
+}
 .menu-suggestion:last-child {
   border-bottom: 0;
 }
 .cart-review-total {
   padding-top: 12px;
-}
-.cart-summary {
-  display: flex;
-  align-items: center;
-  gap: 11px;
 }
 .menu-empty {
   text-align: center;

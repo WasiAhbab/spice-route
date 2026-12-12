@@ -21,6 +21,42 @@ export type ModifierGroup = {
   options: ModifierOption[];
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isLabel(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isModifierOption(value: unknown): value is ModifierOption {
+  return (
+    isRecord(value) &&
+    isLabel(value.id) &&
+    isLabel(value.name) &&
+    typeof value.price === "number" &&
+    Number.isFinite(value.price) &&
+    value.price >= 0
+  );
+}
+
+function isModifierGroup(value: unknown): value is ModifierGroup {
+  return (
+    isRecord(value) &&
+    isLabel(value.id) &&
+    isLabel(value.name) &&
+    typeof value.min === "number" &&
+    Number.isInteger(value.min) &&
+    value.min >= 0 &&
+    typeof value.max === "number" &&
+    Number.isInteger(value.max) &&
+    value.max >= Math.max(1, value.min) &&
+    Array.isArray(value.options) &&
+    value.max <= value.options.length &&
+    value.options.every(isModifierOption)
+  );
+}
+
 export function readModifierGroups(value: unknown): {
   groups: ModifierGroup[];
   unreadable: boolean;
@@ -33,24 +69,22 @@ export function readModifierGroups(value: unknown): {
       return { groups: [], unreadable: true };
     }
   }
-  if (typeof source === "object" && source !== null && !Array.isArray(source)) {
-    const tree = source as Record<string, unknown>;
-    if (tree.nodeType === "ARRAY" && tree.empty === true) return { groups: [], unreadable: false };
-    source = tree.elements ?? tree.groups ?? tree.value ?? source;
+  if (isRecord(source)) {
+    if (source.nodeType === "ARRAY" && source.empty === true)
+      return { groups: [], unreadable: false };
+    source = source.elements ?? source.groups ?? source.value ?? source;
   }
   if (!Array.isArray(source)) {
     return { groups: [], unreadable: source != null && source !== "" };
   }
-  const groups: ModifierGroup[] = [];
-  let unreadable = false;
-  for (const entry of source) {
-    if (typeof entry !== "object" || entry === null || !Array.isArray(entry.options)) {
-      unreadable = true;
-      continue;
-    }
-    groups.push(entry as ModifierGroup);
-  }
-  return { groups, unreadable };
+  if (!source.every(isModifierGroup)) return { groups: [], unreadable: true };
+
+  const groupIds = new Set(source.map((group) => group.id));
+  const options = source.flatMap((group) => group.options);
+  const optionIds = new Set(options.map((option) => option.id));
+  return groupIds.size === source.length && optionIds.size === options.length
+    ? { groups: source, unreadable: false }
+    : { groups: [], unreadable: true };
 }
 
 export type OrderChoice = { group: string; name: string; price: number };

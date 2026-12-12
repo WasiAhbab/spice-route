@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ShoppingBag } from "lucide-react";
 import { ResourceDialog } from "@/features/dashboard/components/resource-dialog";
 import type { MenuOrder } from "../hooks/use-menu-order";
 import { money } from "../order-model";
 import { Quantity } from "./menu-browser";
-import { CategoryArt } from "./menu-categories";
-import { MenuPhoto } from "./menu-photo";
+import { OrderCart } from "./order-cart";
 
 export function OrderReview({
   order,
   staff = false,
   tables = [],
+  tableStatus = "ready",
+  retryTables,
   onPlaced,
   visitCode,
   orderingPaused,
@@ -24,60 +24,23 @@ export function OrderReview({
   orderingPaused?: boolean;
   rememberCode?: (code: string) => void;
   tables?: { id: string; label: string }[];
+  tableStatus?: "loading" | "error" | "ready";
+  retryTables?: () => void;
   onPlaced: (result: { order_token: string; public_token: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const waitingForTables = staff && tableStatus !== "ready";
+  const canSubmit =
+    order.pending ||
+    (!orderingPaused && !waitingForTables && order.count > 0 && !order.unavailableCount);
+
   return (
     <>
-      {(order.count > 0 || order.pending) && (
-        <div className="order-cart motion-cart">
-          <div className="order-cart-inner">
-            <div className="order-cart-content">
-              <div className="cart-summary" aria-live="polite" aria-atomic="true">
-                <span className="cart-summary-icon">
-                  <ShoppingBag size={20} aria-hidden="true" />
-                </span>
-                <div className="cart-summary-copy">
-                  <strong>Your order</strong>
-                  <small>
-                    {order.count} {order.count === 1 ? "item" : "items"}
-                  </small>
-                </div>
-                <strong key={order.total} className="cart-summary-total motion-tally">
-                  {money(order.total)}
-                </strong>
-              </div>
-              <div className="cart-preview" aria-label="Items in your order">
-                {order.lines.map((line) => (
-                  <div
-                    className="cart-preview-item"
-                    key={line.key}
-                    aria-label={`${line.quantity} × ${line.item.name}, ${money(line.unitPrice)}`}
-                  >
-                    <MenuPhoto
-                      version={line.item.photo_version}
-                      size="thumbnail"
-                      fallback={<CategoryArt name={`${line.item.name} ${line.item.category}`} />}
-                    />
-                    <span className="cart-preview-copy">
-                      <strong>{line.item.name}</strong>
-                      <small>
-                        {line.quantity} × {money(line.unitPrice)}
-                      </small>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <button disabled={orderingPaused && !order.pending} onClick={() => setOpen(true)}>
-              {order.pending ? "Check submission" : "Review order"} <ArrowRight size={17} />
-            </button>
-          </div>
-        </div>
-      )}
+      <OrderCart order={order} review={() => setOpen(true)} staff={staff} />
       {open && (
         <ResourceDialog
           close={() => setOpen(false)}
+          className="cart-dialog"
           spec={{
             title: order.pending
               ? "Check your submission"
@@ -90,8 +53,14 @@ export function OrderReview({
                 ? "Check the quantities before sending the ticket to the kitchen."
                 : "Check your items before sending them to the kitchen. Pay at the restaurant.",
             submitLabel: order.pending ? "Check submission" : staff ? "Send order" : "Place order",
+            submitDisabled: !canSubmit,
             fields: order.pending ? null : (
               <div className="cart-review">
+                {orderingPaused && (
+                  <p className="cart-stock-notice" role="status">
+                    QR ordering is paused. Your selections are saved here. Ask your waiter to order.
+                  </p>
+                )}
                 {order.unavailableCount > 0 && (
                   <div className="cart-stock-notice" role="status">
                     <span>Some selections are no longer available.</span>
@@ -100,11 +69,25 @@ export function OrderReview({
                     </button>
                   </div>
                 )}
-                {staff && tables.length > 0 && (
+                {waitingForTables && (
+                  <div className="cart-stock-notice" role="status">
+                    {tableStatus === "loading" ? (
+                      "Loading tables…"
+                    ) : (
+                      <>
+                        <span>Couldn’t load the table list.</span>
+                        <button type="button" className="secondary" onClick={retryTables}>
+                          Retry tables
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {staff && tableStatus === "ready" && (
                   <label>
                     Table
                     <select name="tableId" defaultValue="">
-                      <option value="">No table</option>
+                      <option value="">Counter order (no table)</option>
                       {tables.map((table) => (
                         <option key={table.id} value={table.id}>
                           {table.label}
@@ -140,6 +123,7 @@ export function OrderReview({
                     <Quantity
                       item={line.item}
                       count={line.quantity}
+                      addDisabled={(order.amounts[line.item.id] ?? 0) >= 50}
                       change={(delta) => order.changeLine(line, delta)}
                     />
                   </div>
