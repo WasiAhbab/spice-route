@@ -14,29 +14,42 @@ export function OrderReview({
   tableStatus = "ready",
   retryTables,
   onPlaced,
-  visitCode,
-  orderingPaused,
-  rememberCode,
+  visitKey,
+  tableLabel,
+  unavailable,
 }: {
   order: MenuOrder;
   staff?: boolean;
-  visitCode?: string;
-  orderingPaused?: boolean;
-  rememberCode?: (code: string) => void;
+  visitKey?: string;
+  tableLabel?: string;
+  unavailable?: string;
   tables?: { id: string; label: string }[];
   tableStatus?: "loading" | "error" | "ready";
   retryTables?: () => void;
-  onPlaced: (result: { order_token: string; public_token: string }) => void;
+  onPlaced: (result: { order_token: string; public_token: string; visitKey?: string }) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [reviewVisit, setReviewVisit] = useState<string>();
+  const visitChanged = reviewVisit && reviewVisit !== visitKey;
+  const blocked =
+    unavailable ||
+    (visitChanged
+      ? "This table’s visit changed. Close this review and check your items again."
+      : "");
   const waitingForTables = staff && tableStatus !== "ready";
   const canSubmit =
-    order.pending ||
-    (!orderingPaused && !waitingForTables && order.count > 0 && !order.unavailableCount);
+    order.pending || (!blocked && !waitingForTables && order.count > 0 && !order.unavailableCount);
 
   return (
     <>
-      <OrderCart order={order} review={() => setOpen(true)} staff={staff} />
+      <OrderCart
+        order={order}
+        review={() => {
+          setReviewVisit(visitKey);
+          setOpen(true);
+        }}
+        staff={staff}
+      />
       {open && (
         <ResourceDialog
           close={() => setOpen(false)}
@@ -56,9 +69,9 @@ export function OrderReview({
             submitDisabled: !canSubmit,
             fields: order.pending ? null : (
               <div className="cart-review">
-                {orderingPaused && (
+                {blocked && (
                   <p className="cart-stock-notice" role="status">
-                    QR ordering is paused. Your selections are saved here. Ask your waiter to order.
+                    {blocked}
                   </p>
                 )}
                 {order.unavailableCount > 0 && (
@@ -96,20 +109,7 @@ export function OrderReview({
                     </select>
                   </label>
                 )}
-                {!staff && (
-                  <label>
-                    Table code
-                    <input
-                      name="visitCode"
-                      inputMode="numeric"
-                      maxLength={6}
-                      pattern="[0-9]{6}"
-                      required
-                      defaultValue={visitCode}
-                      placeholder="Six digits from your waiter"
-                    />
-                  </label>
-                )}
+                {!staff && tableLabel && <strong>Ordering for {tableLabel}</strong>}
                 {order.lines.map((line) => (
                   <div className="cart-review-line" key={line.key}>
                     <div>
@@ -148,12 +148,10 @@ export function OrderReview({
                 onPlaced(await order.retryOrder());
                 return;
               }
-              const submittedCode = String(data.get("visitCode") ?? "") || undefined;
-              if (submittedCode) rememberCode?.(submittedCode);
               const result = await order.place(
                 String(data.get("note") ?? ""),
                 String(data.get("tableId") ?? "") || undefined,
-                submittedCode,
+                visitKey,
               );
               onPlaced(result);
             },

@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartFile;
@@ -27,11 +28,28 @@ class MenuPhotoController {
   private final JdbcTemplate db;
   private final AccessService access;
   private final RateLimiter limiter;
+  private final MenuService menus;
 
-  MenuPhotoController(JdbcTemplate db, AccessService access, RateLimiter limiter) {
+  MenuPhotoController(
+      JdbcTemplate db, AccessService access, RateLimiter limiter, MenuService menus) {
     this.db = db;
     this.access = access;
     this.limiter = limiter;
+    this.menus = menus;
+  }
+
+  @Transactional
+  @PostMapping(
+      path = "/api/menu/restaurants/{restaurantId}",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public Map<String, UUID> addWithPhoto(
+      @AuthenticationPrincipal AuthService.Actor actor,
+      @PathVariable UUID restaurantId,
+      @RequestPart("item") MenuService.ItemInput input,
+      @RequestPart("photo") MultipartFile photo) {
+    UUID item = menus.addItem(actor, restaurantId, input);
+    UUID version = savePhoto(actor, restaurantId, item, photo);
+    return Map.of("id", item, "photo_version", version);
   }
 
   @PostMapping(
@@ -41,7 +59,11 @@ class MenuPhotoController {
       @AuthenticationPrincipal AuthService.Actor actor,
       @PathVariable UUID item,
       @RequestParam("photo") MultipartFile upload) {
-    UUID restaurant = requireCatalogItem(actor, item);
+    return Map.of("photo_version", savePhoto(actor, requireCatalogItem(actor, item), item, upload));
+  }
+
+  private UUID savePhoto(
+      AuthService.Actor actor, UUID restaurant, UUID item, MultipartFile upload) {
     limiter.enforce("menu-photo", actor.id().toString(), 120, Duration.ofHours(1));
     if (upload.isEmpty()) throw new IllegalArgumentException("Choose a photo to upload.");
     if (upload.getSize() > 2 * 1024 * 1024) {
@@ -68,7 +90,7 @@ class MenuPhotoController {
             restaurant);
     if (changed == 0)
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Menu item not found");
-    return Map.of("photo_version", version);
+    return version;
   }
 
   @DeleteMapping("/api/menu/items/{item}/photo")

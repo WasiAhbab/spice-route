@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-function workspaceHeaders(): Record<string, string> {
+export function workspaceHeaders(): Record<string, string> {
   return typeof window !== "undefined" && window.location.pathname.startsWith("/waiter/")
     ? { "X-Workspace-Scope": "waiter" }
     : {};

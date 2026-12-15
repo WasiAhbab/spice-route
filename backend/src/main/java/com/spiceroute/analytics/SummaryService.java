@@ -62,7 +62,10 @@ public class SummaryService {
   public record Readiness(
       boolean configured, int commentCount, int responseCount, boolean rangeTooLarge) {}
 
-  public record ReportWindow(List<SavedReport> reports, Readiness readiness) {}
+  public record GuestComment(int rating, Instant createdAt, String text) {}
+
+  public record ReportWindow(
+      List<SavedReport> reports, Readiness readiness, List<GuestComment> recentComments) {}
 
   public List<SavedReport> history(AuthService.Actor actor, UUID branch) {
     analytics.checkBranch(actor, branch);
@@ -82,7 +85,13 @@ public class SummaryService {
             .map(this::view)
             .stream()
             .toList();
-    return new ReportWindow(reports, readiness);
+    var recent =
+        feedback.stream()
+            .map(row -> new GuestComment(row.rating(), row.createdAt(), redactor.redact(row)))
+            .filter(row -> redactor.meaningful(row.text()))
+            .limit(3)
+            .toList();
+    return new ReportWindow(reports, readiness, recent);
   }
 
   private SavedReport view(AiSummary summary) {

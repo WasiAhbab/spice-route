@@ -465,6 +465,11 @@
 }
 
 @media (max-width: 490px) {
+  .catalog-item-form,
+  .catalog-item-form .catalog-fields {
+    gap: 10px;
+  }
+
   .catalog-item-form .catalog-fields {
     grid-template-columns: minmax(0, 1fr);
   }

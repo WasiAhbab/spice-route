@@ -13,9 +13,37 @@
   gap: 16px 22px;
 }
 
-.table-directory-header > div {
+.table-directory-header > div:first-child {
   flex: 1 1 235px;
   min-width: 0;
+}
+
+.table-directory-header .directory-tools {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: 10px;
+}
+
+.directory-tools button[data-tutorial="table"] {
+  min-height: 48px;
+  padding-inline: 21px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #21463324;
+}
+
+.directory-setup .table-setup-content {
+  padding: clamp(16px, 2vw, 24px);
+}
+.directory-setup .table-setup h2 {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 545px) {
+  .directory-tools,
+  .directory-tools button {
+    width: 100%;
+  }
 }
 
 .table-directory-header h2 {

@@ -186,7 +186,7 @@ export function useMenuOrder(routes: Routes) {
       setPending(null);
       reported.current.clear();
       if (routes.topic) publishLiveUpdate(routes.topic);
-      return result;
+      return { ...result, visitKey: intent.payload.visitCode };
     } catch (failure) {
       if (failure instanceof ApiError && failure.status >= 400 && failure.status < 500) {
         if (failure.status === 409) menu.refresh();

@@ -9,11 +9,15 @@ import "./order.css";
 import "./styles/service-flow.css";
 
 export function TableServiceWorkspace() {
-  const { branch } = useWorkspace();
+  const { branch, session } = useWorkspace();
   return (
     <div className="service-floor service-workspace">
       <Fragment key={branch}>
-        <TableFloor branch={branch} location={<ScopeSelector />} />
+        <TableFloor
+          canShowQr={session?.role === "MANAGER"}
+          branch={branch}
+          location={<ScopeSelector />}
+        />
         {branch && <ServiceControls branch={branch} />}
       </Fragment>
     </div>

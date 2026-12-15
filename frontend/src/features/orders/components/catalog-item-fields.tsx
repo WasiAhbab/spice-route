@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DishPhotoField } from "./dish-photo-field";
 import { Clock3, Leaf } from "lucide-react";
 import { menuDietaryTags } from "../menu-dietary-tags";
 import type { CatalogItem } from "./catalog-dialogs";
@@ -169,6 +170,7 @@ export function CatalogItemFields({
         </label>
         <PrepTimeField minutes={item?.prep_minutes ?? 15} />
       </div>
+      {!item && <DishPhotoField />}
       <details
         className="catalog-extra"
         open={selectedTags.length > 0 || Boolean(item?.description) || undefined}

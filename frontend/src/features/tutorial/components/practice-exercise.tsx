@@ -18,7 +18,7 @@ export function PracticeExercise({
 }) {
   const { bn, t, number } = questCopy(language);
   const [attempt, setAttempt] = useState<
-    { field: "price" | "empty" | "code" | "email" } | { choice: number }
+    { field: "price" | "empty" | "email" } | { choice: number }
   >();
   const [phase, setPhase] = useState(0);
   const [rating, setRating] = useState(0);
@@ -35,8 +35,6 @@ export function PracticeExercise({
       (exercise.format === "price" && (!Number.isFinite(Number(numeric)) || Number(numeric) <= 0))
     ) {
       setAttempt({ field: exercise.format === "price" ? "price" : "empty" });
-    } else if (exercise.format === "code" && numeric !== normalizeQuestDigits(exercise.example)) {
-      setAttempt({ field: "code" });
     } else if (step.id === "practice-email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input)) {
       setAttempt({ field: "email" });
     } else {
@@ -113,13 +111,7 @@ export function PracticeExercise({
                   maxLength={120}
                   placeholder={exercise.example}
                   type={step.id === "practice-email" ? "email" : "text"}
-                  inputMode={
-                    exercise.format === "code"
-                      ? "numeric"
-                      : exercise.format === "price"
-                        ? "decimal"
-                        : undefined
-                  }
+                  inputMode={exercise.format === "price" ? "decimal" : undefined}
                   autoComplete="off"
                   onChange={(event) => {
                     setValue(event.target.value);
@@ -177,17 +169,13 @@ export function PracticeExercise({
               {"choice" in attempt && exercise.kind === "choices"
                 ? (exercise.options[attempt.choice].hint ?? t("Try another action."))
                 : "field" in attempt && exercise.kind === "field"
-                  ? attempt.field === "code"
-                    ? bn
-                      ? `অনুশীলনের টেবিল কোড ব্যবহার করুন · ${exercise.example}`
-                      : `Use the code for the practice table: ${exercise.example}.`
-                    : t(
-                        attempt.field === "price"
-                          ? "Enter an amount above zero."
-                          : attempt.field === "email"
-                            ? "Enter an email address or use the sample."
-                            : "Enter a value or use the sample.",
-                      )
+                  ? t(
+                      attempt.field === "price"
+                        ? "Enter an amount above zero."
+                        : attempt.field === "email"
+                          ? "Enter an email address or use the sample."
+                          : "Enter a value or use the sample.",
+                    )
                   : t("Try another action.")}
             </p>
           )}

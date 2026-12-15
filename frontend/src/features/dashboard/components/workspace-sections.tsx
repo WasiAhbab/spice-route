@@ -65,6 +65,7 @@ export function TableSection() {
     <>
       <ScopeSelector />
       <TablePanel
+        canShowQr={w.session?.role === "MANAGER"}
         key={w.branch}
         tables={query.data ?? []}
         branch={w.branch}

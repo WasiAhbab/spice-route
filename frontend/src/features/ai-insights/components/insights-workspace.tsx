@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, CalendarDays, FileClock, FileText, History, Sparkles } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  MessageSquareText,
+  Star,
+  CalendarDays,
+  FileClock,
+  FileText,
+  History,
+  Sparkles,
+} from "lucide-react";
 import { useWorkspace, useWorkspaceQuery } from "@/features/dashboard/hooks/workspace-context";
 import { ScopeSelector } from "@/features/dashboard/components/scope-selector";
 import { DateRange } from "@/features/dashboard/components/date-range";
@@ -20,7 +30,41 @@ type SavedReport = {
   to: string | null;
   report: Report;
 };
-type Latest = { reports: SavedReport[]; readiness?: Readiness };
+type GuestComment = { rating: number; createdAt: string; text: string };
+type Latest = { reports: SavedReport[]; readiness?: Readiness; recentComments?: GuestComment[] };
+
+function RecentFeedback({ comments }: { comments: GuestComment[] }) {
+  return (
+    <section className="panel insights-comments" aria-labelledby="recent-comments">
+      <header>
+        <div className="insights-section-heading">
+          <MessageSquareText size={20} aria-hidden="true" />
+          <h2 id="recent-comments">Latest guest comments</h2>
+        </div>
+        <Link href="/dashboard/feedback">
+          Guest feedback <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
+      </header>
+      {comments.length ? (
+        <ul>
+          {comments.map(({ text, rating, createdAt }, index) => (
+            <li key={createdAt + index}>
+              <div>
+                <strong>
+                  <Star size={14} fill="currentColor" aria-hidden="true" /> {rating}/5
+                </strong>
+                <time dateTime={createdAt}>{savedTime.format(new Date(createdAt))}</time>
+              </div>
+              <blockquote dir="auto">{text}</blockquote>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted">No written feedback to show for these dates.</p>
+      )}
+    </section>
+  );
+}
 
 const savedTime = new Intl.DateTimeFormat("en-BD", {
   timeZone: "Asia/Dhaka",
@@ -110,6 +154,7 @@ export function InsightsWorkspace() {
           <DateRange {...dates} />
         </div>
       </section>
+      {latest.data?.recentComments && <RecentFeedback comments={latest.data.recentComments} />}
       <div className="insights-overview-grid">
         <AiInsightsPanel
           busy={!!busyScope}

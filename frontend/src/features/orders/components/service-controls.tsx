@@ -55,7 +55,7 @@ export function ServiceControls({ branch }: { branch: string }) {
     setDialog({
       title: paused ? "Resume QR ordering?" : "Pause QR ordering?",
       description: paused
-        ? "Guests with an active table code can send new orders again."
+        ? "Guests at open tables can send new orders again."
         : "Guests can browse the menu. Waiters and the kitchen can continue handling orders.",
       submitLabel: paused ? "Resume QR orders" : "Pause QR orders",
       fields: paused ? undefined : (

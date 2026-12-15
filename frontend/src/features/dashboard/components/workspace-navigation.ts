@@ -79,7 +79,7 @@ export const workspaceNavigation: Group[] = [
         label: "Tables & QR",
         path: "/dashboard/tables",
         Icon: QrCode,
-        description: "Set up tables and print codes for guest ordering.",
+        description: "Set up tables and manage guest ordering by branch.",
       },
       {
         label: "Staff & service",

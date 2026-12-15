@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Download, Copy, Printer, ExternalLink, X, Share2 } from "lucide-react";
+import { workspaceHeaders } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import type { TableRow } from "@/features/dashboard/types";
 
@@ -31,7 +32,12 @@ export function QrPreviewDialog({ table, branch, close }: Props) {
     setAsset(null);
     setError("");
     setBusy(true);
-    fetch(path, { credentials: "same-origin", cache: "no-store", signal: controller.signal })
+    fetch(path, {
+      headers: workspaceHeaders(),
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then(async (r) => {
         if (!r.ok) throw new Error(`Could not prepare QR code (${r.status})`);
         const blob = await r.blob();
@@ -99,7 +105,7 @@ export function QrPreviewDialog({ table, branch, close }: Props) {
           <X size={20} />
         </button>
       </div>
-      <p className="muted">Preview first. Download, print or share only when you choose.</p>
+      <p className="muted">Open a visit in Table service before guests order.</p>
       {busy && <p role="status">Preparing printable QR codes…</p>}
       {error && (
         <p role="alert">
@@ -156,7 +162,7 @@ export function QrPreviewDialog({ table, branch, close }: Props) {
           </div>
           <p className="muted">
             <small>
-              Your browser controls the download location. This preview uses the current table code.
+              Your browser controls the download location. Guests scan once. No typing needed.
             </small>
           </p>
         </>

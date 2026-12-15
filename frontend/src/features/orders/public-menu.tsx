@@ -9,6 +9,7 @@ import { useMenuOrder } from "./hooks/use-menu-order";
 import { MenuBrowser } from "./components/menu-browser";
 import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { OrderReview } from "./components/order-review";
+import { saveGuestReceipt } from "./guest-receipts";
 import { GuestTableCheck } from "./components/guest-table-check";
 import { tableName } from "./order-model";
 import "./order.css";
@@ -25,33 +26,26 @@ export function PublicMenu() {
 function TableMenu({ token }: { token: string }) {
   const router = useRouter();
   const [table, setTable] = useState<TableInfo>();
-  const [code, setCode] = useState("");
-  const codeKey = `spice:visit-code:${token}`;
   const path = `/public/menu/${token}`;
-  const service = useLiveResource<{ qr_orders_paused: boolean; qr_pause_message: string }>(
-    path + "/service",
-    {
-      interval: 8_000,
-      topic: "table-ordering",
-    },
-  );
-  useEffect(() => {
-    try {
-      setCode(sessionStorage.getItem(codeKey) ?? "");
-    } catch {
-      /* Storage may be unavailable. */
-    }
-  }, [codeKey]);
+  const service = useLiveResource<{
+    qr_orders_paused: boolean;
+    qr_pause_message: string;
+    order_key: string | null;
+  }>(path + "/service", {
+    interval: 8_000,
+    topic: "table-ordering",
+  });
+  const visitKey = service.data?.order_key;
+  const unavailable = service.data?.qr_orders_paused
+    ? service.data.qr_pause_message || "Guest ordering is paused. Please ask your waiter to order."
+    : service.error
+      ? "We couldn’t check this table. Reconnect and try again."
+      : !service.data
+        ? "Checking your table…"
+        : !visitKey
+          ? "You can browse now. Ask your waiter to open this table before you order."
+          : "";
 
-  function rememberCode(value: string) {
-    setCode(value);
-    try {
-      if (value.length === 6) sessionStorage.setItem(codeKey, value);
-      else sessionStorage.removeItem(codeKey);
-    } catch {
-      /* The active page can still use the code. */
-    }
-  }
   const order = useMenuOrder({
     menu: path + "?includeOutOfStock=true",
     submit: `/public/orders/table/${token}`,
@@ -94,27 +88,27 @@ function TableMenu({ token }: { token: string }) {
           <div className="menu-page-guide">
             <PageCoach role="GUEST" inline autoOpen={false} />
           </div>
-          {service.data?.qr_orders_paused && (
-            <p className="order-panel" role="status">
-              {service.data.qr_pause_message ||
-                "QR ordering is paused. Please ask your waiter to order."}
-            </p>
+          {unavailable && (
+            <div className="order-panel" role="status">
+              {unavailable}{" "}
+              {(service.error || (service.data && !visitKey)) && (
+                <button className="secondary" type="button" onClick={service.refresh}>
+                  Check again
+                </button>
+              )}
+            </div>
           )}
-          <GuestTableCheck token={token} code={code} setCode={rememberCode} />
+          {visitKey && <GuestTableCheck key={visitKey} token={token} visitKey={visitKey} />}
           <MenuBrowser order={order} />
         </div>
       </div>
       <OrderReview
         order={order}
-        orderingPaused={service.data?.qr_orders_paused}
-        visitCode={code}
-        rememberCode={rememberCode}
+        unavailable={unavailable}
+        visitKey={visitKey ?? undefined}
+        tableLabel={table && tableName(table.label)}
         onPlaced={(result) => {
-          try {
-            sessionStorage.setItem(`spice:order-menu:${result.public_token}`, token);
-          } catch {
-            /* Guests can return to the menu using the printed QR. */
-          }
+          saveGuestReceipt(token, result.public_token, result.visitKey);
           router.push(`/order/${result.public_token}`);
         }}
       />

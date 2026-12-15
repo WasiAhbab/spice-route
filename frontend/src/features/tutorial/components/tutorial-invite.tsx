@@ -4,16 +4,11 @@ import Link from "next/link";
 import { ArrowUpRight, Compass, Play, Sparkles } from "lucide-react";
 import { questCopy } from "../locale";
 import { useTutorialProgress } from "../progress";
-import { GuideEmblem, GuidePortrait } from "./guide-art";
+import { GuideEmblem } from "./guide-art";
 import { QuestLanguageToggle } from "./quest-language-toggle";
 import "../styles/tutorial.css";
 import "../styles/quest.css";
 import "../styles/quest-experience.css";
-
-const speakers = {
-  Cooky: "I’ll take you from the first ticket to the ready plate.",
-  Gingy: "I’ll show you how the floor, team, and guests fit together.",
-} as const;
 
 export function TutorialInviteLink() {
   const { language } = useTutorialProgress();
@@ -26,7 +21,7 @@ export function TutorialInviteLink() {
       lang={language}
       data-quest-locale={language}
     >
-      <Compass size={16} aria-hidden="true" /> {t("Explore Spice Quest")}
+      <Compass size={16} aria-hidden="true" /> {t("Explore the restaurant guide")}
     </a>
   );
 }
@@ -50,30 +45,21 @@ export function TutorialInvite() {
           </p>
           <QuestLanguageToggle language={language} />
         </div>
-        <h2 id="quest-invite-title">{t("Learn the restaurant, one quest at a time.")}</h2>
+        <h2 id="quest-invite-title">{t("Learn to run a shift, step by step.")}</h2>
         <p>
           {t(
             "Set your first table, send an order to the kitchen, and see service through to the guest’s review.",
           )}
         </p>
-        <div className="quest-invite-guides">
-          {(["Cooky", "Gingy"] as const).map((speaker) => (
-            <div key={speaker}>
-              {mascots && <GuidePortrait speaker={speaker} />}
-              <p>
-                <strong>{t(speaker)}</strong>
-                {t(speakers[speaker])}
-              </p>
-            </div>
-          ))}
-        </div>
         <div className="quest-invite-actions">
           <Link className="quest-invite-play" href={introSeen ? "/tutorial#practice" : "/tutorial"}>
             <Play size={18} aria-hidden="true" />{" "}
-            {t(introSeen ? "Continue my quest" : "Play Spice Quest")}{" "}
+            {t(introSeen ? "Continue practice" : "Open restaurant guide")}{" "}
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
-          <small>{t("Try a practice shift with sample data")}</small>
+          <Link className="quest-invite-jump" href="/tutorial#lessons">
+            {t("FAQ")} <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
       </div>
       {mascots && (

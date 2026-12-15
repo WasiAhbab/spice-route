@@ -57,35 +57,72 @@ public class TableVisitService {
             () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Table is unavailable"));
   }
 
+  // Keep previously submitted six-digit requests replayable during the transition.
+  UUID orderVisit(Table table, String key) {
+    if (legacyCode(key)) return guestVisit(table, key);
+    return db
+        .queryForList(
+            "SELECT id FROM table_visits WHERE table_id=? AND order_key::text=? AND closed_at IS NULL",
+            UUID.class,
+            table.id(),
+            key)
+        .stream()
+        .findFirst()
+        .orElseThrow(() ->
+            new ResponseStatusException(
+                HttpStatus.GONE,
+                "This visit has ended. Ask your waiter to open the table, then scan again."));
+  }
+
+  private boolean legacyCode(String code) {
+    return code != null && code.matches("[0-9]{6}");
+  }
+
   UUID guestVisit(Table table, String code) {
-    if (code != null && code.matches("[0-9]{6}")) {
-      var visits =
-          db.queryForList(
-              "SELECT id,closed_at FROM table_visits WHERE table_id=? AND code=?",
+    // A menu link is public. Only a receipt accepted by the kitchen grants check access.
+    if (!legacyCode(code)) {
+      return db
+          .queryForList(
+              """
+              SELECT v.id FROM table_visits v JOIN restaurant_orders o ON o.visit_id=v.id
+              WHERE v.table_id=? AND v.closed_at IS NULL AND o.public_token::text=?
+                AND o.source='QR' AND o.status NOT IN ('NEW','CANCELLED')
+              """,
+              UUID.class,
               table.id(),
-              code);
-      if (!visits.isEmpty()) {
-        var match = visits.getFirst();
-        if (match.get("closed_at") != null) {
-          throw new ResponseStatusException(
-              HttpStatus.GONE, "This visit is closed. Ask staff for the new table code.");
-        }
-        return (UUID) match.get("id");
+              code)
+          .stream()
+          .findFirst()
+          .orElseThrow(() ->
+              new ResponseStatusException(
+                  HttpStatus.FORBIDDEN,
+                  "Use a confirmed order from this visit to open the check."));
+    }
+    var visits =
+        db.queryForList(
+            "SELECT id,closed_at FROM table_visits WHERE table_id=? AND code=?", table.id(), code);
+    if (!visits.isEmpty()) {
+      var match = visits.getFirst();
+      if (match.get("closed_at") != null) {
+        throw new ResponseStatusException(
+            HttpStatus.GONE, "This visit is closed. Scan the table again for a new visit.");
       }
+      return (UUID) match.get("id");
     }
     throw new ResponseStatusException(
-        HttpStatus.FORBIDDEN, "Ask your waiter for the current six-digit table code.");
+        HttpStatus.FORBIDDEN, "This visit is unavailable. Scan the table again.");
   }
 
   boolean matchesCode(UUID visit, String code) {
-    if (code == null || !code.matches("[0-9]{6}")) return false;
+    if (code == null) return false;
     return Boolean.TRUE.equals(
         db.queryForObject(
             """
-            SELECT EXISTS (SELECT 1 FROM table_visits WHERE id=? AND code=?)
+            SELECT EXISTS (SELECT 1 FROM table_visits WHERE id=? AND (code=? OR order_key::text=?))
             """,
             Boolean.class,
             visit,
+            code,
             code));
   }
 
@@ -112,8 +149,10 @@ public class TableVisitService {
     return db
         .queryForList(
             """
-            SELECT b.qr_orders_paused,b.qr_pause_message FROM restaurant_tables t
-            JOIN usable_tables u ON u.id=t.id JOIN branches b ON b.id=t.branch_id WHERE t.active AND t.token=?
+            SELECT b.qr_orders_paused,b.qr_pause_message,v.order_key FROM restaurant_tables t
+            JOIN usable_tables u ON u.id=t.id JOIN branches b ON b.id=t.branch_id
+            LEFT JOIN table_visits v ON v.table_id=t.id AND v.closed_at IS NULL
+            WHERE t.active AND t.token=?
             """,
             token)
         .stream()
@@ -212,7 +251,8 @@ public class TableVisitService {
     access.branch(actor, branch);
     return db.queryForList(
         """
-        SELECT t.id,t.label,v.id AS visit_id,v.code,v.opened_at,v.bill_requested_at,v.service_requested_at,
+        SELECT t.id,t.label,v.id AS visit_id,v.opened_at,v.bill_requested_at,v.service_requested_at,
+               (t.active AND usable.id IS NOT NULL) AS qr_available,
                coalesce(o.total,0) AS total,coalesce(o.open_tickets,0) AS open_tickets,recent.id AS closed_split_id
         FROM restaurant_tables t LEFT JOIN usable_tables usable ON usable.id=t.id
         LEFT JOIN table_visits v ON v.table_id=t.id AND v.closed_at IS NULL

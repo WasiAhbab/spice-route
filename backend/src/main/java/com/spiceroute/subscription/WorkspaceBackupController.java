@@ -90,7 +90,7 @@ public class WorkspaceBackupController {
           out,
           "tableVisits",
           """
-          SELECT (to_jsonb(v)-'code')::text FROM table_visits v
+          SELECT (to_jsonb(v)-'code'-'order_key')::text FROM table_visits v
           JOIN branches b ON b.id=v.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?
           """,
           owner);

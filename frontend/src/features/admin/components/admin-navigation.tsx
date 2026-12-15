@@ -52,7 +52,7 @@ export const adminSections = {
   },
   settings: {
     label: "Settings",
-    description: "Manage your administrator profile, password, and Spice Quest preferences.",
+    description: "Manage your administrator profile, password, and Restaurant guide preferences.",
     Icon: Settings2,
   },
 } as const;

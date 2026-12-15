@@ -16,7 +16,7 @@ import type { TableRow } from "../types";
 type Props = {
   table: TableRow;
   busy: boolean;
-  onQr: () => void;
+  onQr?: () => void;
   onRename: () => void;
   onToggle: () => void;
   onRotate: () => void;
@@ -109,11 +109,11 @@ export function TableDirectoryCard({ table, busy, onQr, onRename, onToggle, onRo
       </div>
 
       <div className="table-card-footer">
-        {table.active ? (
+        {table.active && onQr ? (
           <button type="button" className="table-card-primary" disabled={busy} onClick={onQr}>
             <QrCode size={17} aria-hidden="true" /> View QR
           </button>
-        ) : (
+        ) : !table.active ? (
           <button
             type="button"
             className="secondary table-card-primary"
@@ -121,6 +121,10 @@ export function TableDirectoryCard({ table, busy, onQr, onRename, onToggle, onRo
             onClick={onToggle}
           >
             <Power size={17} aria-hidden="true" /> Enable table
+          </button>
+        ) : (
+          <button className="secondary" type="button" disabled={busy} onClick={onRename}>
+            <Pencil size={16} aria-hidden="true" /> Rename
           </button>
         )}
         {table.active && table.token && (
@@ -157,9 +161,11 @@ export function TableDirectoryCard({ table, busy, onQr, onRename, onToggle, onRo
           </button>
           {expanded && (
             <div className="table-card-options" id={actionsId} ref={menu}>
-              <button type="button" onClick={() => run(onRename)}>
-                <Pencil size={16} aria-hidden="true" /> Rename table
-              </button>
+              {(onQr || !table.active) && (
+                <button type="button" onClick={() => run(onRename)}>
+                  <Pencil size={16} aria-hidden="true" /> Rename table
+                </button>
+              )}
               {table.active && table.token && (
                 <a
                   href={`/feedback/${table.token}/preview`}
@@ -176,9 +182,11 @@ export function TableDirectoryCard({ table, busy, onQr, onRename, onToggle, onRo
                   <Power size={16} aria-hidden="true" /> Disable table
                 </button>
               )}
-              <button type="button" onClick={() => run(onRotate)}>
-                <RefreshCw size={16} aria-hidden="true" /> Regenerate QR
-              </button>
+              {onQr && (
+                <button type="button" onClick={() => run(onRotate)}>
+                  <RefreshCw size={16} aria-hidden="true" /> Regenerate QR
+                </button>
+              )}
             </div>
           )}
         </div>

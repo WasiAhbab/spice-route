@@ -1,0 +1,281 @@
+.guide-intro {
+  padding: clamp(14px, 3vw, 26px);
+  margin-bottom: 20px;
+  border: 1px solid #c5d4be;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at top right, #ffedcb, transparent 52%),
+    linear-gradient(120deg, #e4f0df, #fffdf6);
+  color: #193e2f;
+  box-shadow: 0 6px 24px #21382a0c;
+}
+
+.guide-intro header,
+.guide-intro strong,
+.guide-intro-actions,
+.guide-actions,
+.guide-summary,
+.guide-done {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.guide-intro strong {
+  margin-right: auto;
+}
+.guide-intro h2 {
+  margin: 14px 0 6px;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+}
+.guide-intro p {
+  max-width: 62ch;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+.guide-intro .guide-dismiss {
+  min-height: 40px;
+  width: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.guide-intro .guide-dismiss:hover {
+  background: #18352712;
+}
+.guide-intro-actions button {
+  min-height: 44px;
+}
+.guide-intro-actions small {
+  color: #48604d;
+}
+
+.tutorial-coach > .tutorial-coach-tabs {
+  flex: none;
+  margin: 10px 12px;
+}
+.tutorial-coach-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.guide-progress {
+  flex: none;
+  width: calc(100% - 28px);
+  height: 5px;
+  margin: 0 auto;
+  border: 0;
+  border-radius: 8px;
+  background: #edeadd;
+  accent-color: #347452;
+  overflow: hidden;
+}
+.guide-progress::-webkit-progress-bar {
+  background: #edeadd;
+}
+.guide-progress::-webkit-progress-value {
+  background: #347452;
+  transition: width 240ms ease;
+}
+.tutorial-coach .tutorial-topic {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-lesson {
+  display: grid;
+  gap: 11px;
+  overflow-wrap: anywhere;
+}
+.guide-lesson h3,
+.guide-lesson p,
+.guide-steps,
+.guide-list {
+  margin: 0;
+}
+.guide-lesson h3 {
+  font:
+    620 1.35rem/1.2 var(--font-display),
+    Georgia,
+    serif;
+}
+.guide-lesson p,
+.guide-steps {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.guide-lesson small {
+  color: var(--tutorial-soft);
+}
+.guide-lesson .guide-tips {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  text-align: start;
+  padding: 8px 12px;
+  border: 1px solid #eed6a5;
+  border-radius: 10px;
+  background: #fff4da;
+  color: #69420d;
+  box-shadow: none;
+}
+.guide-lesson .guide-tips:hover {
+  background: #ffedbd;
+}
+.guide-tips svg {
+  margin-left: auto;
+  transition: transform 0.18s;
+}
+.guide-tips[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.guide-steps {
+  padding-left: 1.6rem;
+}
+.guide-steps li + li {
+  margin-top: 7px;
+}
+.guide-issue,
+.guide-done {
+  padding: 10px;
+  border-radius: 10px;
+}
+.guide-issue {
+  color: #903d26;
+  background: #fff0e3;
+}
+.guide-done,
+.guide-summary {
+  color: #245338;
+  background: #e7f3e5;
+}
+.guide-summary {
+  padding: 12px 14px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.guide-actions > button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+.tutorial-coach .guide-list {
+  list-style: none;
+  padding: 0;
+}
+.guide-list h3 {
+  font:
+    700 0.8rem/1.35 var(--font-body),
+    sans-serif;
+  color: var(--tutorial-soft);
+  margin: 16px 8px 5px;
+}
+.guide-list li:first-child h3 {
+  margin-top: 2px;
+}
+.guide-list li > :is(button, a),
+.tutorial-coach .guide-next {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  margin: 0;
+  min-height: 44px;
+  width: 100%;
+  font-size: 0.88rem;
+  font-weight: 630;
+  line-height: 1.35;
+  text-align: start;
+  color: var(--tutorial-ink);
+  background: transparent;
+  text-decoration: none;
+  box-shadow: none;
+}
+.guide-list li > :is(button, a):hover {
+  background: #f4f2e9;
+}
+.guide-list span,
+.guide-next span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guide-list li[data-done="true"] span {
+  text-decoration: line-through;
+  color: #546854;
+  font-weight: 480;
+}
+.guide-list li[data-done="true"] svg:first-child {
+  color: #227046;
+  stroke-width: 3;
+}
+.guide-list li[aria-current="step"] > :is(button, a) {
+  background: #e4efde;
+  border-color: #afc8a8;
+  color: #153e2b;
+}
+.guide-list li[aria-current="step"] small {
+  color: #fff;
+  background: #25583f;
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+.tutorial-coach .guide-next {
+  flex: none;
+  background: #20503a;
+  color: #fffdf4;
+  padding: 12px 17px;
+  border-radius: 0;
+}
+.tutorial-coach .guide-next:hover {
+  background: #153b2b;
+}
+.guide-next small {
+  display: block;
+  color: #ffe2a7;
+  margin-bottom: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guide-steps,
+  .guide-done,
+  .guide-list li[aria-current="step"] {
+    animation: tutorial-arrive 0.21s ease-out;
+  }
+}
+@media (max-width: 400px) {
+  .guide-intro strong {
+    flex-basis: 100%;
+  }
+  .guide-intro .guide-dismiss {
+    margin-left: auto;
+  }
+  .tutorial-widget .tutorial-coach-tabs button svg {
+    display: none;
+  }
+  .tutorial-coach .quest-coach-title h2 {
+    font-size: 1rem;
+  }
+}
+@media (max-height: 480px) {
+  .tutorial-widget .tutorial-coach[data-size] {
+    --coach-height: calc(100dvh - 40px);
+  }
+  .tutorial-widget[data-floating="true"] .tutorial-coach[data-size] {
+    --coach-height: calc(100dvh - 78px);
+  }
+  .tutorial-coach .tutorial-coach-head {
+    min-height: 44px;
+    padding-block: 2px;
+  }
+  .tutorial-coach > .tutorial-coach-tabs {
+    margin-block: 4px;
+  }
+  .tutorial-coach .guide-next {
+    padding-block: 6px;
+  }
+}

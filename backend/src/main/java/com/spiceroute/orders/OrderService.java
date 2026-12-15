@@ -145,7 +145,7 @@ public class OrderService {
     if (scope.table() != null) {
       visit =
           scope.guest()
-              ? visits.guestVisit(scope.table(), request.visitCode())
+              ? visits.orderVisit(scope.table(), request.visitCode())
               : visits.openLocked(scope.table(), scope.actor());
     }
     var lines = pricing.price(scope.branch(), request);

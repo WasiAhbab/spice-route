@@ -90,8 +90,11 @@ public class SecurityConfig {
                 .hasRole("ADMIN")
                 .requestMatchers("/api/manage/subscription/**")
                 .hasRole("OWNER")
-                .requestMatchers(
-                    "/api/manage/**", "/api/analytics/**", "/api/qr/**", "/api/menu/**")
+                .requestMatchers(HttpMethod.GET, "/api/qr/table/*")
+                .hasAnyRole("MANAGER", "WAITER")
+                .requestMatchers(HttpMethod.GET, "/api/qr/branch/*")
+                .hasRole("MANAGER")
+                .requestMatchers("/api/manage/**", "/api/analytics/**", "/api/menu/**")
                 .hasAnyRole("OWNER", "MANAGER")
                 .requestMatchers("/api/staff/**")
                 .hasAnyRole("OWNER", "MANAGER")

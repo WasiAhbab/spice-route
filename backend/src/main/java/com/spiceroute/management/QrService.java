@@ -38,7 +38,9 @@ public class QrService {
 
   public byte[] table(AuthService.Actor actor, UUID tableId) throws Exception {
     access.table(actor, tableId);
-    return png(tables.findById(tableId).orElseThrow().getToken());
+    DiningTable table = tables.findById(tableId).orElseThrow();
+    if (!table.isActive()) throw new IllegalArgumentException("Enable this table first.");
+    return png(table.getToken());
   }
 
   public byte[] branch(AuthService.Actor actor, UUID branchId) throws Exception {

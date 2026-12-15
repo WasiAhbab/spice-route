@@ -16,11 +16,13 @@ const postActions: Record<string, string> = {
 function guideAction(path: string, method: string, body: unknown) {
   if (method !== "POST" && method !== "PATCH") return;
   const [route] = path.split("?", 1);
+  const waiter = typeof window !== "undefined" && window.location.pathname.startsWith("/waiter/");
   let id: string | undefined;
   if (method === "POST") {
     if (Object.hasOwn(postActions, route)) id = postActions[route];
     else if (/^\/menu\/restaurants\/[^/]+$/.test(route)) id = "menu";
-    else if (/^\/orders\/branches\/[^/]+\/visits\/[^/]+$/.test(route)) id = "visit";
+    else if (/^\/orders\/branches\/[^/]+\/visits\/[^/]+$/.test(route))
+      id = waiter ? "waiter-visit" : "visit";
     else if (/^\/orders\/branches\/[^/]+$/.test(route)) id = "waiter-order";
     else if (/^\/public\/orders\/table\/[^/]+$/.test(route)) id = "guest-menu";
     else if (/^\/public\/feedback\/order\/[^/]+$/.test(route)) id = "guest-review";
@@ -30,12 +32,7 @@ function guideAction(path: string, method: string, body: unknown) {
   } else if (body && typeof body === "object") {
     if (/^\/orders\/[^/]+\/status$/.test(route) && "status" in body) {
       if (body.status === "READY") id = "kitchen";
-      if (
-        body.status === "SERVED" &&
-        typeof window !== "undefined" &&
-        window.location.pathname.startsWith("/waiter/")
-      )
-        id = "waiter-queue";
+      if (body.status === "SERVED" && waiter) id = "waiter-queue";
     }
     if (
       /^\/orders\/branches\/[^/]+\/visits\/[^/]+\/[^/]+$/.test(route) &&

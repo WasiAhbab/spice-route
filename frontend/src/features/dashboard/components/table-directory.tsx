@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useRef } from "react";
-import { FileText, LayoutGrid, Search, SearchX, X } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { FileText, LayoutGrid, Plus, Search, SearchX, X } from "lucide-react";
 import type { TableRow } from "../types";
 import { TableDirectoryCard } from "./table-directory-card";
 import "../styles/table-directory.css";
@@ -27,8 +27,9 @@ type Props = {
   filters: TableFilters;
   onFilter: (filters: TableFilters) => void;
   onRetry: () => void;
-  onSheet: () => void;
-  onQr: (table: TableRow) => void;
+  setup: ReactNode;
+  onSheet?: () => void;
+  onQr?: (table: TableRow) => void;
   onRename: (table: TableRow) => void;
   onToggle: (table: TableRow) => void;
   onRotate: (table: TableRow) => void;
@@ -44,12 +45,15 @@ export function TableDirectory({
   filters,
   onFilter,
   onRetry,
+  setup,
   onSheet,
   onQr,
   onRename,
   onToggle,
   onRotate,
 }: Props) {
+  const setupId = useId();
+  const [adding, setAdding] = useState(false);
   const headingId = useId();
   const searchField = useRef<HTMLInputElement>(null);
   const search = filters.search.trim().toLocaleLowerCase();
@@ -76,13 +80,36 @@ export function TableDirectory({
           <h2 id={headingId}>Table directory</h2>
           <p>
             {branchName
-              ? `Manage guest menus and QR codes for ${branchName}.`
-              : "Manage guest menus and table QR codes."}
+              ? `${enabled} of ${tables.length} tables enabled at ${branchName}`
+              : "Choose a branch to manage tables."}
           </p>
         </div>
-        <button type="button" className="secondary" disabled={busy || !enabled} onClick={onSheet}>
-          <FileText size={17} aria-hidden="true" /> View QR sheet
-        </button>
+        <div className="directory-tools">
+          {onSheet && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || !enabled}
+              onClick={onSheet}
+            >
+              <FileText size={17} aria-hidden="true" /> View QR sheet
+            </button>
+          )}
+          <button
+            type="button"
+            data-tutorial="table"
+            disabled={busy || !branch}
+            aria-controls={setupId}
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+          >
+            {adding ? <X size={19} aria-hidden="true" /> : <Plus size={19} aria-hidden="true" />}
+            {adding ? "Hide form" : "Add table"}
+          </button>
+        </div>
+      </div>
+      <div id={setupId} hidden={!adding} className="directory-setup">
+        {setup}
       </div>
 
       {tables.length > 0 && (
@@ -146,7 +173,7 @@ export function TableDirectory({
                 key={table.id}
                 table={table}
                 busy={busy}
-                onQr={() => onQr(table)}
+                onQr={onQr ? () => onQr(table) : undefined}
                 onRename={() => onRename(table)}
                 onToggle={() => onToggle(table)}
                 onRotate={() => onRotate(table)}
@@ -173,7 +200,7 @@ export function TableDirectory({
                 ? "Select a branch to see its tables."
                 : narrowed
                   ? "Try a different label or status."
-                  : "Add your first table above to get its menu QR code."}
+                  : "Select Add table to set up your first seat."}
             </p>
             {narrowed && (
               <button type="button" className="secondary" onClick={() => reset(allTables)}>

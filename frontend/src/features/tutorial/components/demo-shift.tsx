@@ -143,7 +143,7 @@ export function DemoShift({
           {!embedded && (
             <p className="tutorial-eyebrow">
               <ChefHat size={18} aria-hidden="true" />{" "}
-              {bangla ? "স্পাইস কোয়েস্ট অনুশীলন" : "Spice Quest practice"}
+              {bangla ? "রেস্তোরাঁ গাইড অনুশীলন" : "Restaurant guide practice"}
             </p>
           )}
           <h2 id="demo-shift-title" ref={heading} tabIndex={-1}>

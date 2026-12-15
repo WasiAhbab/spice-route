@@ -61,7 +61,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   }
   const page = currentWorkspacePage(path);
   const PageIcon = page?.Icon;
-  const menuPage = path === "/dashboard/menu";
   if (!session || !ready) {
     return (
       <main className="center">
@@ -127,20 +126,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </div>
           <div className="route-header-actions">
             <span className="route-role">{session.role.toLowerCase()}</span>
-            {!menuPage && (
-              <PageCoach
-                role={session.role}
-                accountId={session.id}
-                setup={{
-                  hasRestaurant: overview.restaurants.some(
-                    (item) => !item.archived && item.active !== false,
-                  ),
-                  hasBranch: overview.branches.some(
-                    (item) => !item.archived && item.active !== false,
-                  ),
-                }}
-              />
-            )}
+            <PageCoach
+              role={session.role}
+              accountId={session.id}
+              setup={{
+                hasRestaurant: overview.restaurants.some(
+                  (item) => !item.archived && item.active !== false,
+                ),
+                hasBranch: overview.branches.some(
+                  (item) => !item.archived && item.active !== false,
+                ),
+              }}
+            />
           </div>
         </header>
         <div className="route-content">
@@ -157,12 +154,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               )}
             </div>
           )}
-          {menuPage && (
-            <div className="menu-page-guide">
-              <PageCoach role={session.role} accountId={session.id} inline />
-            </div>
-          )}
-          {path !== "/dashboard" && <QuestInvitation accountId={session.id} />}
+          {path === "/dashboard" && <QuestInvitation accountId={session.id} role={session.role} />}
           <LifecycleBanner />
           {children}
         </div>

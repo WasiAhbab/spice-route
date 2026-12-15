@@ -12,7 +12,7 @@ export type PracticeStep = {
   exercise:
     | { kind: "choices"; options: readonly Choice[]; answer: number }
     | { kind: "actions"; labels: readonly string[]; states: readonly string[] }
-    | { kind: "field"; label: string; example: string; button: string; format?: "code" | "price" }
+    | { kind: "field"; label: string; example: string; button: string; format?: "price" }
     | { kind: "rating" };
 };
 
@@ -101,17 +101,17 @@ export const chapters: readonly Chapter[] = [
       },
       {
         id: "practice-qr",
-        title: "Set a table and check its QR",
+        title: "Set up a table",
         speaker: "Gingy",
         line: "The label belongs on the table. The QR takes the guest straight to its menu.",
         scene: "Tables & QR · Window table",
-        detail: "Create a table and open its QR preview.",
+        detail: "Choose Add table, enter the label and save. Managers and waiters can show the QR.",
         exercise: {
           kind: "actions",
-          labels: ["Add table", "View QR"],
-          states: ["Ready to add", "Table saved", "QR preview opened"],
+          labels: ["Add table", "Save table"],
+          states: ["Ready to add", "Window table", "Table saved"],
         },
-        success: "In the live workspace, this preview can be printed for the table.",
+        success: "The table is ready. A manager can print its QR.",
       },
     ],
   },
@@ -168,29 +168,27 @@ export const chapters: readonly Chapter[] = [
         id: "practice-visit",
         title: "Open the table for guests",
         speaker: "Gingy",
-        line: "There’s a party at the window. Open their visit before sharing the code.",
+        line: "Open the visit so the guests can order from the table menu.",
         scene: "Table service · Window table",
         detail: "A table visit starts when staff open it or place the first staff ticket.",
         exercise: {
           kind: "actions",
-          labels: ["Open visit", "Share sample code"],
-          states: ["Table available", "Visit open · 482619", "Code shared with guests"],
+          labels: ["Open visit", "Scan table QR as guest"],
+          states: ["Table available", "Visit open", "Guest menu opened"],
         },
-        success: "The sample visit code is 482619. You’ll use it on the guest menu next.",
+        success: "Guests can order directly from the menu for this table.",
       },
       {
         id: "practice-order",
         title: "Send a guest order",
         speaker: "Cooky",
-        line: "The guest has one biryani in the cart. The table’s six digits send it to the right place.",
+        line: "The guest has one biryani in the cart. The menu already knows which table to use.",
         scene: "Guest menu · One biryani",
-        detail: "Enter the practice visit code from the previous step.",
+        detail: "Review the basket and place the order. The scan links it to the open visit.",
         exercise: {
-          kind: "field",
-          label: "Visit code",
-          example: "482619",
-          button: "Send practice order",
-          format: "code",
+          kind: "actions",
+          labels: ["Review order", "Place order"],
+          states: ["One biryani", "Ready to place", "Order sent"],
         },
         success:
           "Ticket SR-104 is incoming. The guest can follow the status and wait estimate on their receipt.",
@@ -237,7 +235,7 @@ export const chapters: readonly Chapter[] = [
           labels: ["View check", "Close visit"],
           states: ["Bill requested", "One served ticket · balance shown", "Visit closed"],
         },
-        success: "The old code is finished. Open a new visit when the next party sits down.",
+        success: "The visit is closed. Open a new visit when the next party sits down.",
       },
     ],
   },
@@ -270,7 +268,7 @@ export const chapters: readonly Chapter[] = [
             { label: "Open Review and save a status with a note" },
             {
               label: "Regenerate the table QR",
-              hint: "This is about the response, not the table code.",
+              hint: "Check how the team responded.",
             },
             { label: "Change the menu price", hint: "Read and handle the guest’s concern first." },
           ],

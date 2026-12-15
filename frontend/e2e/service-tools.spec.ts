@@ -77,7 +77,7 @@ test("keeps the guest menu compact even when a category has one dish", async ({
   await expect(page.getByRole("button", { name: "Review order" })).toBeVisible();
 });
 
-test("follows the same Spice Quest order from the guest to the kitchen and waiter", async ({
+test("follows the same Restaurant guide order from the guest to the kitchen and waiter", async ({
   page,
 }) => {
   await page.goto("/tutorial#demo-shift");
@@ -108,6 +108,15 @@ test("follows the same Spice Quest order from the guest to the kitchen and waite
 test("orders menu courses and lets a guest claim an item from the shared check", async ({
   page,
 }) => {
+  const visit = "33281f90-f666-4050-9a00-c04465f801d9";
+  const receipt = "12345678-9876-4012-bbef-9a00c04465f8";
+  await page.addInitScript(
+    ({ table, visit, receipt }) => {
+      sessionStorage.setItem(`spice:check:${table}:${visit}`, "pending");
+      sessionStorage.setItem(`spice:check:${table}:${visit}:previous`, receipt);
+    },
+    { table, visit, receipt },
+  );
   let mode: "ITEMS" | null = null;
   let seat = 0;
   let claimed = 0;
@@ -117,6 +126,8 @@ test("orders menu courses and lets a guest claim an item from the shared check",
     if (path === `/public/feedback/${table}`)
       return route.fulfill({ json: { restaurant: "Saffron", branch: "Dhaka", label: "04" } });
     if (path.endsWith("/check")) {
+      if (route.request().postDataJSON().code !== receipt)
+        return route.fulfill({ status: 403, json: { message: "Waiting for acceptance" } });
       return route.fulfill({
         json: {
           restaurant: "Saffron",
@@ -129,7 +140,7 @@ test("orders menu courses and lets a guest claim an item from the shared check",
     }
     if (path.endsWith("/split")) {
       const body = route.request().postDataJSON();
-      expect(body.code).toBe("637123");
+      expect(body.code).toBe(receipt);
       expect(body.guestKey).toMatch(/^[a-f\d-]{36}$/i);
       if (body.action === "configure") {
         expect(body.mode).toBe("ITEMS");
@@ -152,13 +163,13 @@ test("orders menu courses and lets a guest claim an item from the shared check",
         },
       });
     }
-    return route.fulfill({ json: { qr_orders_paused: false, suggestions: [] } });
+    return route.fulfill({ json: { qr_orders_paused: false, suggestions: [], order_key: visit } });
   });
   await page.goto(`/menu/${table}`);
   const labels = page.locator(".menu-group h2");
   await expect(labels).toHaveText(["Appetizers", "Mains", "Dessert"]);
   await page.getByText("Table check & service", { exact: true }).click();
-  await page.getByLabel("Table code", { exact: true }).fill("637123");
+  await expect(page.getByLabel("Table code", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "View check", exact: true }).click();
   const split = page.getByRole("region", { name: "Split the check" });
   await split.getByRole("button", { name: "Open split check" }).click();
