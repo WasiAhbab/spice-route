@@ -69,6 +69,8 @@ On a hosted backend, set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, and
 
 Sign in as an owner, open **Subscription**, choose a paid plan, then select **Continue to payment**. Complete a test payment on the hosted SSLCOMMERZ sandbox page. Return to billing to see its verified status, or use **Resume checkout** in payment activity during the first 30 minutes. If the store is unconfigured, billing displays that status and allows plan comparison.
 
+If checkout reports a sandbox timeout, check reachability of `https://sandbox.sslcommerz.com` from the backend service. Railway logs distinguish timeouts, connection errors, and rejected requests without logging store credentials or response contents. A timeout leaves the subscription unchanged. Retry checkout when the sandbox responds again. [SSLCOMMERZ integration documentation](https://sslcommerz.com/integration-document/)
+
 An expired checkout link can still receive a late provider confirmation. A verified payment flagged by SSLCOMMERZ for risk appears as **Needs review** and waits for reconciliation before the subscription can change.
 
 Flyway V13 stores the checkout channel and resumable checkout URL. Older simulator rows remain available in payment activity as archived local tests. Verify the provider callback with a dedicated test owner and database before rollout.
