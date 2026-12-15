@@ -88,18 +88,6 @@
   scrollbar-color: #728574 transparent;
 }
 
-.route-nav-group {
-  --route-nav-tone: #c0d7ba;
-}
-
-.route-nav-group:nth-child(2) {
-  --route-nav-tone: #ecc69c;
-}
-
-.route-nav-group:nth-child(3) {
-  --route-nav-tone: #efba98;
-}
-
 .route-nav-group + .route-nav-group {
   margin-top: 13px;
 }
@@ -109,7 +97,7 @@
   align-items: center;
   gap: 9px;
   margin: 0 6px 6px;
-  color: var(--route-nav-tone);
+  color: #fff;
   font-size: 0.64rem;
   font-weight: 740;
   letter-spacing: 0.11em;
@@ -142,7 +130,7 @@
   padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 9px;
-  color: #f4f0e5;
+  color: #fff;
   font-size: 0.84rem;
   font-weight: 570;
   line-height: 1.2;
@@ -159,7 +147,7 @@
   place-items: center;
   height: 26px;
   border-radius: 7px;
-  color: var(--route-nav-tone);
+  color: #fff;
   background: #ffffff0d;
   transition:
     background-color 150ms ease,
@@ -172,9 +160,9 @@
 }
 
 .route-nav-group a[aria-current="page"] {
-  border-color: #e4c79c;
-  color: #213d2e;
-  background: #f3e6cb;
+  border-color: #ffffff42;
+  color: #fff;
+  background: #ffffff1f;
   font-weight: 740;
 }
 
@@ -184,12 +172,12 @@
   inset: 7px auto 7px -1px;
   width: 3px;
   border-radius: 5px;
-  background: #a04931;
+  background: #ecc69c;
 }
 
 .route-nav-group a[aria-current="page"] .route-nav-icon {
-  color: #833f2b;
-  background: #e9d2ad;
+  color: #fff;
+  background: #ffffff17;
 }
 
 .route-sidebar :focus-visible,

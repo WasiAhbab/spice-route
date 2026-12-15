@@ -4,13 +4,15 @@ import "../styles/workspace-intro.css";
 
 export function WorkspaceIntro({
   title,
+  heading: Heading = "h2",
   description,
   icon: Icon,
   tone,
   children,
 }: {
   title: string;
-  description: string;
+  heading?: "h1" | "h2";
+  description?: string;
   icon: LucideIcon;
   tone: "spice" | "garden" | "clay";
   children?: ReactNode;
@@ -26,8 +28,8 @@ export function WorkspaceIntro({
           <Icon size={24} strokeWidth={1.65} aria-hidden="true" />
         </span>
         <div>
-          <h2>{title}</h2>
-          <p>{description}</p>
+          <Heading>{title}</Heading>
+          {description && <p>{description}</p>}
         </div>
       </div>
       {children && <div className="workspace-intro-actions">{children}</div>}

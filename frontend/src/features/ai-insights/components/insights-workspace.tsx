@@ -139,8 +139,9 @@ export function InsightsWorkspace() {
   return (
     <div className="insights-workspace">
       <WorkspaceIntro
-        title="Turn feedback into action"
-        description="See what guests keep mentioning, from standout dishes to service issues worth a closer look."
+        heading="h1"
+        title="AI insights"
+        description="Find recurring themes in guest feedback."
         icon={Sparkles}
         tone="spice"
       />

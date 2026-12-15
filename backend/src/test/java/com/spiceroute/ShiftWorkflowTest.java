@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.client.j2se.BufferedImageLuminanceSource;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import com.spiceroute.management.ManagementService;
 import com.spiceroute.orders.MenuModifiers;
 import com.spiceroute.orders.MenuService;
@@ -19,6 +23,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -987,7 +992,7 @@ class ShiftWorkflowTest {
   }
 
   @Test
-  void tableCodesAreOnlyForAssignedManagersAndWaiters() throws Exception {
+  void tableQrSignsAreAvailableToOwnersAndAssignedStaff() throws Exception {
     var dining = restaurant();
     var server = waiter(dining.branch());
     var manager = account("MANAGER");
@@ -997,7 +1002,21 @@ class ShiftWorkflowTest {
         dining.branch());
     String path = "/api/qr/table/{id}";
     mvc.perform(get(path, dining.table())).andExpect(status().isUnauthorized());
-    mvc.perform(get(path, dining.table()).header("Authorization", dining.owner().session()))
+    byte[] png =
+        mvc.perform(get(path, dining.table()).header("Authorization", dining.owner().session()))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType(MediaType.IMAGE_PNG))
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
+    var bitmap =
+        new BinaryBitmap(
+            new HybridBinarizer(
+                new BufferedImageLuminanceSource(ImageIO.read(new ByteArrayInputStream(png)))));
+    URI menuLink = URI.create(new QRCodeReader().decode(bitmap).getText());
+    assertEquals("/menu/" + dining.token(), menuLink.getPath());
+    assertNull(menuLink.getQuery());
+    mvc.perform(get(path, restaurant().table()).header("Authorization", dining.owner().session()))
         .andExpect(status().isForbidden());
     mvc.perform(get(path, dining.table()).header("Authorization", manager.session()))
         .andExpect(status().isOk());
@@ -1011,7 +1030,7 @@ class ShiftWorkflowTest {
     mvc.perform(
             get("/api/qr/branch/{id}", dining.branch())
                 .header("Authorization", dining.owner().session()))
-        .andExpect(status().isForbidden());
+        .andExpect(status().isOk());
   }
 
   @Test

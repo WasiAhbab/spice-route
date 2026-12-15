@@ -53,6 +53,10 @@ for (const view of views) {
       .filter({ has: page.getByRole("heading", { name: view.title }) });
     const from = card.getByLabel("From", { exact: true });
     const to = card.getByLabel("To", { exact: true });
+    if (isMobile && view.path === "/dashboard") {
+      await expect(from).toBeHidden();
+      await card.getByRole("button", { name: "Filters", exact: true }).click();
+    }
     await expect(from).toBeVisible();
     await expect(to).toBeVisible();
 
@@ -93,5 +97,10 @@ for (const view of views) {
     });
     await to.fill("2024-05-08");
     expect((await result).ok()).toBe(true);
+    if (isMobile && view.path === "/dashboard") {
+      await card.getByRole("button", { name: "Filters", exact: true }).click();
+      await expect(from).toBeHidden();
+      await expect(card.getByText(/28 Apr.*8 May 2024/)).toBeVisible();
+    }
   });
 }

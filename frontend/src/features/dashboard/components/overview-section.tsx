@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { RefreshCw, SlidersHorizontal } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ChevronDown, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
 import { useDateRange } from "../hooks/date-range";
 import type { OverviewSummary, Row } from "../types";
@@ -9,9 +9,18 @@ import { OverviewStart } from "./overview-start";
 import { OverviewPanel } from "./overview-panel";
 import "../styles/overview.css";
 
+const dateLabel = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 export function OverviewSection() {
   const { overview } = useWorkspace();
   const { from, to, setFrom, setTo } = useDateRange();
+  const [expanded, setExpanded] = useState(false);
+  const filterId = useId();
   const [selection, setSelection] = useState({ restaurant: "", branch: "", table: "", rating: "" });
   const selectedRestaurant = overview.restaurants.find((item) => item.id === selection.restaurant);
   const locations = overview.branches.filter(
@@ -20,7 +29,8 @@ export function OverviewSection() {
   const selectedBranch = locations.find((item) => item.id === selection.branch);
   const branch = selectedBranch?.id ?? "";
   const tables = useWorkspaceQuery<Row[]>(branch ? `/manage/tables/${branch}` : null);
-  const table = tables.data?.find((item) => item.id === selection.table)?.id ?? "";
+  const selectedTable = tables.data?.find((item) => item.id === selection.table);
+  const table = selectedTable?.id ?? "";
   const hasBranches = overview.branches.length > 0;
   const canReport = hasBranches && Boolean(from && to && from <= to);
   const parameters = new URLSearchParams({ from, to });
@@ -44,6 +54,12 @@ export function OverviewSection() {
   }, [path, refresh]);
   const names = new Map(overview.restaurants.map((item) => [item.id, item.name]));
   const scope = selectedBranch?.name ?? selectedRestaurant?.name ?? "All restaurants";
+  const appliedFilters = [
+    scope,
+    selectedTable?.label,
+    selection.rating && `${selection.rating} ${selection.rating === "1" ? "star" : "stars"}`,
+    canReport ? dateLabel.formatRange(new Date(from), new Date(to)) : "Choose a date range",
+  ].filter(Boolean);
 
   return (
     <div className="location-overview">
@@ -52,23 +68,34 @@ export function OverviewSection() {
         <section className="overview-report" aria-label="Guest feedback overview">
           <div className="panel overview-filters">
             <div className="overview-filter-heading">
-              <div>
-                <h2>
-                  <SlidersHorizontal size={19} aria-hidden="true" /> Feedback snapshot
-                </h2>
-                <p>Compare the same period across branches or narrow the view to a table.</p>
+              <div className="overview-filter-title">
+                <h2>Feedback snapshot</h2>
+                <p>{appliedFilters.join(" · ")}</p>
               </div>
-              <button
-                type="button"
-                className="secondary"
-                onClick={refresh}
-                disabled={!path || summary.loading}
-              >
-                <RefreshCw size={15} aria-hidden="true" />{" "}
-                {summary.loading && path ? "Refreshing…" : "Refresh"}
-              </button>
+              <div className="overview-filter-actions">
+                <button
+                  type="button"
+                  className="secondary overview-filter-toggle"
+                  aria-expanded={expanded}
+                  aria-controls={filterId}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  <SlidersHorizontal size={15} aria-hidden="true" /> Filters
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="secondary overview-refresh"
+                  aria-label="Refresh feedback"
+                  title="Refresh feedback"
+                  onClick={refresh}
+                  disabled={!path || summary.loading}
+                >
+                  <RefreshCw size={16} aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="overview-filter-fields">
+            <div className="overview-filter-fields" id={filterId} data-expanded={expanded}>
               <label>
                 Restaurant
                 <select

@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import type { Overview, Row, TableRow } from "../types";
 import type { Subscription } from "@/features/billing/types";
 import { ApiError, request } from "@/lib/api";
-import { MapPin, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
 import { WorkspaceIntro } from "./workspace-intro";
 
 export function RestaurantSection() {
@@ -65,7 +65,7 @@ export function TableSection() {
     <>
       <ScopeSelector />
       <TablePanel
-        canShowQr={w.session?.role === "MANAGER"}
+        canShowQr={w.session?.role === "OWNER" || w.session?.role === "MANAGER"}
         key={w.branch}
         tables={query.data ?? []}
         branch={w.branch}
@@ -100,19 +100,14 @@ export function ManagerSection() {
   return (
     <div className="workspace-management">
       <WorkspaceIntro
-        title="Branch leadership"
-        description="Create manager accounts and choose which locations each person can access."
+        heading="h1"
+        title="Managers"
+        description="Manage accounts and branch access."
         icon={UsersRound}
         tone="garden"
-      />
-      <section className="panel workspace-card manager-scope" aria-labelledby="manager-scope-title">
-        <div className="workspace-card-heading">
-          <h2 id="manager-scope-title">
-            <MapPin size={19} aria-hidden="true" /> Choose a location
-          </h2>
-        </div>
+      >
         <ScopeSelector />
-      </section>
+      </WorkspaceIntro>
       {!branch ? (
         <div className="panel workspace-empty" role="status">
           <strong>Choose an active branch</strong>
