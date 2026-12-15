@@ -133,7 +133,7 @@ export function TableFloor({
     <section className="service-floor table-floor" aria-label="Dining room floor">
       <WorkspaceIntro
         title="Floor status"
-        description="Open a visit for each party. Guests scan the table menu and order directly."
+        description="Guests scan the table QR to order. Their first order opens the visit automatically."
         icon={ConciergeBell}
         tone="garden"
       >
@@ -257,7 +257,7 @@ export function TableFloor({
                       setDialog({
                         title: `Close ${table.label}?`,
                         description:
-                          "This ends the visit and closes guest access to its bill. Open a new visit for the next party.",
+                          "This ends the visit and closes guest access to its bill. The next party can scan and order again.",
                         submitLabel: "Close check",
                         submit: async () => update(table, "close"),
                       })

@@ -924,12 +924,11 @@ class ShiftWorkflowTest {
   }
 
   @Test
-  void scannedMenuOrdersOnlyForTheCurrentVisitAndNeedsAnAcceptedReceiptToReadTheBill() {
+  void firstQrOrderOpensTheVisitAndNeedsAnAcceptedReceiptToReadTheBill() {
     var dining = restaurant();
     var owner = dining.owner().actor();
-    assertNull(visits.guestSettings(dining.token()).get("order_key"));
-    var visit = visits.open(owner, dining.branch(), dining.table());
     var settings = visits.guestSettings(dining.token());
+    assertNull(visits.list(owner, dining.branch()).getFirst().get("visit_id"));
     assertFalse(settings.containsKey("code"));
     String key = settings.get("order_key").toString();
     var input =
@@ -938,7 +937,20 @@ class ShiftWorkflowTest {
 
     assertThrows(
         ResponseStatusException.class, () -> visits.guestCheck(dining.token(), key, "view"));
+    var outdatedPrice = new OrderService.CreateOrder(input.items(), "", null, key, BigDecimal.ONE);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> orders.placeFromQr(dining.token(), "order-old-price", outdatedPrice));
+    assertNull(visits.list(owner, dining.branch()).getFirst().get("visit_id"));
+    assertEquals(key, visits.guestSettings(dining.token()).get("order_key").toString());
+
     var placed = orders.placeFromQr(dining.token(), "order-after-scan", input);
+    UUID visit = (UUID) visits.list(owner, dining.branch()).getFirst().get("visit_id");
+    assertNotNull(visit);
+    assertNull(
+        db.queryForObject("SELECT opened_by FROM table_visits WHERE id=?", UUID.class, visit));
+    assertEquals(key, visits.guestSettings(dining.token()).get("order_key").toString());
+
     String receipt = placed.get("public_token").toString();
     UUID ticket =
         db.queryForObject(
@@ -951,8 +963,19 @@ class ShiftWorkflowTest {
     assertEquals(
         new BigDecimal("200.00"), visits.guestCheck(dining.token(), receipt, "view").get("total"));
 
-    visits.update(owner, dining.branch(), dining.table(), (UUID) visit.get("id"), "close");
+    visits.update(owner, dining.branch(), dining.table(), visit, "close");
+    String nextKey = visits.guestSettings(dining.token()).get("order_key").toString();
+    assertNotEquals(key, nextKey);
+    assertEquals(
+        410,
+        assertThrows(
+                ResponseStatusException.class,
+                () -> orders.placeFromQr(dining.token(), "closed-visit-key", input))
+            .getStatusCode()
+            .value());
+
     visits.open(owner, dining.branch(), dining.table());
+    assertEquals(nextKey, visits.guestSettings(dining.token()).get("order_key").toString());
     assertThrows(
         ResponseStatusException.class, () -> visits.guestCheck(dining.token(), receipt, "view"));
     assertThrows(

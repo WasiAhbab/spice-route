@@ -43,7 +43,7 @@ function TableMenu({ token }: { token: string }) {
       : !service.data
         ? "Checking your table…"
         : !visitKey
-          ? "You can browse now. Ask your waiter to open this table before you order."
+          ? "Ordering is temporarily unavailable. Check again in a moment."
           : "";
 
   const order = useMenuOrder({

@@ -221,7 +221,7 @@ export const lessons: readonly Lesson[] = [
     line: "Scan once and check the table name before you order.",
     steps: [
       "Open the table QR in your browser. Browse categories, choose any required options, and check the allergen information provided by the restaurant.",
-      "Tap Review order, add an optional kitchen note and press Place order. If the visit is closed, ask your waiter to open the table.",
+      "Tap Review order, add an optional kitchen note and press Place order. Your first order starts the visit automatically.",
       "Keep the receipt after submitting. If the connection drops, use Check submission before placing the order again.",
     ],
     target: "guest-menu",
