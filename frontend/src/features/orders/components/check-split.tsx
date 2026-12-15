@@ -25,7 +25,7 @@ type Split = {
   shares: Array<{ seat: number; amount: number; settled: boolean }>;
 };
 
-type Props = { token: string; code: string } | { branch: string; visit: string };
+type Props = { token: string; code: string; visitKey: string } | { branch: string; visit: string };
 
 export function CheckSplit(props: Props) {
   const staff = "branch" in props;
@@ -53,7 +53,7 @@ export function CheckSplit(props: Props) {
             : await request<Split>(path, undefined, "POST", action);
       } else {
         if (!guestKey.current) {
-          const storage = `spice-check-guest:${props.token}`;
+          const storage = `spice-check-guest:${props.token}:${props.visitKey}`;
           try {
             guestKey.current = localStorage.getItem(storage) ?? crypto.randomUUID();
             localStorage.setItem(storage, guestKey.current);

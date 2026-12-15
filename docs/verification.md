@@ -16,7 +16,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Maven suite uses Java 21 and runs PostgreSQL integration tests through Testcontainers when Docker is available. Review the skipped-test count. The Playwright suite runs the production frontend build in desktop Chromium and a mobile-emulated Chromium context. It uses synthetic API fixtures to check sign-up and validation, the guest order retry, kitchen ticket transitions, and Spice Quest progress with Bangla. Email providers, the real gateway, and infrastructure need staging checks.
+The Maven suite uses Java 21 and runs PostgreSQL integration tests through Testcontainers when Docker is available. Review the skipped-test count. The Playwright suite runs the production frontend build in desktop Chromium and a mobile-emulated Chromium context. It uses synthetic API fixtures to check sign-up and validation, the guest order retry, kitchen ticket transitions, the restaurant guide in English and Bangla, QR access, and dish photo uploads. Email providers, the real gateway, and infrastructure need staging checks.
 
 ## Local verification record
 
@@ -40,10 +40,10 @@ Use a test workspace and a separate test database for writes. Keep inbox, provid
 
 | Role | Journey to verify |
 | --- | --- |
-| Owner | Confirm the account email, sign in, set up a restaurant and branch, save menu items and suggestions, and print a table QR. Check subscription and backups. |
-| Manager | Sign in, open an assigned branch, manage kitchen tickets, check feedback, and verify other branches remain inaccessible. |
-| Waiter | Sign in, open a table visit, claim or receive an assigned ticket, deliver it, and close the check after service. |
-| Guest | Scan the printed QR, use the current visit code, place an order, review the receipt, and leave order or waiter feedback. |
+| Owner | Confirm the account email, sign in, set up a restaurant and branch, add a menu item with a photo, and save suggestions. Verify the guide can be skipped, reopened and dismissed. Confirm no QR downloads are available. Check subscription and backups. |
+| Manager | Sign in, open an assigned branch, preview a table QR and print a branch sheet, manage kitchen tickets, check feedback, and verify other branches remain inaccessible. |
+| Waiter | Sign in, open a table visit, show its QR, claim or receive an assigned ticket, deliver it, and close the check after service. |
+| Guest | Scan the printed QR, place an order without entering a code, check the bill from the same tab after kitchen acceptance, and leave order or waiter feedback. |
 | Platform admin | Use the separate sign-in, review a test workspace, inspect a sandbox payment and audit activity, and verify guest feedback stays private. |
 
 - Verify that two clients on different networks stay in separate rate-limit buckets through Vercel and Railway. Keep repeated-request and load testing on staging.

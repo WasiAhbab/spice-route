@@ -635,10 +635,6 @@
   inset-block-end: max(67px, calc(env(safe-area-inset-bottom) + 57px));
 }
 
-.tutorial-coach :is(.tutorial-coach-scroll, .tutorial-coach-footer)[hidden] {
-  display: none;
-}
-
 .tutorial-coach .tutorial-coach-head {
   flex: none;
   min-height: 63px;
@@ -688,21 +684,6 @@
   padding-block-start: 14px;
 }
 
-.tutorial-coach .quest-coach-mode {
-  margin-block-end: 11px;
-}
-
-.quest-coach-mode > div:first-child {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 8px;
-}
-
-.quest-coach-mode small {
-  font-size: 0.72rem;
-}
-
 .tutorial-coach .tutorial-coach-tabs {
   flex-wrap: wrap;
   gap: 3px;
@@ -737,24 +718,6 @@
   background: #e2ecde;
   border-color: #b5c9ae;
   color: #214936;
-}
-
-.tutorial-coach .tutorial-coach-lesson {
-  min-width: 0;
-  animation: quest-card-in 190ms ease-out both;
-  overflow-wrap: anywhere;
-}
-
-.tutorial-coach .tutorial-coach-lesson ol > li::marker {
-  color: #965235;
-  font-weight: 750;
-}
-
-.tutorial-widget .tutorial-coach-footer {
-  flex: none;
-  gap: 7px 10px;
-  flex-wrap: wrap;
-  background: #f2f2e7;
 }
 
 .quest-panel-controls {

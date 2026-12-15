@@ -12,11 +12,9 @@ import {
   ChefHat,
   Compass,
   Flag,
-  LockKeyhole,
   Pause,
   Play,
   Printer,
-  Sparkles,
 } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
 import { localizeMission, localizeTask, localizeTrack } from "../locale/content";
@@ -44,10 +42,6 @@ import "../styles/tutorial.css";
 import "../styles/quest.css";
 import "../styles/quest-experience.css";
 
-const pointsPerTask = 20;
-const levels = ["Kitchen Rookie", "Prep Cook", "Shift Lead", "Spice Master"] as const;
-const spice = ["✧", "✦", "✶", "✷", "✹", "✦", "✧", "✶"];
-
 export function TutorialHub() {
   const progress = useTutorialProgress();
   const [finished, setFinished] = useState(false);
@@ -64,11 +58,9 @@ export function TutorialHub() {
   const skipped = (id: string) => progress.practice.includes("skip:" + id) && !earned(id);
   const passed = (id: string) => earned(id) || skipped(id);
   const completed = allTasks.filter((task) => earned(task.id)).length;
-  const badges = trail.filter((mission) => mission.steps.every((task) => earned(task.id)));
-  const unlockedThrough = trail.findIndex((entry) => entry.steps.some((task) => !passed(task.id)));
-  const furthest = unlockedThrough === -1 ? trail.length - 1 : unlockedThrough;
+  const nextSection = trail.findIndex((entry) => entry.steps.some((task) => !passed(task.id)));
   const remembered = trail.findIndex((mission) => mission.id === progress.position?.mission);
-  const missionIndex = remembered >= 0 ? Math.min(remembered, furthest) : furthest;
+  const missionIndex = remembered >= 0 ? remembered : Math.max(0, nextSection);
   const mission = trail[missionIndex];
   const firstIncomplete = mission.steps.findIndex((task) => !passed(task.id));
   const stepIndex =
@@ -78,16 +70,9 @@ export function TutorialHub() {
   const step = localizeTask(mission.steps[stepIndex], language);
   const last = missionIndex === trail.length - 1 && stepIndex === mission.steps.length - 1;
   const done = passed(step.id) && replaying !== step.id;
-  const level =
-    levels[
-      Math.min(levels.length - 1, Math.floor((completed / allTasks.length) * (levels.length - 1)))
-    ];
-
   useEffect(() => {
     const previous = document.title;
-    const title = bn
-      ? "স্পাইস কোয়েস্ট | Spice Route শেখার অভিযান"
-      : "Spice Quest | Spice Route tutorial";
+    const title = bn ? "রেস্তোরাঁ গাইড | Spice Route" : "Restaurant guide | Spice Route tutorial";
     document.title = title;
     return () => {
       if (document.title === title) document.title = previous;
@@ -133,11 +118,11 @@ export function TutorialHub() {
           <p className="tutorial-eyebrow">
             <Compass size={16} aria-hidden="true" /> {t("The Spice Route tutorial")}
           </p>
-          <h1 id="tutorial-title">{t("Spice Quest")}</h1>
+          <h1 id="tutorial-title">{t("Restaurant guide")}</h1>
           <p>
-            {t(
-              "Meet Cooky and Gingy. Follow a spice trail built for your role, from your first task to the end of service.",
-            )}
+            {bn
+              ? "আপনার ভূমিকা বেছে নিয়ে নমুনা অর্ডারে অনুশীলন করুন।"
+              : "Choose your role and practice a shift with sample orders."}
           </p>
           <div className="tutorial-actions">
             <a
@@ -146,7 +131,10 @@ export function TutorialHub() {
               onClick={() => setPaused(false)}
             >
               <Play size={18} aria-hidden="true" />{" "}
-              {t(completed ? "Continue my quest" : "Play the tutorial")}
+              {t(progress.introSeen ? "Continue practice" : "Choose my role")}
+            </a>
+            <a className="tutorial-button tutorial-quiet" href="#lessons">
+              {t("FAQ")}
             </a>
             <a className="tutorial-button tutorial-quiet" href="#demo-shift">
               {bn ? "ডেমো শিফট চালান" : "Run a demo shift"}
@@ -188,19 +176,10 @@ export function TutorialHub() {
               <ChefHat size={17} aria-hidden="true" /> {t("Practice Kitchen")}
             </p>
             <h2 id="practice-title">
-              {progress.nickname
-                ? bn
-                  ? `${progress.nickname} · মসলার অভিযান`
-                  : `${progress.nickname}’s spice trail`
-                : t("Your spice trail")}
+              {track.label} · {bn ? "অনুশীলন" : "Practice"}
             </h2>
           </div>
           <div className="quest-score">
-            <span>
-              <Sparkles size={16} aria-hidden="true" /> {number(completed * pointsPerTask)}{" "}
-              {bn ? "অভিজ্ঞতা পয়েন্ট" : "XP"}
-            </span>
-            <strong>{t(level)}</strong>
             <div className="tutorial-meter">
               <label htmlFor="tutorial-practice-progress">
                 {bn
@@ -234,20 +213,18 @@ export function TutorialHub() {
           </label>
           <p>{track.description}</p>
           <a className="tutorial-text-link" href="#quest-preferences">
-            {t("Quest settings")}
+            {t("Guide settings")}
           </a>
         </div>
         <div className="tutorial-campaign-grid">
-          <nav className="tutorial-chapters quest-map" aria-label={t("Practice missions")}>
+          <nav className="tutorial-chapters quest-map" aria-label={t("Practice sections")}>
             {trail.map((entry, index) => {
               const collected = entry.steps.every((task) => earned(task.id));
-              const locked = index > furthest;
               const visited = entry.steps.every((task) => passed(task.id));
               return (
                 <button
                   type="button"
                   key={entry.id}
-                  disabled={locked}
                   aria-current={index === missionIndex ? "step" : undefined}
                   onClick={() => {
                     const first = entry.steps.findIndex((task) => !passed(task.id));
@@ -255,26 +232,18 @@ export function TutorialHub() {
                   }}
                 >
                   <span aria-hidden="true">
-                    {collected ? (
-                      <Check size={17} />
-                    ) : locked ? (
-                      <LockKeyhole size={15} />
-                    ) : (
-                      number(index + 1)
-                    )}
+                    {collected ? <Check size={17} /> : number(index + 1)}
                   </span>
                   <span>
                     <strong>{entry.title}</strong>
                     <small>
-                      {locked
-                        ? t("Locked")
-                        : collected
-                          ? entry.badge
-                          : visited
-                            ? t("Steps skipped")
-                            : bn
-                              ? `${number(entry.steps.length)}টি কাজ`
-                              : `${number(entry.steps.length)} tasks`}
+                      {collected
+                        ? t("Completed")
+                        : visited
+                          ? t("Steps skipped")
+                          : bn
+                            ? `${number(entry.steps.length)}টি কাজ`
+                            : `${number(entry.steps.length)} tasks`}
                     </small>
                   </span>
                 </button>
@@ -286,7 +255,7 @@ export function TutorialHub() {
               <div className="tutorial-finish">
                 <Pause size={32} aria-hidden="true" />
                 <h3 ref={heading} tabIndex={-1}>
-                  {t("Quest paused")}
+                  {t("Practice paused")}
                 </h3>
                 <p>
                   {bn
@@ -310,26 +279,21 @@ export function TutorialHub() {
               <div className="tutorial-finish">
                 <Award size={36} aria-hidden="true" />
                 <h3 ref={heading} tabIndex={-1}>
-                  {t(
-                    badges.length === trail.length ? "Spice Master!" : "You reached the last stop",
-                  )}
+                  {completed === allTasks.length
+                    ? bn
+                      ? "অনুশীলন সম্পন্ন"
+                      : "Practice complete"
+                    : t("You reached the last stop")}
                 </h3>
-                <p>
-                  {badges.length === trail.length
-                    ? t("Cooky and Gingy have signed off on your practice shift.")
-                    : t(
-                        "Replay a skipped task to earn its points and complete the remaining badges.",
-                      )}
-                </p>
-                <div className="quest-badges">
-                  {badges.map((badge) => (
-                    <span key={badge.id}>
-                      <Award size={15} aria-hidden="true" /> {badge.badge}
-                    </span>
-                  ))}
-                </div>
+                {completed < allTasks.length && (
+                  <p>
+                    {bn
+                      ? "বাকি কাজ করতে তালিকা থেকে একটি বিভাগ বেছে নিন।"
+                      : "Choose a section to finish any tasks you missed."}
+                  </p>
+                )}
                 <div className="tutorial-actions">
-                  {badges.length === trail.length && (
+                  {completed === allTasks.length && (
                     <button
                       className="tutorial-button"
                       type="button"
@@ -341,7 +305,7 @@ export function TutorialHub() {
                   <a className="tutorial-button tutorial-quiet" href="#live-guide">
                     {t("Open Real Setup")}
                   </a>
-                  {badges.length === trail.length && (
+                  {completed === allTasks.length && (
                     <button
                       className="tutorial-text-button"
                       type="button"
@@ -354,19 +318,14 @@ export function TutorialHub() {
                     </button>
                   )}
                 </div>
-                {badges.length === trail.length && (
+                {completed === allTasks.length && (
                   <section className="quest-certificate">
-                    <h2>{t("Spice Quest · Certificate of completion")}</h2>
+                    <h2>{t("Restaurant guide · Certificate of completion")}</h2>
                     <p>
                       {bn
                         ? `${progress.nickname || t("Spice Route trainee")} ${track.label} হিসেবে অনুশীলন সম্পন্ন করেছেন।`
-                        : `${progress.nickname || t("Spice Route trainee")} completed the ${track.label} practice trail.`}
+                        : `${progress.nickname || t("Spice Route trainee")} completed the ${track.label} practice session.`}
                     </p>
-                    <p>
-                      {number(completed * pointsPerTask)} {bn ? "অভিজ্ঞতা পয়েন্ট" : "XP"} ·{" "}
-                      {number(badges.length)} {bn ? "মসলার পদক" : "spice badges"}
-                    </p>
-                    <p>{t("Cooky & Gingy")}</p>
                   </section>
                 )}
               </div>
@@ -396,7 +355,7 @@ export function TutorialHub() {
                 />
                 {done && skipped(step.id) ? (
                   <p className="tutorial-hint" role="status">
-                    {t("Step skipped. Come back to earn its XP and badge.")}
+                    {t("Step skipped")}
                   </p>
                 ) : (
                   <PracticeExercise
@@ -412,22 +371,9 @@ export function TutorialHub() {
                     }}
                   />
                 )}
-                {done &&
-                  earned(step.id) &&
-                  stepIndex === mission.steps.length - 1 &&
-                  badges.some((badge) => badge.id === mission.id) && (
-                    <div className="quest-reward" role="status">
-                      <span className="quest-confetti" aria-hidden="true">
-                        {spice.map((flake, index) => (
-                          <i key={index}>{flake}</i>
-                        ))}
-                      </span>
-                      <Award size={21} aria-hidden="true" /> {t("Badge earned")} · {mission.badge}
-                    </div>
-                  )}
                 {hint && (
                   <p className="tutorial-hint" role="status">
-                    {t("Gingy’s hint")} · {step.detail}
+                    {step.detail}
                   </p>
                 )}
                 <div className="tutorial-stage-footer">
@@ -447,9 +393,11 @@ export function TutorialHub() {
                       <button
                         type="button"
                         className="tutorial-text-button"
+                        aria-expanded={hint}
                         onClick={() => setHint(!hint)}
                       >
-                        {t("Hint")}
+                        💡{" "}
+                        {hint ? (bn ? "ইঙ্গিত লুকান" : "Hide hint") : bn ? "ইঙ্গিত দেখুন" : "Show hint"}
                       </button>
                     )}
                     <button
@@ -481,7 +429,7 @@ export function TutorialHub() {
                           {t("Try again")}
                         </button>
                         <button type="button" className="tutorial-button" onClick={next}>
-                          {t(last ? "Finish quest" : "Next task")}{" "}
+                          {t(last ? "Finish practice" : "Next task")}{" "}
                           <ArrowRight size={17} aria-hidden="true" />
                         </button>
                       </>
@@ -502,7 +450,7 @@ export function TutorialHub() {
           <h2 id="live-guide-title">{t("Take the guides into your workspace.")}</h2>
           <p>
             {t(
-              "Use the Help button to find the next task or highlight a control. Spice Quest records supported actions after the workspace confirms them.",
+              "Use the Help button to find the next task or highlight a control. Restaurant guide records supported actions after the workspace confirms them.",
             )}
           </p>
         </div>
@@ -537,8 +485,8 @@ export function TutorialHub() {
         <p className="tutorial-eyebrow">
           <BookOpen size={17} aria-hidden="true" /> {t("Help library")}
         </p>
-        <h2 id="tutorial-lessons">{t("Find a specific task")}</h2>
-        <TutorialLibrary role={progress.track} />
+        <h2 id="tutorial-lessons">{t("FAQ")}</h2>
+        <TutorialLibrary />
         {progress.track === "OWNER" && (
           <QuestPlanGuide language={language} mascots={progress.mascots} />
         )}

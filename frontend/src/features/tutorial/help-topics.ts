@@ -61,10 +61,11 @@ export const helpTopics = [
     text: "Guests’ QR orders start under Incoming. Kitchen must accept the ticket before it appears in the branch’s Service queue. Pick the same branch in both workspaces. Claim an available ticket or ask a manager to check the assignment.",
   },
   {
-    title: "My table code does not work",
-    keywords: "visit table code expired out invalid guest waiter wrong qr kaj kore na",
+    title: "Why can’t I order after scanning?",
+    keywords:
+      "visit table code expired out invalid guest waiter wrong qr scan order ordering paused kaj kore na",
     roles: ["OWNER", "MANAGER", "WAITER", "GUEST"],
-    text: "Each visit has a six-digit code. Ask staff for the current code from the table floor. If a visit was closed, open a new one. A regenerated QR also needs a new printed copy.",
+    text: "Scan the QR at your table. If ordering is paused or the visit hasn’t started, ask staff to open the table for orders. No PIN is needed.",
   },
   {
     title: "Confirmation or recovery email is missing",
@@ -100,8 +101,7 @@ export const glossary = [
   },
   {
     term: "Table visit",
-    meaning:
-      "One seating at a table. Its temporary six-digit code groups tickets into a shared check.",
+    meaning: "One seating at a table. Staff open the visit to group orders into a shared check.",
   },
   { term: "Ticket", meaning: "One order and its item, price, choice, and status history." },
   {

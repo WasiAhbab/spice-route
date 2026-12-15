@@ -1,3 +1,4 @@
+import { preparedPhoto } from "./dish-photo-field";
 import { CatalogItemFields } from "./catalog-item-fields";
 import type { DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { request } from "@/lib/api";
@@ -35,19 +36,28 @@ export function catalogDialog(
       if (dietaryTags.length > 20 || dietaryTags.some((tag) => tag.length > 40)) {
         throw new Error("Use up to 20 dietary tags, with at most 40 characters per tag.");
       }
-      await request(
-        item ? `/menu/items/${item.id}` : `/menu/restaurants/${restaurant}`,
-        undefined,
-        item ? "PATCH" : "POST",
-        {
-          name: data.get("name"),
-          category: canonicalCategory,
-          description: data.get("description"),
-          price: Number(data.get("price")),
-          prepMinutes: Number(data.get("prepMinutes")),
-          dietaryTags,
-        },
-      );
+      const details = {
+        name: data.get("name"),
+        category: canonicalCategory,
+        description: data.get("description"),
+        price: Number(data.get("price")),
+        prepMinutes: Number(data.get("prepMinutes")),
+        dietaryTags,
+      };
+      const photo = data.get("photo");
+      if (item) {
+        await request(`/menu/items/${item.id}`, undefined, "PATCH", details);
+      } else {
+        const path = `/menu/restaurants/${restaurant}`;
+        if (photo instanceof File && photo.name) {
+          const payload = new FormData();
+          payload.append("item", new Blob([JSON.stringify(details)], { type: "application/json" }));
+          payload.append("photo", await preparedPhoto(photo), "dish.jpg");
+          await request(path, undefined, "POST", payload);
+        } else {
+          await request(path, undefined, "POST", details);
+        }
+      }
       done();
     },
   };

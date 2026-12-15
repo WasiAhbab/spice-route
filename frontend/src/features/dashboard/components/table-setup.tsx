@@ -16,7 +16,7 @@ type Props = {
   capacity?: Capacity;
   busy: boolean;
   create: (label: string) => Promise<TableRow>;
-  openQr: (table: TableRow) => void;
+  openQr?: (table: TableRow) => void;
   refresh: () => void;
 };
 
@@ -90,11 +90,10 @@ export function TableSetup({
           <span>{location || "No branch selected"}</span>
         </p>
         <h2 id={headingId}>Add a table</h2>
-        <p className="table-setup-description">Create a menu QR code for a table at this branch.</p>
+        <p className="table-setup-description">Use the same label as the one on the table.</p>
 
         <form
           className="table-setup-form"
-          data-tutorial="table"
           aria-busy={pending}
           onSubmit={(event) => void submit(event)}
         >
@@ -123,14 +122,12 @@ export function TableSetup({
               ) : (
                 <Plus size={18} aria-hidden="true" />
               )}
-              {pending ? "Adding…" : "Add table"}
+              {pending ? "Adding…" : "Save table"}
             </button>
           </div>
           <div className="table-setup-help">
             <p id={`${fieldId}-hint`}>
-              {!branchName
-                ? "Choose a branch to add a table."
-                : "Use a label guests can find on the floor."}
+              {!branchName ? "Choose a branch to add a table." : "Each table needs a unique label."}
             </p>
             {!unavailable && label !== suggested && (
               <button
@@ -166,7 +163,7 @@ export function TableSetup({
             <p role="status">
               <strong>{currentTable.label}</strong> added.
             </p>
-            {currentTable.active && (
+            {openQr && currentTable.active && (
               <button type="button" onClick={() => openQr(currentTable)}>
                 View QR <ArrowUpRight size={15} aria-hidden="true" />
               </button>

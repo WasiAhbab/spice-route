@@ -82,7 +82,9 @@ test("reuses the original order request after a dropped connection", async ({ pa
   await mockApi(page, {
     [`GET /public/menu/${table}`]: (route) => route.fulfill({ json: [dish] }),
     [`GET /public/menu/${table}/service`]: (route) =>
-      route.fulfill({ json: { qr_orders_paused: false } }),
+      route.fulfill({
+        json: { qr_orders_paused: false, order_key: "33281f90-f666-4050-9a00-c04465f801d9" },
+      }),
     [`GET /public/menu/${table}/suggestions`]: (route) =>
       route.fulfill({ json: { suggestions: [] } }),
     [`GET /public/feedback/${table}`]: (route) =>
@@ -92,7 +94,7 @@ test("reuses the original order request after a dropped connection", async ({ pa
       expect(data).toMatchObject({
         items: [{ itemId: dish.id, quantity: 1, optionIds: [] }],
         expectedTotal: dish.price,
-        visitCode: "482619",
+        visitCode: "33281f90-f666-4050-9a00-c04465f801d9",
       });
       const key = route.request().headers()["idempotency-key"];
       expect(key).toBeTruthy();
@@ -108,7 +110,7 @@ test("reuses the original order request after a dropped connection", async ({ pa
   await page.getByRole("button", { name: `Add ${dish.name}`, exact: true }).click();
   await page.getByRole("button", { name: "Review order" }).click();
   const checkout = page.getByRole("dialog", { name: "Review your order" });
-  await checkout.getByLabel("Table code", { exact: true }).fill("482619");
+  await expect(checkout.getByLabel("Table code", { exact: true })).toHaveCount(0);
   await checkout.getByRole("button", { name: "Place order" }).click();
   const review = page.getByRole("dialog", { name: "Check your submission" });
   await expect(review.getByRole("alert")).toContainText("kitchen may have received this order");
@@ -134,7 +136,9 @@ test("keeps each dish reachable in the cart on narrow and wide screens", async (
   await mockApi(page, {
     [`GET /public/menu/${table}`]: (route) => route.fulfill({ json: dishes }),
     [`GET /public/menu/${table}/service`]: (route) =>
-      route.fulfill({ json: { qr_orders_paused: false } }),
+      route.fulfill({
+        json: { qr_orders_paused: false, order_key: "33281f90-f666-4050-9a00-c04465f801d9" },
+      }),
     [`GET /public/menu/${table}/suggestions`]: (route) =>
       route.fulfill({ json: { suggestions: [] } }),
   });
@@ -273,10 +277,10 @@ test("moves a kitchen ticket through accepted, preparing, and ready", async ({ p
   expect(stages).toEqual(["ACCEPTED", "PREPARING", "READY"]);
 });
 
-test("keeps Spice Quest progress across language changes and reload", async ({ page }) => {
+test("keeps Restaurant guide progress across language changes and reload", async ({ page }) => {
   await mockApi(page, {});
   await page.goto("/tutorial");
-  await page.getByRole("button", { name: "Start the quest", exact: true }).click();
+  await page.getByRole("button", { name: "Start practice", exact: true }).click();
   await page.getByRole("button", { name: "Use sample", exact: true }).click();
   await page.getByRole("button", { name: "Request practice link", exact: true }).click();
   await page.getByRole("button", { name: "Next task", exact: true }).click();

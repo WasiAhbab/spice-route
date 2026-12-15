@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { RefreshCw, SlidersHorizontal } from "lucide-react";
-import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
 import { useDateRange } from "../hooks/date-range";
 import type { OverviewSummary, Row } from "../types";
@@ -11,7 +10,7 @@ import { OverviewPanel } from "./overview-panel";
 import "../styles/overview.css";
 
 export function OverviewSection() {
-  const { overview, session } = useWorkspace();
+  const { overview } = useWorkspace();
   const { from, to, setFrom, setTo } = useDateRange();
   const [selection, setSelection] = useState({ restaurant: "", branch: "", table: "", rating: "" });
   const selectedRestaurant = overview.restaurants.find((item) => item.id === selection.restaurant);
@@ -49,7 +48,6 @@ export function OverviewSection() {
   return (
     <div className="location-overview">
       <OverviewStart />
-      <QuestInvitation accountId={session?.id} />
       {hasBranches && (
         <section className="overview-report" aria-label="Guest feedback overview">
           <div className="panel overview-filters">

@@ -25,12 +25,14 @@ type AccountQuest = {
   pending: string[];
   pendingLesson: string | null;
 };
+type GuideState = "open" | "closed" | "skipped";
+
 type DeviceQuest = QuestPreferences & {
   practice: string[];
   position: { mission: string; step: number } | null;
   resume: string | null;
   completed: string[];
-  invited: string[];
+  guides: Record<string, GuideState>;
 };
 
 const initial: DeviceQuest = {
@@ -47,7 +49,7 @@ const initial: DeviceQuest = {
   position: null,
   resume: null,
   completed: [],
-  invited: [],
+  guides: {},
 };
 const emptyAccount: AccountQuest = {
   generation: null,
@@ -108,7 +110,7 @@ function decodeDevice(text: string): DeviceQuest {
       nickname: typeof state.nickname === "string" ? state.nickname.slice(0, 32) : "",
       introSeen: state.introSeen === true,
       practice: list(state.practice),
-      invited: list(state.invited),
+      guides: state.guides && typeof state.guides === "object" ? state.guides : {},
       resume: typeof state.resume === "string" ? state.resume : null,
       position:
         position &&
@@ -190,6 +192,7 @@ export function useTutorialProgress() {
     return {
       ...device,
       accountId: id,
+      enabled: id ? device.guides[id] === "open" : device.enabled,
       guided: steps("guided"),
       verified: steps("verified"),
       skipped: steps("skipped"),
@@ -234,13 +237,14 @@ export function setQuestPreferences(preferences: Partial<QuestPreferences>) {
   write(key, { ...readDevice(), ...preferences });
 }
 
-export function setGuideEnabled(enabled: boolean) {
-  setQuestPreferences({ enabled });
+export function setGuideState(id: string, mode: GuideState) {
+  const device = readDevice();
+  write(key, { ...device, guides: { ...device.guides, [id]: mode } });
 }
 
-export function dismissQuestInvite(id: string) {
-  const state = readDevice();
-  write(key, { ...state, invited: [...new Set([...state.invited, id])] });
+export function setGuideEnabled(enabled: boolean) {
+  if (account) setGuideState(account, enabled ? "open" : "skipped");
+  else setQuestPreferences({ enabled });
 }
 
 export function savePracticePosition(mission: string, step: number) {
@@ -287,11 +291,15 @@ export function clearBrowserGuide() {
 }
 
 export function isGuideEnabled() {
-  return readDevice().enabled;
+  const device = readDevice();
+  return account ? device.guides[account] === "open" : device.enabled;
 }
 
 export function recordGuideAction(id: string) {
-  if (typeof window !== "undefined" && readDevice().enabled) {
+  if (typeof window === "undefined") return;
+  const device = readDevice();
+  // Dismissing the panel must never reopen it, even when an action completes later.
+  if (account ? ["open", "closed"].includes(device.guides[account]) : device.enabled) {
     completeTutorialStep("verified", id);
     window.dispatchEvent(new CustomEvent("spice-route:quest-success", { detail: id }));
   }

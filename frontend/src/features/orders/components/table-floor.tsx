@@ -7,10 +7,12 @@ import {
   ConciergeBell,
   DoorOpen,
   Printer,
+  QrCode,
   ReceiptText,
   Table2,
   XCircle,
 } from "lucide-react";
+import { QrPreviewDialog } from "@/features/qr-studio/components/qr-preview-dialog";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { WorkspaceIntro } from "@/features/dashboard/components/workspace-intro";
 import { useLayoutMotion } from "@/components/motion/use-layout-motion";
@@ -24,7 +26,7 @@ type Table = {
   id: string;
   label: string;
   visit_id: string | null;
-  code: string | null;
+  qr_available?: boolean;
   total: number;
   open_tickets: number;
   closed_split_id?: string | null;
@@ -39,7 +41,15 @@ const floorViews = [
   { id: "requests", label: "Guest requests", Icon: Bell },
 ] as const;
 
-export function TableFloor({ branch, location }: { branch: string; location?: ReactNode }) {
+export function TableFloor({
+  branch,
+  location,
+  canShowQr,
+}: {
+  branch: string;
+  location?: ReactNode;
+  canShowQr: boolean;
+}) {
   const path = `/orders/branches/${branch}`;
   const live = useLiveResource<Table[]>(branch ? path + "/visits" : null, {
     interval: 5_000,
@@ -49,6 +59,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [closed, setClosed] = useState<{ label: string; visit: string }>();
+  const [qrTable, setQrTable] = useState<Table>();
   const [dialog, setDialog] = useState<DialogSpec>();
   const [view, setView] = useState<(typeof floorViews)[number]["id"]>("all");
   const tables = live.data ?? [];
@@ -122,7 +133,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
     <section className="service-floor table-floor" aria-label="Dining room floor">
       <WorkspaceIntro
         title="Floor status"
-        description="Open table visits, share guest codes, and manage requests and checks during service."
+        description="Open a visit for each party. Guests scan the table menu and order directly."
         icon={ConciergeBell}
         tone="garden"
       >
@@ -201,10 +212,6 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
             </header>
             {table.visit_id ? (
               <>
-                <div className="service-code">
-                  <span>Guest code</span>
-                  <strong>{table.code}</strong>
-                </div>
                 <p className="service-table-total">
                   <strong>{money(table.total)}</strong>
                   <span>{table.open_tickets} in progress</span>
@@ -250,7 +257,7 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
                       setDialog({
                         title: `Close ${table.label}?`,
                         description:
-                          "Guests will need a new table code to send another order. This records the close of service.",
+                          "This ends the visit and closes guest access to its bill. Open a new visit for the next party.",
                         submitLabel: "Close check",
                         submit: async () => update(table, "close"),
                       })
@@ -276,6 +283,16 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
               >
                 <DoorOpen size={17} aria-hidden="true" />{" "}
                 {busy === table.id ? "Opening…" : "Open visit"}
+              </button>
+            )}
+            {canShowQr && table.qr_available !== false && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setQrTable(table)}
+                aria-label={`View QR for ${table.label}`}
+              >
+                <QrCode size={17} aria-hidden="true" /> View QR
               </button>
             )}
             {table.closed_split_id && table.closed_split_id !== closed?.visit && (
@@ -309,6 +326,13 @@ export function TableFloor({ branch, location }: { branch: string; location?: Re
         >
           <ReceiptText size={16} aria-hidden="true" /> View latest closed check · {closed.label}
         </button>
+      )}
+      {canShowQr && qrTable && (
+        <QrPreviewDialog
+          branch={branch}
+          table={{ ...qrTable, active: true }}
+          close={() => setQrTable(undefined)}
+        />
       )}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(undefined)} />}
     </section>

@@ -10,6 +10,7 @@ import { TableSetup } from "./table-setup";
 import { allTables, TableDirectory } from "./table-directory";
 
 type TablePanelProps = {
+  canShowQr: boolean;
   tables: TableRow[];
   branch: string;
   branchName?: string;
@@ -23,6 +24,7 @@ type TablePanelProps = {
 };
 
 export function TablePanel({
+  canShowQr,
   tables,
   branch,
   branchName,
@@ -105,21 +107,23 @@ export function TablePanel({
 
   return (
     <div className="table-workspace">
-      <TableSetup
-        branchName={branchName}
-        restaurantName={restaurantName}
-        tables={tables}
-        capacity={capacity}
-        busy={busy}
-        create={async (label) => {
-          const table = await create(label);
-          setFilters(allTables);
-          return table;
-        }}
-        openQr={(table) => setQr({ table })}
-        refresh={refresh}
-      />
       <TableDirectory
+        setup={
+          <TableSetup
+            branchName={branchName}
+            restaurantName={restaurantName}
+            tables={tables}
+            capacity={capacity}
+            busy={busy}
+            create={async (label) => {
+              const table = await create(label);
+              setFilters(allTables);
+              return table;
+            }}
+            openQr={canShowQr ? (table) => setQr({ table }) : undefined}
+            refresh={refresh}
+          />
+        }
         branch={branch}
         branchName={branchName}
         tables={tables}
@@ -129,13 +133,15 @@ export function TablePanel({
         filters={filters}
         onFilter={setFilters}
         onRetry={refresh}
-        onSheet={() => setQr({})}
-        onQr={(table) => setQr({ table })}
+        onSheet={canShowQr ? () => setQr({}) : undefined}
+        onQr={canShowQr ? (table) => setQr({ table }) : undefined}
         onRename={edit}
         onToggle={(table) => confirm(table, false)}
         onRotate={(table) => confirm(table, true)}
       />
-      {qr && <QrPreviewDialog table={qr.table} branch={branch} close={() => setQr(null)} />}
+      {canShowQr && qr && (
+        <QrPreviewDialog table={qr.table} branch={branch} close={() => setQr(null)} />
+      )}
       {dialog && <ResourceDialog spec={dialog} close={() => setDialog(null)} />}
     </div>
   );

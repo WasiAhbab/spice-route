@@ -9,11 +9,13 @@ export function QuestSpotlight({
   language,
   target,
   label,
+  onDismiss,
   onEnd,
 }: {
   language: QuestLanguage;
   target: HTMLElement;
   label: string;
+  onDismiss: () => void;
   onEnd: () => void;
 }) {
   const { t } = questCopy(language);
@@ -25,6 +27,10 @@ export function QuestSpotlight({
     function update() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        if (!target.isConnected) {
+          onEnd();
+          return;
+        }
         const rect = target.getBoundingClientRect();
         const top = Math.max(0, rect.top - 5);
         const left = Math.max(0, rect.left - 5);
@@ -80,7 +86,7 @@ export function QuestSpotlight({
         data-edge={box.top + box.height > window.innerHeight - 108 ? "top" : "bottom"}
       >
         <span>{label}</span>
-        <button type="button" aria-label={t("Dismiss highlight")} onClick={onEnd}>
+        <button type="button" aria-label={t("Dismiss highlight")} onClick={onDismiss}>
           <X size={18} aria-hidden="true" />
         </button>
       </div>

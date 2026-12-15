@@ -341,58 +341,6 @@
   width: 23px;
   border-width: 1px;
 }
-.quest-coach-mode {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.73rem;
-  color: #4f6254;
-  margin-bottom: 8px;
-}
-.quest-coach-mode span {
-  background: #e3eddc;
-  color: #2c513c;
-  padding: 4px 8px;
-  border-radius: 8px;
-  font-weight: 750;
-}
-.quest-coach-why {
-  color: #4f6254;
-  font-size: 0.81rem;
-  margin: 0 0 8px;
-}
-.quest-invitation {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 15px;
-  margin-bottom: 16px;
-  border: 1px solid #d8c9aa;
-  border-radius: 13px;
-  background: #fff7e7;
-  padding: 11px 14px;
-  color: #293e31;
-}
-.quest-invitation strong {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-.quest-invitation p {
-  font-size: 0.85rem;
-  margin: 2px 0 0;
-}
-.quest-invitation .tutorial-button {
-  background: #25503b;
-}
-.quest-invitation .tutorial-text-button {
-  color: #25503b;
-  background: transparent;
-  padding: 0 5px;
-  box-shadow: none;
-}
 .quest-spotlight {
   position: fixed;
   inset: 0;
@@ -573,53 +521,4 @@
     font-size: 25pt;
     margin-bottom: 10mm;
   }
-}
-
-.quest-checklist {
-  display: grid;
-  gap: 6px;
-}
-.quest-checklist details {
-  border: 1px solid #e0d5bd;
-  border-radius: 9px;
-  background: #fffaf0;
-}
-.quest-checklist summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  min-height: 39px;
-  cursor: pointer;
-  font-weight: 700;
-  padding: 7px 9px;
-}
-.quest-checklist summary small,
-.quest-checklist li small {
-  font-weight: 500;
-  color: #526453;
-}
-.quest-checklist ul {
-  display: grid;
-  gap: 4px;
-  padding: 0 9px 9px;
-  margin: 0;
-  list-style: none;
-}
-.quest-checklist li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #315442;
-  font-size: 0.78rem;
-}
-.quest-checklist li > svg {
-  flex: none;
-}
-.quest-checklist .tutorial-text-button {
-  text-align: start;
-  min-height: 30px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: inherit;
 }

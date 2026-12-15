@@ -157,7 +157,7 @@ export function ResourceDialog({
             data-quest-locale={guide.language}
             role="status"
           >
-            <strong>{t("Gingy")}</strong> · {guideTip}
+            <span aria-hidden="true">💡</span> {guideTip}
           </p>
         )}
         {error && (

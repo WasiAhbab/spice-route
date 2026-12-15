@@ -109,7 +109,7 @@ test("opens the admin workspace, filters directories and edits a record on any s
 
   const help = page.getByRole("button", { name: "Help", exact: true });
   await help.click();
-  const coach = page.getByRole("complementary", { name: "Spice Quest" });
+  const coach = page.getByRole("complementary", { name: "Restaurant guide" });
   await expect(coach).toBeVisible();
   await noHorizontalOverflow();
   await help.click();

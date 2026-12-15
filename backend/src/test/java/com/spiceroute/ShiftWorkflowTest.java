@@ -498,7 +498,17 @@ class ShiftWorkflowTest {
       var response =
           i == 0
               ? Map.of("food", 5, "environment", 5, "staff", 5, "overall", 5, "waiter", 2)
-              : Map.of("food", 4, "environment", 4, "staff", 4, "overall", 4);
+              : Map.of(
+                  "food",
+                  4,
+                  "environment",
+                  4,
+                  "staff",
+                  4,
+                  "overall",
+                  4,
+                  "comment",
+                  "Fresh bread. Email guest@example.com");
       mvc.perform(
               post("/api/public/feedback/order/{token}", order.get("public_token"))
                   .contentType(MediaType.APPLICATION_JSON)
@@ -521,7 +531,11 @@ class ShiftWorkflowTest {
                 .param("to", serviceDate))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.readiness.responseCount").value(2))
-        .andExpect(jsonPath("$.readiness.commentCount").value(0));
+        .andExpect(jsonPath("$.readiness.commentCount").value(1))
+        .andExpect(jsonPath("$.recentComments.length()").value(1))
+        .andExpect(jsonPath("$.recentComments[0].rating").value(4))
+        .andExpect(jsonPath("$.recentComments[0].text").value("Fresh bread. Email [redacted]"))
+        .andExpect(jsonPath("$.recentComments[0].createdAt").isString());
     mvc.perform(
             get("/api/analytics/summary/latest")
                 .header("Authorization", other.owner().session())
@@ -907,6 +921,109 @@ class ShiftWorkflowTest {
                 () -> orders.assignService(owner.actor(), order, winner.actor().id()))
             .getStatusCode()
             .value());
+  }
+
+  @Test
+  void scannedMenuOrdersOnlyForTheCurrentVisitAndNeedsAnAcceptedReceiptToReadTheBill() {
+    var dining = restaurant();
+    var owner = dining.owner().actor();
+    assertNull(visits.guestSettings(dining.token()).get("order_key"));
+    var visit = visits.open(owner, dining.branch(), dining.table());
+    var settings = visits.guestSettings(dining.token());
+    assertFalse(settings.containsKey("code"));
+    String key = settings.get("order_key").toString();
+    var input =
+        new OrderService.CreateOrder(
+            List.of(new OrderService.RequestedItem(dining.item(), 1)), "", null, key, null);
+
+    assertThrows(
+        ResponseStatusException.class, () -> visits.guestCheck(dining.token(), key, "view"));
+    var placed = orders.placeFromQr(dining.token(), "order-after-scan", input);
+    String receipt = placed.get("public_token").toString();
+    UUID ticket =
+        db.queryForObject(
+            "SELECT id FROM restaurant_orders WHERE public_token=?",
+            UUID.class,
+            UUID.fromString(receipt));
+    assertThrows(
+        ResponseStatusException.class, () -> visits.guestCheck(dining.token(), receipt, "view"));
+    markServed(owner, ticket);
+    assertEquals(
+        new BigDecimal("200.00"), visits.guestCheck(dining.token(), receipt, "view").get("total"));
+
+    visits.update(owner, dining.branch(), dining.table(), (UUID) visit.get("id"), "close");
+    visits.open(owner, dining.branch(), dining.table());
+    assertThrows(
+        ResponseStatusException.class, () -> visits.guestCheck(dining.token(), receipt, "view"));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> orders.placeFromQr(dining.token(), "old-visit-key", input));
+    assertEquals(
+        placed.get("public_token"),
+        orders.placeFromQr(dining.token(), "order-after-scan", input).get("public_token"));
+  }
+
+  @Test
+  void tableCodesAreOnlyForAssignedManagersAndWaiters() throws Exception {
+    var dining = restaurant();
+    var server = waiter(dining.branch());
+    var manager = account("MANAGER");
+    db.update(
+        "INSERT INTO branch_assignments(user_id,branch_id) VALUES (?,?)",
+        manager.actor().id(),
+        dining.branch());
+    String path = "/api/qr/table/{id}";
+    mvc.perform(get(path, dining.table())).andExpect(status().isUnauthorized());
+    mvc.perform(get(path, dining.table()).header("Authorization", dining.owner().session()))
+        .andExpect(status().isForbidden());
+    mvc.perform(get(path, dining.table()).header("Authorization", manager.session()))
+        .andExpect(status().isOk());
+    mvc.perform(get(path, dining.table()).header("Authorization", server.session()))
+        .andExpect(status().isOk());
+    mvc.perform(get(path, restaurant().table()).header("Authorization", server.session()))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            get("/api/qr/branch/{id}", dining.branch()).header("Authorization", server.session()))
+        .andExpect(status().isForbidden());
+    mvc.perform(
+            get("/api/qr/branch/{id}", dining.branch())
+                .header("Authorization", dining.owner().session()))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void newDishAndPhotoAreSavedTogether() throws Exception {
+    var dining = restaurant();
+    UUID restaurant =
+        db.queryForObject(
+            "select restaurant_id from branches where id=?", UUID.class, dining.branch());
+    var item =
+        new MockMultipartFile(
+            "item",
+            "item.json",
+            "application/json",
+            json.writeValueAsBytes(
+                new MenuService.ItemInput("Korma", "Mains", "", new BigDecimal("180"), List.of())));
+    String path = "/api/menu/restaurants/{id}";
+    mvc.perform(
+            multipart(path, restaurant)
+                .file(item)
+                .file(new MockMultipartFile("photo", "bad.jpg", "image/jpeg", new byte[] {1, 2, 3}))
+                .header("Authorization", dining.owner().session()))
+        .andExpect(status().isBadRequest());
+    assertEquals(
+        1,
+        db.queryForObject(
+            "select count(*) from menu_items where restaurant_id=?", Integer.class, restaurant));
+    mvc.perform(
+            multipart(path, restaurant)
+                .file(item)
+                .file(markedPhoto(320, 240, "dish.png"))
+                .header("Authorization", dining.owner().session()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.photo_version").exists());
+    mvc.perform(get("/api/public/menu/{token}", dining.token()))
+        .andExpect(jsonPath("$[?(@.name == 'Korma')].photo_version").isNotEmpty());
   }
 
   @Test

@@ -7,7 +7,7 @@ import { setQuestPreferences } from "../progress";
 export function QuestLanguageToggle({ language }: { language: QuestLanguage }) {
   const { t } = questCopy(language);
   return (
-    <div className="quest-language-toggle" role="group" aria-label={t("Quest language")}>
+    <div className="quest-language-toggle" role="group" aria-label={t("Guide language")}>
       <Languages size={15} aria-hidden="true" />
       <button
         type="button"

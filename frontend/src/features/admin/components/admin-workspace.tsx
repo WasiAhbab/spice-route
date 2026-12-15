@@ -266,7 +266,7 @@ export function AdminWorkspace() {
           <span className="admin-role">
             <ShieldCheck size={15} aria-hidden="true" /> <span>Administrator</span>
           </span>
-          <PageCoach role="ADMIN" accountId={session.id} inline />
+          <PageCoach section={section} role="ADMIN" accountId={session.id} inline />
         </header>
         <main id="platform-content" className="admin-content" tabIndex={-1}>
           <header
@@ -324,7 +324,7 @@ export function AdminWorkspace() {
               />
             )}
           </div>
-          <QuestInvitation accountId={session.id} />
+          <QuestInvitation accountId={session.id} role="ADMIN" />
           <footer className="admin-privacy">
             <ShieldCheck size={15} aria-hidden="true" /> Platform access covers account and billing
             records. Guest feedback, contacts, QR tokens, and private reports are restricted.

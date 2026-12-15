@@ -287,3 +287,53 @@
     font-size: 0.77rem;
   }
 }
+
+.insights-comments header,
+.insights-comments li > div,
+.insights-comments a,
+.insights-comments strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.insights-comments header,
+.insights-comments li > div {
+  justify-content: space-between;
+}
+.insights-comments a {
+  min-height: 40px;
+  color: var(--olive-dark);
+  font-weight: 700;
+}
+.insights-comments ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  gap: 12px;
+}
+.insights-comments li {
+  border-radius: 12px;
+  background: #f7f5ee;
+  padding: 12px 15px;
+  min-width: 0;
+}
+.insights-comments strong {
+  color: #865019;
+}
+.insights-comments time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.insights-comments blockquote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 7px 0 0;
+  line-height: 1.5;
+  font-size: 0.93rem;
+}

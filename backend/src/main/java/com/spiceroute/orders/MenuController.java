@@ -45,7 +45,7 @@ public class MenuController {
     return menus.restaurantMenu(actor, restaurantId);
   }
 
-  @PostMapping("/api/menu/restaurants/{restaurantId}")
+  @PostMapping(path = "/api/menu/restaurants/{restaurantId}", consumes = "application/json")
   Object add(
       @AuthenticationPrincipal AuthService.Actor actor,
       @PathVariable UUID restaurantId,

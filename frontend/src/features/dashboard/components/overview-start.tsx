@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { completeTutorialStep, useTutorialProgress } from "@/features/tutorial/progress";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -30,6 +32,15 @@ export function OverviewStart() {
   );
   const firstMenuItem = menu.data?.some((item) => item.available);
   const firstTable = tables.data?.some((table) => table.active);
+  const { accountId, enabled } = useTutorialProgress();
+
+  useEffect(() => {
+    if (!owner || !enabled || !accountId || accountId !== session?.id) return;
+
+    if (firstMenuItem) completeTutorialStep("verified", "menu");
+    if (firstTable) completeTutorialStep("verified", "table");
+  }, [owner, enabled, accountId, session?.id, firstMenuItem, firstTable]);
+
   const nextStep =
     firstMenuItem === false
       ? {
@@ -41,8 +52,8 @@ export function OverviewStart() {
         }
       : firstMenuItem === true && firstTable === false
         ? {
-            title: "Give guests a table QR",
-            description: "Add a table, then print its QR so guests can open your menu.",
+            title: "Set up a table",
+            description: "Add a table. Your manager or waiter can then show guests its QR code.",
             href: "/dashboard/tables",
             label: "Open Tables & QR",
             Icon: QrCode,

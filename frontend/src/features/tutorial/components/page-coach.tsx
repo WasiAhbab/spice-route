@@ -3,36 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CircleHelp,
-  Flag,
-  Focus,
-  Maximize2,
-  Minus,
-  Settings2,
-  X,
-} from "lucide-react";
-import type { QuestActionFailure } from "../live-actions";
+import { ArrowRight, BookOpen, CheckCheck, CircleHelp, ListChecks } from "lucide-react";
 import { guidePage } from "../guide-routes";
-import { guideLibrary } from "../help-topics";
+import { guideTasks, nextTask, type GuideTask } from "../guide-tasks";
 import { pageLessons, type GuideRole, type Lesson } from "../lessons";
-import { localizeLesson, localizeMission } from "../locale/content";
+import type { QuestActionFailure } from "../live-actions";
+import { localizeLesson } from "../locale/content";
 import { questCopy } from "../locale";
-import { QuestLanguageToggle } from "./quest-language-toggle";
-import { QuestPanelControls } from "./quest-panel-controls";
-import { questsFor } from "../quest-map";
 import {
   completeTutorialStep,
-  dismissQuestInvite,
   selectLiveLesson,
   setGuideEnabled,
+  setGuideState,
   useTutorialProgress,
 } from "../progress";
-import { GuideDialogue, questChime } from "./guide-dialogue";
-import { GuidePortrait } from "./guide-art";
+import { questChime } from "./guide-dialogue";
+import { GuideHeader } from "./guide-header";
+import { GuideLesson } from "./guide-lesson";
 import { QuestChecklist } from "./quest-checklist";
 import { QuestPreferencesPanel } from "./quest-preferences";
 import { QuestSpotlight } from "./quest-spotlight";
@@ -41,199 +28,121 @@ import { TutorialLibrary } from "./tutorial-library";
 import "../styles/tutorial.css";
 import "../styles/quest.css";
 import "../styles/quest-experience.css";
+import "../styles/restaurant-guide.css";
 
-const localizedFailure = {
-  0: "Check your connection, then retry. For a guest order, use Check submission first.",
-  401: "Your session expired. Sign in again and return to this page.",
-  402: "An owner can check available capacity in Subscription.",
-  403: "Check your role or branch assignment.",
-} as const satisfies Record<number, Parameters<ReturnType<typeof questCopy>["t"]>[0]>;
-
-type Setup = { hasRestaurant: boolean; hasBranch: boolean };
-
-export function PageCoach({
-  role,
-  accountId,
-  floating = false,
-  inline = false,
-  autoOpen = true,
-  setup,
-}: {
+type Props = {
   role?: GuideRole;
   accountId?: string;
+  section?: string;
   floating?: boolean;
   inline?: boolean;
   autoOpen?: boolean;
-  setup?: Setup;
-}) {
+  setup?: { hasRestaurant: boolean; hasBranch: boolean };
+};
+
+type View = "lesson" | "checklist" | "faq" | "settings";
+
+export function PageCoach(props: Props) {
   const path = guidePage(usePathname());
-  const available = pageLessons(path, role);
-  const progress = useTutorialProgress();
-  useQuestSync(accountId);
+  useQuestSync(props.accountId);
+  const available = pageLessons(path, props.role);
   if (!available.length) return null;
   return (
     <Coach
-      key={path + (role ?? "")}
+      {...props}
+      key={[props.accountId, path, props.section].join(":")}
       available={available}
-      role={role}
-      progress={progress}
-      floating={floating}
-      inline={inline}
-      autoOpen={autoOpen}
-      accountId={accountId}
-      setup={setup}
     />
   );
 }
 
+const sectionTopics: Record<string, string> = {
+  service: "waiter-queue",
+  order: "waiter-order",
+  floor: "waiter-visit",
+  kitchen: "waiter-kitchen",
+  history: "waiter-history",
+  overview: "admin",
+  payments: "admin-payments",
+  settings: "admin-settings",
+  activity: "admin-settings",
+  notices: "admin-settings",
+};
+
 function Coach({
   available,
-  progress,
   role,
-  floating,
-  inline,
-  autoOpen,
   accountId,
+  section,
+  floating = false,
+  inline = false,
+  autoOpen = true,
   setup,
-}: {
-  available: readonly Lesson[];
-  progress: ReturnType<typeof useTutorialProgress>;
-  role?: GuideRole;
-  floating: boolean;
-  inline: boolean;
-  autoOpen: boolean;
-  accountId?: string;
-  setup?: Setup;
-}) {
-  const [override, setOverride] = useState<boolean>();
+}: Props & { available: Lesson[] }) {
+  const progress = useTutorialProgress();
+  const { language } = progress;
+  const { t, bn, number } = questCopy(language);
+  const [manual, setManual] = useState(false);
   const [selected, setSelected] = useState<string>();
-  const [view, setView] = useState<"lesson" | "checklist" | "search" | "settings">("lesson");
-  const [hint, setHint] = useState<"step" | "branch" | "missing">();
+  const [view, setView] = useState<View>("lesson");
   const [minimized, setMinimized] = useState(false);
-  const [adjusting, setAdjusting] = useState(false);
-  const minimizeButton = useRef<HTMLButtonElement>(null);
-  const expandButton = useRef<HTMLButtonElement>(null);
-  const focusMinimizedChange = useRef(false);
   const [spotlight, setSpotlight] = useState<HTMLElement | null>(null);
-  const [celebration, setCelebration] = useState("");
-  const [failure, setFailure] = useState<QuestActionFailure>();
+  const [lastStep, setLastStep] = useState<string>();
+  const [issue, setIssue] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  const heading = useRef<HTMLHeadingElement>(null);
-  const manuallyOpened = useRef(false);
-  const open = override ?? (autoOpen && progress.enabled);
-  const guideRole = role ?? progress.track;
-  const trail = questsFor(guideRole);
-  const complete = (item: Lesson) =>
-    progress.guided.includes(item.id) || progress.verified.includes(item.id);
-  const settled = (item: Lesson) => complete(item) || progress.skipped.includes(item.id);
-  const language = progress.language;
-  const { t, bn } = questCopy(language);
-  const selectedLesson =
+  const open = accountId
+    ? progress.guides[accountId] === "open"
+    : manual || (autoOpen && progress.enabled && !progress.accountId);
+  const tasks = accountId && role ? guideTasks(role, language) : [];
+  const completed = new Set([...progress.guided, ...progress.verified]);
+  const doneCount = tasks.filter((task) => completed.has(task.id)).length;
+  const next = nextTask(tasks, completed, progress.skipped, lastStep);
+  const pending = (lesson: Lesson) =>
+    !completed.has(lesson.id) && !progress.skipped.includes(lesson.id);
+  const current =
     available.find((item) => item.id === selected) ??
-    available.find((item) => item.id === progress.liveLesson && !settled(item)) ??
-    available.find((item) => !settled(item)) ??
+    available.find((item) => section && item.id === sectionTopics[section]) ??
+    available.find((item) => item.id === progress.liveLesson) ??
+    available.find(pending) ??
     available[0];
-  const active = localizeLesson(selectedLesson, language);
-  const mission = trail.find((item) => item.lessons.includes(active.id));
-  const index = available.indexOf(selectedLesson);
-  const eligible = guideLibrary(role);
-  const recommendedId =
-    setup && role === "OWNER"
-      ? !setup.hasRestaurant
-        ? "restaurant"
-        : !setup.hasBranch
-          ? "branch"
-          : undefined
-      : undefined;
-  const recommend =
-    eligible.find((item) => item.id === recommendedId) ??
-    (accountId
-      ? trail
-          .flatMap((stop) => stop.lessons)
-          .map((id) => eligible.find((item) => item.id === id))
-          .find(
-            (item) =>
-              item &&
-              item.page !== active.page &&
-              item.page !== "/register" &&
-              !item.page.includes("*") &&
-              ![
-                "/confirm-email",
-                "/reset-password",
-                "/forgot-password",
-                "/login",
-                "/waiter/login",
-                "/admin/login",
-              ].includes(item.page) &&
-              !settled(item),
-          )
-      : undefined);
-  const hintText =
-    hint === "step"
-      ? active.steps[0]
-      : hint === "branch"
-        ? t(
-            "This action needs an available branch. Add one under Restaurants or ask the owner for a branch assignment.",
-          )
-        : hint === "missing"
-          ? t(
-              "The control may still be loading, or this page may need a table, ticket, branch, or permission first. Check the lesson steps and retry when it appears.",
-            )
-          : "";
-  const issue =
-    failure &&
-    (bn
-      ? t(
-          localizedFailure[failure.status as keyof typeof localizedFailure] ??
-            "The workspace could not complete this action. Check the message on the page and try again.",
-        )
-      : failure.message);
-
-  useEffect(() => {
-    if (!focusMinimizedChange.current) return;
-    focusMinimizedChange.current = false;
-    (minimized ? expandButton : minimizeButton).current?.focus({ preventScroll: true });
-  }, [minimized]);
+  const active = localizeLesson(current, language);
   const endSpotlight = useCallback(() => setSpotlight(null), []);
+  const suggested = active.id === next?.id ? undefined : next;
+  const done = completed.has(active.id);
+  const later = progress.skipped.includes(active.id);
+  const focusNext = view === "checklist" ? next : suggested;
 
   useEffect(() => {
-    if (open && manuallyOpened.current) {
-      heading.current?.focus();
-      manuallyOpened.current = false;
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!progress.enabled || !accountId || progress.accountId !== accountId || role !== "OWNER")
-      return;
+    if (!open || !accountId || progress.accountId !== accountId || role !== "OWNER") return;
     if (setup?.hasRestaurant) completeTutorialStep("verified", "restaurant");
     if (setup?.hasBranch) completeTutorialStep("verified", "branch");
-  }, [
-    accountId,
-    role,
-    progress.accountId,
-    progress.enabled,
-    setup?.hasRestaurant,
-    setup?.hasBranch,
-  ]);
+  }, [accountId, role, progress.accountId, open, setup?.hasRestaurant, setup?.hasBranch]);
 
   useEffect(() => {
-    if (!progress.enabled) return;
+    if (!open) return;
     function succeeded(event: Event) {
       const id = (event as CustomEvent<string>).detail;
-      const lesson = available.find((item) => item.id === id);
-      if (!lesson) return;
-      setSelected(lesson.id);
-      setCelebration(lesson.title);
-      setFailure(undefined);
+      if (!available.some((item) => item.id === id)) return;
+      setSelected(id);
+      setLastStep(id);
+      setIssue(undefined);
       setSpotlight(null);
-      if (!inline) setOverride(true);
       questChime(progress.sound);
     }
     function rejected(event: Event) {
-      const detail = (event as CustomEvent<QuestActionFailure>).detail;
-      if (available.some((item) => item.id === detail.id)) setFailure(detail);
+      const failure = (event as CustomEvent<QuestActionFailure>).detail;
+      if (!available.some((item) => item.id === failure.id)) return;
+      setSelected(failure.id);
+      setIssue(
+        bn
+          ? t(
+              "The workspace could not complete this action. Check the message on the page and try again.",
+            )
+          : failure.message,
+      );
     }
     window.addEventListener("spice-route:quest-success", succeeded);
     window.addEventListener("spice-route:quest-failure", rejected);
@@ -241,55 +150,89 @@ function Coach({
       window.removeEventListener("spice-route:quest-success", succeeded);
       window.removeEventListener("spice-route:quest-failure", rejected);
     };
-  }, [available, inline, progress.enabled, progress.sound]);
+  }, [available, bn, open, progress.sound, t]);
 
-  function openCoach() {
-    manuallyOpened.current = true;
+  useEffect(() => {
+    if (!open || minimized) return;
+    const panel = scroll.current;
+    if (!panel) return;
+    panel.scrollTop = 0;
+    if (view === "checklist") {
+      const row = panel.querySelector('[aria-current="step"]');
+      if (row)
+        panel.scrollTop = Math.max(
+          0,
+          row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 72,
+        );
+    }
+  }, [open, view, minimized, active.id, next?.id]);
+
+  function close() {
+    setSpotlight(null);
+    setManual(false);
     setMinimized(false);
-    setOverride(true);
-    if (accountId) dismissQuestInvite(accountId);
+    if (accountId) setGuideState(accountId, "closed");
+    else if (progress.enabled) setGuideEnabled(false);
+    trigger.current?.focus({ preventScroll: true });
   }
 
-  function close(restoreFocus = true) {
-    setOverride(false);
-    if (restoreFocus) trigger.current?.focus({ preventScroll: true });
+  function show() {
+    setSpotlight(null);
+    setMinimized(false);
+    setView("lesson");
+    if (accountId) setGuideState(accountId, "open");
+    else setManual(true);
+    requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
   }
 
   function choose(id: string) {
     setSelected(id);
-    setFailure(undefined);
-    setCelebration("");
-    setHint(undefined);
-    if (progress.enabled) selectLiveLesson(id);
+    setIssue(undefined);
+    if (accountId || progress.enabled) selectLiveLesson(id);
+    setView("lesson");
   }
 
-  function showControl() {
-    const target = Array.from(
-      document.querySelectorAll<HTMLElement>(`[data-tutorial~="${active.target}"]`),
-    ).find((element) => element.getClientRects().length > 0 && !element.matches(":disabled"));
+  function chooseTask(task: GuideTask) {
+    if (task.page === active.page) choose(task.id);
+    else selectLiveLesson(task.id);
+  }
+
+  function showControl(target: HTMLElement | null) {
     if (!target) {
-      const missingBranch =
-        setup && !setup.hasBranch && active.id !== "restaurant" && active.id !== "branch";
-      setHint(missingBranch ? "branch" : "missing");
+      const branchMissing =
+        setup && !setup.hasBranch && !["restaurant", "branch"].includes(active.id);
+      setIssue(
+        branchMissing
+          ? t(
+              "This action needs an available branch. Add one under Restaurants or ask the owner for a branch assignment.",
+            )
+          : bn
+            ? "এই বোতামটি এখন নেই। বাকি ধাপ ও পাতার বার্তা দেখুন।"
+            : "This control isn’t available yet. Check the remaining steps and the page message.",
+      );
       return;
     }
-    if (progress.enabled) selectLiveLesson(active.id);
+    setIssue(undefined);
+    setMinimized(true);
     setSpotlight(target);
-    close(false);
     target.scrollIntoView({ behavior: "instant", block: "center" });
     const focus = target.matches("input, button, a, select, textarea")
       ? target
-      : target.querySelector<HTMLElement>(
-          "input:not(:disabled), button:not(:disabled), select:not(:disabled), a[href]",
-        );
-    (focus ?? trigger.current)?.focus({ preventScroll: true });
+      : target.querySelector<HTMLElement>("input:enabled, button:enabled, select:enabled, a[href]");
+    focus?.focus({ preventScroll: true });
   }
 
-  function pause() {
-    setGuideEnabled(false);
-    setSpotlight(null);
-    close();
-  }
+  const nextContent = focusNext && (
+    <>
+      <span>
+        <small>
+          {bn ? "পরবর্তী" : "Up next"} · {focusNext.screen}
+        </small>
+        {focusNext.title}
+      </span>
+      <ArrowRight size={18} aria-hidden="true" />
+    </>
+  );
 
   return (
     <div
@@ -304,35 +247,32 @@ function Coach({
         ref={trigger}
         className="tutorial-trigger"
         type="button"
-        aria-expanded={open}
+        aria-expanded={open && !minimized}
         aria-controls={open ? panelId : undefined}
-        onClick={() => (open ? close() : openCoach())}
+        onClick={open && !minimized ? close : show}
       >
-        {progress.mascots && !floating ? (
-          <span className="quest-help-mascot">
-            <GuidePortrait speaker="Gingy" />
-          </span>
-        ) : (
-          <CircleHelp size={19} aria-hidden="true" />
-        )}
-        <span>{t("Help")}</span>
+        <CircleHelp size={18} aria-hidden="true" />
+        {t("Help")}
       </button>
-      {spotlight && (
+      {open && spotlight && (
         <QuestSpotlight
+          onDismiss={close}
           target={spotlight}
           language={language}
-          label={`${t(active.speaker)} · ${active.title}`}
+          label={active.title}
           onEnd={endSpotlight}
         />
       )}
-      {open && (
+      {open && !spotlight && (
         <aside
           className="tutorial-coach"
+          ref={panelRef}
+          tabIndex={-1}
           id={panelId}
           data-size={progress.panelSize}
           data-side={progress.panelSide}
           data-minimized={minimized}
-          aria-labelledby={`${panelId}-title`}
+          aria-label={t("Restaurant guide")}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
@@ -340,275 +280,136 @@ function Coach({
             }
           }}
         >
-          <header className="tutorial-coach-head">
-            <div className="quest-coach-title">
-              {progress.mascots ? (
-                <GuidePortrait speaker="Cooky" />
-              ) : (
-                <Flag size={19} aria-hidden="true" />
-              )}
-              <h2 ref={heading} id={`${panelId}-title`} tabIndex={-1}>
-                {t("Spice Quest")}
-              </h2>
-            </div>
-            <div className="quest-coach-tools">
-              {minimized ? (
+          <GuideHeader
+            language={language}
+            mascots={progress.mascots}
+            minimized={minimized}
+            done={done}
+            settings={view === "settings"}
+            close={close}
+            setMinimized={setMinimized}
+            onSettings={() => setView(view === "settings" ? "lesson" : "settings")}
+          />
+          {!minimized && (
+            <>
+              <nav className="tutorial-coach-tabs" aria-label={t("Help views")}>
                 <button
-                  ref={expandButton}
-                  className="tutorial-icon-button"
                   type="button"
-                  aria-label={t("Expand guide")}
-                  title={t("Expand guide")}
-                  onClick={() => {
-                    focusMinimizedChange.current = true;
-                    setMinimized(false);
-                  }}
+                  aria-pressed={view === "lesson"}
+                  onClick={() => setView("lesson")}
                 >
-                  <Maximize2 size={18} aria-hidden="true" />
+                  <BookOpen size={16} aria-hidden="true" />
+                  {t("This page")}
                 </button>
-              ) : (
-                <>
+                {accountId ? (
                   <button
-                    className="tutorial-icon-button"
                     type="button"
-                    aria-label={t("Adjust the guide")}
-                    title={t("Adjust the guide")}
-                    aria-expanded={adjusting}
-                    aria-controls={`${panelId}-layout`}
-                    onClick={() => setAdjusting(!adjusting)}
+                    aria-pressed={view === "checklist"}
+                    onClick={() => setView("checklist")}
                   >
-                    <Settings2 size={19} aria-hidden="true" />
+                    <ListChecks size={16} aria-hidden="true" />
+                    {t("Checklist")} {number(doneCount)}/{number(tasks.length)}
                   </button>
+                ) : (
                   <button
-                    ref={minimizeButton}
-                    className="tutorial-icon-button"
                     type="button"
-                    aria-label={t("Minimize guide")}
-                    title={t("Minimize guide")}
-                    onClick={() => {
-                      focusMinimizedChange.current = true;
-                      setMinimized(true);
-                    }}
+                    aria-pressed={view === "faq"}
+                    onClick={() => setView("faq")}
                   >
-                    <Minus size={20} aria-hidden="true" />
+                    {t("FAQ")}
                   </button>
-                </>
-              )}
-              <button
-                className="tutorial-icon-button"
-                type="button"
-                aria-label={t("Close help")}
-                onClick={() => close()}
-              >
-                <X size={21} aria-hidden="true" />
-              </button>
-            </div>
-          </header>
-          <div className="tutorial-coach-scroll" hidden={minimized}>
-            <div className="quest-coach-mode">
-              <div>
-                <span>{t(progress.enabled ? "Real Setup · on" : "Page help")}</span>
-                <small>{t(accountId ? "Signed-in progress" : "Browser progress")}</small>
-              </div>
-              <QuestLanguageToggle language={language} />
-            </div>
-            <div id={`${panelId}-layout`} hidden={!adjusting}>
-              <QuestPanelControls {...progress} />
-            </div>
-            <nav className="tutorial-coach-tabs" aria-label={t("Help views")}>
-              <button
-                type="button"
-                aria-pressed={view === "lesson"}
-                onClick={() => setView("lesson")}
-              >
-                {t("This page")}
-              </button>
+                )}
+              </nav>
               {accountId && (
-                <button
-                  type="button"
-                  aria-pressed={view === "checklist"}
-                  onClick={() => setView("checklist")}
-                >
-                  {t("Checklist")}
-                </button>
+                <progress
+                  className="guide-progress"
+                  aria-label={t("Checklist")}
+                  value={doneCount}
+                  max={tasks.length}
+                />
               )}
-              <button
-                type="button"
-                aria-pressed={view === "search"}
-                onClick={() => setView("search")}
-              >
-                {t("Find an answer")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === "settings"}
-                onClick={() => setView("settings")}
-                aria-label={t("Quest settings")}
-              >
-                <Settings2 size={15} aria-hidden="true" />
-              </button>
-            </nav>
-            {view === "checklist" ? (
-              <QuestChecklist
-                role={guideRole}
-                language={language}
-                eligible={eligible}
-                currentPage={active.page}
-                completed={[...progress.guided, ...progress.verified]}
-                skipped={progress.skipped}
-                onChoose={(lesson) => {
-                  if (lesson.page === active.page) choose(lesson.id);
-                  else selectLiveLesson(lesson.id);
-                  setView("lesson");
-                }}
-              />
-            ) : view === "settings" ? (
-              <QuestPreferencesPanel compact />
-            ) : view === "search" ? (
-              <TutorialLibrary compact role={role} candidates={eligible} />
-            ) : (
-              <>
-                {available.length > 1 && (
-                  <label className="tutorial-topic">
-                    {t("Topic")}
-                    <select value={active.id} onChange={(event) => choose(event.target.value)}>
-                      {available.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {localizeLesson(item, language).title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                <div className="tutorial-coach-lesson" key={active.id}>
-                  <h3>{active.title}</h3>
-                  {mission && (
-                    <p className="quest-coach-why">{localizeMission(mission, language).why}</p>
-                  )}
-                  <GuideDialogue
-                    key={active.id + progress.language + String(!!celebration) + String(!!failure)}
-                    speaker={failure ? "Gingy" : celebration ? "Cooky" : active.speaker}
+              <div ref={scroll} className="tutorial-coach-scroll">
+                {view === "settings" ? (
+                  <QuestPreferencesPanel compact />
+                ) : view === "faq" && !accountId ? (
+                  <TutorialLibrary compact role={role} />
+                ) : view === "checklist" ? (
+                  <QuestChecklist
                     language={language}
-                    line={
-                      failure
-                        ? t("That action hasn’t finished. Check the message and try again.")
-                        : celebration
-                          ? t("Nicely done. Spice Route confirmed that action.")
-                          : active.line
-                    }
-                    mascots={progress.mascots}
-                    pose={failure ? "worried" : celebration ? "celebrate" : "talking"}
+                    tasks={tasks}
+                    currentPage={active.page}
+                    completed={completed}
+                    skipped={progress.skipped}
+                    next={next}
+                    onChoose={chooseTask}
                   />
-                  <ol>
-                    {active.steps.map((step) => (
-                      <li key={step}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-                {(hintText || issue) && (
-                  <p className="tutorial-hint" role="status">
-                    {issue || hintText}
-                  </p>
-                )}
-                {settled(active) ? (
-                  <p className="tutorial-guide-status" role="status">
-                    <Check size={16} aria-hidden="true" />
-                    {progress.verified.includes(active.id)
-                      ? t("Action completed in Spice Route")
-                      : progress.skipped.includes(active.id) && !complete(active)
-                        ? t("Step skipped")
-                        : t("Lesson read")}
-                  </p>
-                ) : active.verified && progress.enabled ? (
-                  <p className="tutorial-guide-status" role="status">
-                    {t("Waiting for the workspace to confirm this action.")}
-                  </p>
-                ) : null}
-                <div className="tutorial-actions tutorial-coach-actions">
-                  {active.target && (
-                    <button
-                      type="button"
-                      className="tutorial-button tutorial-quiet"
-                      onClick={showControl}
-                    >
-                      <Focus size={16} aria-hidden="true" /> {t("Show me where")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="tutorial-text-button"
-                    aria-pressed={hint === "step"}
-                    onClick={() => setHint(hint === "step" ? undefined : "step")}
-                  >
-                    {t("Hint")}
-                  </button>
-                  {!settled(active) && (
-                    <button
-                      type="button"
-                      className="tutorial-text-button"
-                      onClick={() => {
+                ) : (
+                  <>
+                    {available.length > 1 && (
+                      <label className="tutorial-topic">
+                        {t("Topic")}
+                        <select value={active.id} onChange={(event) => choose(event.target.value)}>
+                          {available.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {localizeLesson(item, language).title}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <GuideLesson
+                      key={active.id}
+                      lesson={active}
+                      tracking={!!accountId || progress.enabled}
+                      language={language}
+                      done={done}
+                      skipped={later}
+                      issue={issue}
+                      onHighlight={showControl}
+                      onFinish={() => {
                         setSelected(active.id);
+                        setLastStep(active.id);
+                        setIssue(undefined);
                         completeTutorialStep(active.verified ? "skipped" : "guided", active.id);
+                        if (!active.verified) questChime(progress.sound);
                       }}
-                    >
-                      {t(active.verified ? "Skip step" : "Mark read")}
-                    </button>
-                  )}
-                </div>
-                <div className="tutorial-actions">
-                  {index > 0 && (
-                    <button
-                      className="tutorial-text-button"
-                      type="button"
-                      onClick={() => choose(available[index - 1].id)}
-                    >
-                      <ArrowLeft size={15} aria-hidden="true" /> {t("Back")}
-                    </button>
-                  )}
-                  {(settled(active) || !progress.enabled) && available[index + 1] && (
-                    <button
-                      className="tutorial-text-button tutorial-next-link"
-                      type="button"
-                      onClick={() => choose(available[index + 1].id)}
-                    >
-                      {t("Next topic")} <ArrowRight size={16} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-                {recommend && recommend.page !== active.page && (
-                  <Link
-                    className="tutorial-text-link tutorial-next-link"
-                    href={recommend.page}
-                    onClick={() => selectLiveLesson(recommend.id)}
-                  >
-                    {t("Suggested next")} · {localizeLesson(recommend, language).title}{" "}
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </Link>
+                    />
+                  </>
                 )}
-              </>
-            )}
-          </div>
-          <footer className="tutorial-coach-footer" hidden={minimized}>
-            {progress.enabled ? (
-              <button className="tutorial-text-button" type="button" onClick={pause}>
-                {t("Pause guide")}
-              </button>
-            ) : (
-              <button
-                className="tutorial-text-button"
-                type="button"
-                onClick={() => {
-                  setOverride(true);
-                  setGuideEnabled(true);
-                }}
-              >
-                {t("Start Real Setup")}
-              </button>
-            )}
-            <Link className="tutorial-text-link" href="/tutorial">
-              {t("Quest map")}
-            </Link>
-          </footer>
+              </div>
+              {focusNext &&
+                (view === "checklist" || (view === "lesson" && (done || later))) &&
+                (focusNext.page === active.page ? (
+                  <button
+                    className="guide-next"
+                    type="button"
+                    onClick={() => chooseTask(focusNext)}
+                  >
+                    {nextContent}
+                  </button>
+                ) : (
+                  <Link
+                    className="guide-next"
+                    href={focusNext.page}
+                    onClick={() => chooseTask(focusNext)}
+                  >
+                    {nextContent}
+                  </Link>
+                ))}
+              {accountId && !next && view !== "settings" && (
+                <p className="guide-summary" role="status">
+                  <CheckCheck size={18} aria-hidden="true" />
+                  {doneCount === tasks.length
+                    ? bn
+                      ? "সব কাজ সম্পন্ন"
+                      : "All tasks complete"
+                    : bn
+                      ? "বাকি কাজ তালিকায় আছে"
+                      : "Return to the checklist for saved tasks."}
+                </p>
+              )}
+            </>
+          )}
         </aside>
       )}
     </div>

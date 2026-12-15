@@ -8,7 +8,9 @@ Create a PostgreSQL database with a supported provider. Use a unique strong pass
 
 V14 applies the revised branch and table quotas. It replaces the entitlement views and preserves all rows and QR tokens. Test a staging workspace over the new limits, including the resource-priority controls in Billing, before deploying the backend and frontend together.
 
-V15 adds table visits, ticket details and QR service controls. Existing orders stay in history under their original tokens. After upgrading, staff must open a visit in **Table service** and give the guest its six-digit code before a new QR order can be sent. Deploy the corresponding frontend and backend together and confirm that a guest can browse, submit an order, request the bill, and recover a dropped submission on staging Wi-Fi.
+V15 adds table visits, ticket details and QR service controls. Existing orders stay in history under their original tokens.
+
+Deploy the backend with Flyway V23 before the matching frontend. Each visit gets its own order key. Staff open the table in **Table service**. Guests scan to order without entering a code. A saved table link can also submit while a visit is open, so staff should confirm incoming tickets before accepting them. Only an accepted guest receipt or a legacy visit code can access a shared bill. On staging Wi-Fi, check that a dropped submission is recoverable and a previous visit cannot place another order or open the new bill.
 
 V16 adds menu photos and backfills available order milestones from the ticket audit trail. Photo uploads run through the same-origin Next.js proxy. Allow multipart requests of up to 2300 KB through the edge and proxy. Database backups include the shop's menu photos. On staging, confirm that an owner can upload and replace a photo, a guest can load it without signing in, and the guest estimate changes when the kitchen advances the ticket.
 

@@ -6,6 +6,7 @@ import { Headphones, RotateCcw, Settings2 } from "lucide-react";
 import {
   clearBrowserGuide,
   clearPractice,
+  setGuideEnabled,
   setQuestPreferences,
   useTutorialProgress,
 } from "../progress";
@@ -39,12 +40,12 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
   return (
     <section
       className="quest-preferences"
-      aria-label={t("Spice Quest settings")}
+      aria-label={t("Restaurant guide settings")}
       data-compact={compact}
     >
       {!compact && (
         <h2>
-          <Settings2 size={19} aria-hidden="true" /> {t("Spice Quest settings")}
+          <Settings2 size={19} aria-hidden="true" /> {t("Restaurant guide settings")}
         </h2>
       )}
       <div className="quest-switches">
@@ -52,7 +53,7 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
           <input
             type="checkbox"
             checked={settings.enabled}
-            onChange={(e) => setQuestPreferences({ enabled: e.target.checked })}
+            onChange={(e) => setGuideEnabled(e.target.checked)}
           />{" "}
           {t("Show the live coach automatically")}
         </label>
@@ -70,10 +71,10 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
             checked={settings.sound}
             onChange={(e) => setQuestPreferences({ sound: e.target.checked })}
           />{" "}
-          {t("Play reward sounds")} <Headphones size={15} aria-hidden="true" />
+          {t("Play a sound when a task is done")} <Headphones size={15} aria-hidden="true" />
         </label>
         <label>
-          {t("Quest language")}
+          {t("Guide language")}
           <select
             value={settings.language}
             onChange={(e) =>
@@ -89,7 +90,7 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
           </select>
         </label>
       </div>
-      {!compact && <QuestPanelControls {...settings} />}
+      <QuestPanelControls {...settings} />
       <div className="tutorial-actions">
         <Link
           href="/tutorial#meet-the-guides"
@@ -111,11 +112,7 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
       </div>
       {confirm && (
         <div className="quest-reset">
-          <p>
-            {t(
-              "Clear your tutorial progress and badges? Your restaurant data and account stay intact.",
-            )}
-          </p>
+          <p>{t("Clear your tutorial progress? Your restaurant data and account stay intact.")}</p>
           <button
             type="button"
             className="tutorial-button"
@@ -138,7 +135,7 @@ export function QuestPreferencesPanel({ compact = false }: { compact?: boolean }
         <p role="status">
           {t(
             message === "done"
-              ? "Your Spice Quest progress has been reset."
+              ? "Your Restaurant guide progress has been reset."
               : "Couldn’t reset your saved progress. Check your connection and try again.",
           )}
         </p>

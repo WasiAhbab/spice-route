@@ -139,6 +139,7 @@ export function WaiterWorkspace() {
           {workspace && (
             <div className="tutorial-workspace-actions">
               <PageCoach
+                section={view}
                 role="WAITER"
                 accountId={workspace.session.id}
                 setup={{ hasRestaurant: true, hasBranch: workspace.branches.length > 0 }}
@@ -171,7 +172,7 @@ export function WaiterWorkspace() {
         {!workspace && !error && <p role="status">Opening your workspace…</p>}
         {workspace && (
           <>
-            <QuestInvitation accountId={workspace.session.id} />
+            <QuestInvitation accountId={workspace.session.id} role="WAITER" />
             <label className="ticket-branch">
               Branch
               <select
@@ -195,7 +196,13 @@ export function WaiterWorkspace() {
                 <button
                   key={id}
                   data-tutorial={
-                    id === "service" ? "waiter-queue" : id === "order" ? "waiter-order" : undefined
+                    id === "service"
+                      ? "waiter-queue"
+                      : id === "order"
+                        ? "waiter-order"
+                        : id === "floor"
+                          ? "waiter-visit"
+                          : undefined
                   }
                   aria-pressed={view === id}
                   onClick={() => {
@@ -241,7 +248,7 @@ export function WaiterWorkspace() {
                     />
                   </div>
                 )}
-                {view === "floor" && <TableFloor key={branch} branch={branch} />}
+                {view === "floor" && <TableFloor canShowQr key={branch} branch={branch} />}
                 <div hidden={view !== "service"}>
                   <TicketBoard
                     key={branch}
