@@ -2,13 +2,20 @@ package com.spiceroute.billing;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.*;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -16,18 +23,33 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Component
 public class SslCommerzSandbox {
+  private static final Logger log = LoggerFactory.getLogger(SslCommerzSandbox.class);
   private static final String BASE = "https://sandbox.sslcommerz.com";
-  private final String store, password, callbackBase;
-  private final ObjectMapper json;
-  private final HttpClient http =
-      HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
+  private final String store;
+  private final String password;
+  private final String callbackBase;
+  private final ObjectMapper json;
+  private final HttpClient http;
+
+  @Autowired
   public SslCommerzSandbox(
       ObjectMapper json,
       @Value("${app.ssl-store-id:}") String store,
       @Value("${app.ssl-store-password:}") String password,
       @Value("${app.ssl-callback-base:}") String callbackBase) {
+    this(
+        json,
+        store,
+        password,
+        callbackBase,
+        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());
+  }
+
+  SslCommerzSandbox(
+      ObjectMapper json, String store, String password, String callbackBase, HttpClient http) {
     this.json = json;
+    this.http = http;
     this.store = store.strip();
     this.password = password.strip();
     this.callbackBase = callbackBase.strip().replaceAll("/+$", "");
@@ -85,9 +107,13 @@ public class SslCommerzSandbox {
                 .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(form(fields)))
-                .build());
+                .build(),
+            "checkout");
     if (!"SUCCESS".equals(response.path("status").asText())) {
-      throw unavailable();
+      log.warn("SSLCOMMERZ sandbox rejected the checkout initiation request");
+      throw new ResponseStatusException(
+          HttpStatus.BAD_GATEWAY,
+          "SSLCOMMERZ sandbox could not start checkout. No payment was submitted.");
     }
     try {
       URI url = URI.create(response.path("GatewayPageURL").asText());
@@ -95,10 +121,11 @@ public class SslCommerzSandbox {
           || !"sandbox.sslcommerz.com".equalsIgnoreCase(url.getHost())
           || url.getUserInfo() != null
           || (url.getPort() != -1 && url.getPort() != 443)) {
-        throw unavailable();
+        throw new IllegalArgumentException("Unexpected sandbox checkout origin");
       }
       return url.toString();
     } catch (IllegalArgumentException e) {
+      log.warn("SSLCOMMERZ sandbox returned an invalid checkout destination");
       throw unavailable();
     }
   }
@@ -126,7 +153,8 @@ public class SslCommerzSandbox {
                                 "1"))))
             .timeout(Duration.ofSeconds(25))
             .GET()
-            .build());
+            .build(),
+        "validation");
   }
 
   private String form(Map<String, String> values) {
@@ -139,23 +167,43 @@ public class SslCommerzSandbox {
     return URLEncoder.encode(value, StandardCharsets.UTF_8);
   }
 
-  private JsonNode send(HttpRequest request) {
+  private JsonNode send(HttpRequest request, String operation) {
+    HttpResponse<String> response;
     try {
-      var response = http.send(request, HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() != 200) {
-        throw unavailable();
-      }
-      return json.readTree(response.body());
+      response = http.send(request, HttpResponse.BodyHandlers.ofString());
+    } catch (HttpTimeoutException e) {
+      log.warn("SSLCOMMERZ sandbox {} timed out ({})", operation, e.getClass().getSimpleName());
+      throw new ResponseStatusException(
+          HttpStatus.GATEWAY_TIMEOUT,
+          "SSLCOMMERZ sandbox did not respond in time. Try again later.");
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
+      log.warn("SSLCOMMERZ sandbox {} was interrupted", operation);
       throw unavailable();
-    } catch (java.io.IOException e) {
+    } catch (IOException e) {
+      log.warn(
+          "SSLCOMMERZ sandbox {} connection failed ({})", operation, e.getClass().getSimpleName());
       throw unavailable();
     }
+
+    if (response.statusCode() != 200) {
+      log.warn("SSLCOMMERZ sandbox {} returned HTTP {}", operation, response.statusCode());
+      throw unavailable();
+    }
+
+    // Provider responses and validator URLs can contain sensitive payment data.
+    try {
+      JsonNode body = json.readTree(response.body());
+      if (body != null && body.isObject()) return body;
+    } catch (IOException ignored) {
+      // Report the invalid response without including any of its content.
+    }
+    log.warn("SSLCOMMERZ sandbox {} returned an invalid response", operation);
+    throw unavailable();
   }
 
   private ResponseStatusException unavailable() {
     return new ResponseStatusException(
-        HttpStatus.BAD_GATEWAY, "Sandbox payment provider unavailable");
+        HttpStatus.BAD_GATEWAY, "SSLCOMMERZ sandbox is temporarily unavailable. Try again later.");
   }
 }
