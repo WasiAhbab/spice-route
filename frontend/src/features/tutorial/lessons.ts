@@ -100,7 +100,7 @@ export const lessons: readonly Lesson[] = [
     steps: [
       "Use the sidebar to move between setup, service, and reports. On mobile, tap the menu at the top left.",
       "Owners can add their first location from Restaurants. Managers see the branches their owner assigned.",
-      "Use the shortcuts to open Table service, Kitchen, or Feedback.",
+      "Open Feedback snapshot to filter by location, dates, or rating.",
     ],
   },
   {
@@ -190,7 +190,7 @@ export const lessons: readonly Lesson[] = [
     line: "Pick a table label guests can recognize from their seats.",
     steps: [
       "Choose a branch. In Table directory, select Add table, enter a label and press Save table.",
-      "Managers and waiters can show the QR from the table floor. Managers can print a branch sheet here.",
+      "Use View QR for a single table or View QR sheet to print signs for the branch.",
       "Use the table’s actions to disable it. If a manager regenerates a QR, replace the printed copy.",
     ],
     target: "table",
@@ -206,7 +206,7 @@ export const lessons: readonly Lesson[] = [
     line: "Open one visit per party to group their orders on one bill.",
     steps: [
       "Choose the branch and press Open visit on the party’s table.",
-      "A manager or waiter can show the table QR. Guests scan it and order without typing a code.",
+      "Guests scan the table’s QR sign to order. Their first order can open the visit automatically.",
       "The floor shows requests for a waiter and the bill. Use the visit controls to acknowledge requests as you handle them.",
     ],
     target: "visit",

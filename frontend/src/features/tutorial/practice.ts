@@ -105,7 +105,7 @@ export const chapters: readonly Chapter[] = [
         speaker: "Gingy",
         line: "The label belongs on the table. The QR takes the guest straight to its menu.",
         scene: "Tables & QR · Window table",
-        detail: "Choose Add table, enter the label and save. Managers and waiters can show the QR.",
+        detail: "Choose Add table, enter the label and save. Use View QR to print the sign.",
         exercise: {
           kind: "actions",
           labels: ["Add table", "Save table"],

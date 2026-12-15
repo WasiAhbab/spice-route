@@ -90,6 +90,7 @@ test("shows the next step for a new owner and removes it when the menu and table
   const tables = page.waitForResponse("**/api/spice/manage/tables/branch");
   await page.reload();
   await Promise.all([menu, tables]);
-  await expect(page.getByRole("navigation", { name: "Service shortcuts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Feedback snapshot" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Service shortcuts" })).toHaveCount(0);
   await expect(page.locator(".overview-next")).toHaveCount(0);
 });

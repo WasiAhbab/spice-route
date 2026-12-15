@@ -11,8 +11,9 @@ export function KitchenWorkspace() {
   return (
     <section className="kitchen-workspace">
       <WorkspaceIntro
-        title="Kitchen pass"
-        description="Accept incoming orders, assign waiters, and mark dishes ready as they leave the kitchen."
+        heading="h1"
+        title="Kitchen board"
+        description="Accept tickets, assign waiters, and mark dishes ready."
         icon={ChefHat}
         tone="clay"
       >

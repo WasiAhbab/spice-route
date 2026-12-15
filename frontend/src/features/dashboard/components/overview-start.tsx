@@ -1,17 +1,8 @@
 import { useEffect } from "react";
 import { completeTutorialStep, useTutorialProgress } from "@/features/tutorial/progress";
 import Link from "next/link";
-import Image from "next/image";
-import {
-  ArrowUpRight,
-  ChefHat,
-  MapPin,
-  MessageSquare,
-  QrCode,
-  Store,
-  Table2,
-  Utensils,
-} from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, MapPin, QrCode, Store, Utensils } from "lucide-react";
+import { WorkspaceIntro } from "./workspace-intro";
 import { useWorkspace, useWorkspaceQuery } from "../hooks/workspace-context";
 import type { TableRow } from "../types";
 
@@ -20,7 +11,6 @@ export function OverviewStart() {
   const owner = session?.role === "OWNER";
   const hasBranches = overview.branches.length > 0;
   const hasRestaurant = overview.restaurants.length > 0;
-  const firstName = session?.name?.trim().split(/\s+/)[0];
   const setupBranch = owner
     ? (overview.branches.find((location) => location.id === branch) ?? overview.branches[0])
     : undefined;
@@ -53,80 +43,41 @@ export function OverviewStart() {
       : firstMenuItem === true && firstTable === false
         ? {
             title: "Set up a table",
-            description: "Add a table. Your manager or waiter can then show guests its QR code.",
+            description: "Add a table, then print its QR sign.",
             href: "/dashboard/tables",
             label: "Open Tables & QR",
             Icon: QrCode,
           }
         : undefined;
+  const setupTitle = hasRestaurant ? "Set up your first branch" : "Add your first restaurant";
+  const setupDescription = hasRestaurant
+    ? "Add a branch to set up its menu and table QR signs."
+    : "Start with your restaurant’s name.";
   const LocationIcon = hasRestaurant ? MapPin : Store;
-  const actions = [
-    {
-      href: "/dashboard/service",
-      label: "Table service",
-      detail: "Visits and guest requests",
-      Icon: Table2,
-    },
-    {
-      href: "/dashboard/kitchen",
-      label: "Kitchen board",
-      detail: "Live tickets and prep",
-      Icon: ChefHat,
-    },
-    {
-      href: "/dashboard/feedback",
-      label: "Feedback",
-      detail: "Guest ratings and comments",
-      Icon: MessageSquare,
-    },
-  ];
 
   return (
     <>
-      <section className="overview-start" data-motion="enter">
-        <div className="overview-intro">
-          <h1>
-            {hasBranches
-              ? firstName
-                ? `Welcome, ${firstName}.`
-                : "Welcome to your workspace."
-              : owner
-                ? hasRestaurant
-                  ? "Set up your first branch."
-                  : "Add your first restaurant."
-                : "No branch assigned yet."}
-          </h1>
-          <p>
-            {hasBranches
-              ? "Open the floor, follow kitchen tickets, or see what guests are saying across your branches."
-              : owner
-                ? hasRestaurant
-                  ? "A branch is where your team runs service. Add one to set up its menu and table QR codes."
-                  : "Start with your restaurant’s name. You’ll add a branch, menu, and table QR next."
-                : "Ask the owner to assign you to a branch."}
-          </p>
-          {!hasBranches && owner && (
+      {hasBranches ? (
+        <WorkspaceIntro heading="h1" title="Overview" icon={LayoutDashboard} tone="clay" />
+      ) : (
+        <WorkspaceIntro
+          heading="h1"
+          title={owner ? setupTitle : "No branch assigned yet"}
+          description={owner ? setupDescription : "Ask the owner to assign you to a branch."}
+          icon={LocationIcon}
+          tone="garden"
+        >
+          {owner && (
             <Link className="overview-setup-link" href="/dashboard/restaurants">
-              <LocationIcon size={18} aria-hidden="true" />{" "}
               {hasRestaurant ? "Add a branch" : "Add a restaurant"}{" "}
               <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           )}
-        </div>
-        <div className="overview-image" aria-hidden="true">
-          <Image
-            src="/images/dining-room-overview.webp"
-            alt=""
-            fill
-            loading="eager"
-            sizes="(max-width: 740px) 100vw, 55vw"
-            unoptimized
-          />
-        </div>
-      </section>
+        </WorkspaceIntro>
+      )}
       {setupBranch && nextStep && (
         <section className="overview-next" aria-labelledby="overview-next-title">
-          <span className="overview-shortcut-icon">
+          <span className="overview-next-icon">
             <nextStep.Icon size={21} aria-hidden="true" />
           </span>
           <div>
@@ -142,22 +93,6 @@ export function OverviewStart() {
             {nextStep.label} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
         </section>
-      )}
-      {hasBranches && (
-        <nav className="overview-shortcuts" aria-label="Service shortcuts">
-          {actions.map(({ href, label, detail, Icon }) => (
-            <Link key={href} href={href} data-motion="enter">
-              <span className="overview-shortcut-icon">
-                <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span>
-                <strong>{label}</strong>
-                <small>{detail}</small>
-              </span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-          ))}
-        </nav>
       )}
     </>
   );

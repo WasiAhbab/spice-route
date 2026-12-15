@@ -89,7 +89,8 @@ export function FeedbackWorkspace() {
   return (
     <div className="feedback-workspace">
       <WorkspaceIntro
-        title={attention ? "Complaint inbox" : "Guest responses"}
+        heading="h1"
+        title={attention ? "Complaint inbox" : "Guest feedback"}
         description={
           attention
             ? "Follow up on unresolved one- and two-star feedback."

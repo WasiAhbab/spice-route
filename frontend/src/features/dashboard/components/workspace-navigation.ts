@@ -41,12 +41,14 @@ export const workspaceNavigation: Group[] = [
       {
         label: "Table service",
         path: "/dashboard/service",
+        customHeading: true,
         Icon: Table2,
         description: "Manage table visits, shared checks, and guest requests.",
       },
       {
         label: "Kitchen board",
         path: "/dashboard/kitchen",
+        customHeading: true,
         Icon: ChefHat,
         description: "Follow active tickets from arrival to service.",
       },
@@ -91,6 +93,7 @@ export const workspaceNavigation: Group[] = [
       {
         label: "Managers",
         path: "/dashboard/managers",
+        customHeading: true,
         Icon: ShieldCheck,
         description: "Control manager access by branch.",
         owner: true,
@@ -103,6 +106,7 @@ export const workspaceNavigation: Group[] = [
       {
         label: "Guest feedback",
         path: "/dashboard/feedback",
+        customHeading: true,
         Icon: MessageSquare,
         description: "Read responses and follow up on guest concerns.",
       },
@@ -121,6 +125,7 @@ export const workspaceNavigation: Group[] = [
       {
         label: "AI insights",
         path: "/dashboard/insights",
+        customHeading: true,
         Icon: Sparkles,
         description: "Find recurring themes in guest feedback.",
       },

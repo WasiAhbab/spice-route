@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, Menu } from "lucide-react";
+import { ChevronRight, LayoutDashboard, Menu } from "lucide-react";
 import { Brand } from "@/components/brand/brand";
 import { QuestInvitation } from "@/features/tutorial/components/quest-invitation";
 import { PageCoach } from "@/features/tutorial/components/page-coach";
 import { LifecycleBanner } from "@/features/billing/components/lifecycle-banner";
 import { useWorkspace } from "../hooks/workspace-context";
 import { currentWorkspacePage } from "./workspace-navigation";
+import { WorkspaceIntro } from "./workspace-intro";
 import { WorkspaceSidebar } from "./workspace-sidebar";
 import "../styles/workspace-shell.css";
 
@@ -60,7 +61,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     dialog.current?.close();
   }
   const page = currentWorkspacePage(path);
-  const PageIcon = page?.Icon;
   if (!session || !ready) {
     return (
       <main className="center">
@@ -142,17 +142,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         </header>
         <div className="route-content">
           {!page?.customHeading && (
-            <div className="route-page-heading" data-motion="enter" key={path}>
-              <div>
-                <h1>{page?.label ?? "Workspace"}</h1>
-                {page?.description && <p>{page.description}</p>}
-              </div>
-              {PageIcon && (
-                <span className="route-heading-mark" aria-hidden="true">
-                  <PageIcon size={29} strokeWidth={1.45} />
-                </span>
-              )}
-            </div>
+            <WorkspaceIntro
+              key={path}
+              heading="h1"
+              title={page?.label ?? "Workspace"}
+              description={page?.description}
+              icon={page?.Icon ?? LayoutDashboard}
+              tone="clay"
+            />
           )}
           {path === "/dashboard" && <QuestInvitation accountId={session.id} role={session.role} />}
           <LifecycleBanner />

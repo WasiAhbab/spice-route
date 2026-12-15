@@ -25,7 +25,9 @@ async function workspace(page: Page, role = "OWNER") {
       case "/orders/branches/branch/visits":
         return route.fulfill({ json: tables });
       case "/qr/table/table-1":
-        expect(request.headers()["x-workspace-scope"]).toBe("waiter");
+        expect(request.headers()["x-workspace-scope"]).toBe(
+          role === "WAITER" ? "waiter" : undefined,
+        );
         return route.fulfill({
           contentType: "image/png",
           body: Buffer.from(
@@ -87,7 +89,7 @@ test("starts a role-specific tour, highlights the next task and respects close a
   await expect(guide).toBeVisible();
   await expect(guide.getByText("FAQ")).toHaveCount(0);
   await guide.getByRole("button", { name: "Show remaining steps" }).click();
-  await expect(guide.getByText(/Use the shortcuts/)).toBeVisible();
+  await expect(guide.getByText(/Open Feedback snapshot to filter/)).toBeVisible();
   await guide.getByRole("button", { name: /mark as read/i }).click();
   await guide.getByRole("button", { name: /Checklist/ }).click();
   await expect(guide.getByText("Check today’s activity")).toHaveCSS(
@@ -132,7 +134,14 @@ test("skipping the tour leaves Help available and only a successful save complet
   await page.goto("/dashboard/tables");
   const directory = page.getByRole("region", { name: "Table directory" });
   const guide = page.getByRole("complementary", { name: "Restaurant guide" });
-  await expect(directory.getByRole("button", { name: /View QR/ })).toHaveCount(0);
+  const tableQr = directory
+    .getByRole("article", { name: "Window" })
+    .getByRole("button", { name: "View QR", exact: true });
+  await tableQr.click();
+  const sign = page.getByRole("dialog", { name: "Window — QR code" });
+  await expect(sign.getByRole("heading", { name: "Scan to order" })).toBeVisible();
+  await expect(sign.getByAltText("Menu QR for Window")).toBeVisible();
+  await sign.getByRole("button", { name: "Close preview" }).click();
   await expect(guide).toBeHidden();
   await page.getByRole("button", { name: "Help", exact: true }).click();
   await guide.getByRole("button", { name: "Show me where" }).click();

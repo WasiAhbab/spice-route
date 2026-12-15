@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import {
   Bell,
   CircleCheck,
-  ConciergeBell,
   DoorOpen,
   Printer,
   QrCode,
@@ -14,7 +13,6 @@ import {
 } from "lucide-react";
 import { QrPreviewDialog } from "@/features/qr-studio/components/qr-preview-dialog";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
-import { WorkspaceIntro } from "@/features/dashboard/components/workspace-intro";
 import { useLayoutMotion } from "@/components/motion/use-layout-motion";
 import { publishLiveUpdate, useLiveResource } from "@/hooks/use-live-resource";
 import { request } from "@/lib/api";
@@ -41,15 +39,7 @@ const floorViews = [
   { id: "requests", label: "Guest requests", Icon: Bell },
 ] as const;
 
-export function TableFloor({
-  branch,
-  location,
-  canShowQr,
-}: {
-  branch: string;
-  location?: ReactNode;
-  canShowQr: boolean;
-}) {
+export function TableFloor({ branch, canShowQr }: { branch: string; canShowQr: boolean }) {
   const path = `/orders/branches/${branch}`;
   const live = useLiveResource<Table[]>(branch ? path + "/visits" : null, {
     interval: 5_000,
@@ -121,24 +111,8 @@ export function TableFloor({
     });
   }
 
-  if (!branch) {
-    return (
-      <div className="order-panel service-location-picker">
-        {location}
-        <p>Choose a branch to open its table floor.</p>
-      </div>
-    );
-  }
   return (
     <section className="service-floor table-floor" aria-label="Dining room floor">
-      <WorkspaceIntro
-        title="Floor status"
-        description="Guests scan the table QR to order. Their first order opens the visit automatically."
-        icon={ConciergeBell}
-        tone="garden"
-      >
-        {location && <div className="service-location-picker">{location}</div>}
-      </WorkspaceIntro>
       <dl className="service-floor-metrics">
         {metrics.map(({ label, total, Icon }) => (
           <div key={label}>

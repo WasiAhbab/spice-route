@@ -79,10 +79,10 @@ public class QrService {
           300);
       String label = table.getLabel().replaceAll("[^ -~]", "?");
       if (label.length() > 40) label = label.substring(0, 37) + "...";
-      addText(content, "Table " + label, 20, 100, 650, Standard14Fonts.FontName.HELVETICA_BOLD);
+      addText(content, label, 20, 100, 650, Standard14Fonts.FontName.HELVETICA_BOLD);
       addText(
           content,
-          "Scan to browse the menu and order",
+          "Scan to open the menu and order",
           14,
           156,
           270,
