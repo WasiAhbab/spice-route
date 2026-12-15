@@ -10,7 +10,7 @@ V14 applies the revised branch and table quotas. It replaces the entitlement vie
 
 V15 adds table visits, ticket details and QR service controls. Existing orders stay in history under their original tokens.
 
-Deploy the backend with Flyway V23 before the matching frontend. Each visit gets its own order key. Staff open the table in **Table service**. Guests scan to order without entering a code. A saved table link can also submit while a visit is open, so staff should confirm incoming tickets before accepting them. Only an accepted guest receipt or a legacy visit code can access a shared bill. On staging Wi-Fi, check that a dropped submission is recoverable and a previous visit cannot place another order or open the new bill.
+Flyway V23 adds per-visit order keys. V24 lets a guest start the visit with the first order from the existing table QR. Staff can also open a visit in **Table service**. A saved table link can submit an order as well, so staff should confirm incoming tickets before accepting them. Only an accepted guest receipt or a legacy visit code can access a shared bill. On staging Wi-Fi, check that a dropped submission is recoverable and a previous visit cannot place another order or open the new bill.
 
 V16 adds menu photos and backfills available order milestones from the ticket audit trail. Photo uploads run through the same-origin Next.js proxy. Allow multipart requests of up to 2300 KB through the edge and proxy. Database backups include the shop's menu photos. On staging, confirm that an owner can upload and replace a photo, a guest can load it without signing in, and the guest estimate changes when the kitchen advances the ticket.
 

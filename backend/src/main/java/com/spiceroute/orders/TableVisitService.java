@@ -24,7 +24,9 @@ public class TableVisitService {
     this.access = access;
   }
 
-  record Table(UUID id, UUID branch, UUID restaurant) {}
+  record Table(UUID id, UUID branch, UUID restaurant, UUID nextOrderKey) {}
+
+  private record ActiveVisit(UUID id, UUID orderKey) {}
 
   // Opening, ordering, and closing all lock the table before changing its visit.
   Table lockPublicTable(UUID token) {
@@ -39,7 +41,7 @@ public class TableVisitService {
     return db
         .query(
             """
-            SELECT t.id,t.branch_id,b.restaurant_id FROM restaurant_tables t
+            SELECT t.id,t.branch_id,b.restaurant_id,t.next_order_key FROM restaurant_tables t
             JOIN usable_tables usable ON usable.id=t.id JOIN branches b ON b.id=t.branch_id
             WHERE t.active AND
             """
@@ -49,7 +51,8 @@ public class TableVisitService {
                 new Table(
                     rs.getObject("id", UUID.class),
                     rs.getObject("branch_id", UUID.class),
-                    rs.getObject("restaurant_id", UUID.class)),
+                    rs.getObject("restaurant_id", UUID.class),
+                    rs.getObject("next_order_key", UUID.class)),
             args)
         .stream()
         .findFirst()
@@ -60,18 +63,14 @@ public class TableVisitService {
   // Keep previously submitted six-digit requests replayable during the transition.
   UUID orderVisit(Table table, String key) {
     if (legacyCode(key)) return guestVisit(table, key);
-    return db
-        .queryForList(
-            "SELECT id FROM table_visits WHERE table_id=? AND order_key::text=? AND closed_at IS NULL",
-            UUID.class,
-            table.id(),
-            key)
-        .stream()
-        .findFirst()
-        .orElseThrow(() ->
-            new ResponseStatusException(
-                HttpStatus.GONE,
-                "This visit has ended. Ask your waiter to open the table, then scan again."));
+
+    var active = activeVisit(table);
+    UUID expected = active == null ? table.nextOrderKey() : active.orderKey();
+    if (!expected.toString().equals(key)) {
+      throw new ResponseStatusException(
+          HttpStatus.GONE, "This visit has ended. Refresh the menu and review your order again.");
+    }
+    return active == null ? startVisit(table, null) : active.id();
   }
 
   private boolean legacyCode(String code) {
@@ -149,7 +148,9 @@ public class TableVisitService {
     return db
         .queryForList(
             """
-            SELECT b.qr_orders_paused,b.qr_pause_message,v.order_key FROM restaurant_tables t
+            SELECT b.qr_orders_paused,b.qr_pause_message,
+                   coalesce(v.order_key,t.next_order_key) AS order_key
+            FROM restaurant_tables t
             JOIN usable_tables u ON u.id=t.id JOIN branches b ON b.id=t.branch_id
             LEFT JOIN table_visits v ON v.table_id=t.id AND v.closed_at IS NULL
             WHERE t.active AND t.token=?
@@ -220,27 +221,45 @@ public class TableVisitService {
   }
 
   UUID openLocked(Table table, UUID actor) {
-    var active =
-        db.queryForList(
-            "SELECT id FROM table_visits WHERE table_id=? AND closed_at IS NULL",
-            UUID.class,
-            table.id());
-    if (!active.isEmpty()) return active.getFirst();
-    // Reserve each code once at a table so a previous visit cannot join a later check.
+    var active = activeVisit(table);
+    return active == null ? startVisit(table, actor) : active.id();
+  }
+
+  private ActiveVisit activeVisit(Table table) {
+    return db
+        .query(
+            "SELECT id,order_key FROM table_visits WHERE table_id=? AND closed_at IS NULL",
+            (rs, row) ->
+                new ActiveVisit(
+                    rs.getObject("id", UUID.class), rs.getObject("order_key", UUID.class)),
+            table.id())
+        .stream()
+        .findFirst()
+        .orElse(null);
+  }
+
+  private UUID startVisit(Table table, UUID actor) {
+    // Keep the same key from menu load through the first order, even if staff open the table first.
+    // Reserve each legacy code once at a table so it cannot be used for a later check.
     for (int attempt = 0; attempt < 20; attempt++) {
       UUID id = UUID.randomUUID();
       String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
       if (db.update(
               """
-              INSERT INTO table_visits (id,table_id,branch_id,code,opened_by) VALUES (?,?,?,?,?)
+              INSERT INTO table_visits (id,table_id,branch_id,code,opened_by,order_key) VALUES (?,?,?,?,?,?)
               ON CONFLICT (table_id,code) DO NOTHING
               """,
               id,
               table.id(),
               table.branch(),
               code,
-              actor)
-          == 1) return id;
+              actor,
+              table.nextOrderKey())
+          == 1) {
+        db.update(
+            "UPDATE restaurant_tables SET next_order_key=gen_random_uuid() WHERE id=?", table.id());
+        return id;
+      }
     }
     throw new ResponseStatusException(
         HttpStatus.SERVICE_UNAVAILABLE, "Could not open the table. Try again.");

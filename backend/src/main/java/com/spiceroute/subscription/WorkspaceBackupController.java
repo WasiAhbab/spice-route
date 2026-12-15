@@ -53,7 +53,7 @@ public class WorkspaceBackupController {
       rows(
           out,
           "tables",
-          "SELECT to_jsonb(t)::text FROM restaurant_tables t JOIN branches b ON b.id=t.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?",
+          "SELECT (to_jsonb(t)-'next_order_key')::text FROM restaurant_tables t JOIN branches b ON b.id=t.branch_id JOIN restaurants r ON r.id=b.restaurant_id WHERE r.owner_id=?",
           owner);
       rows(
           out,

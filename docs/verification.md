@@ -43,7 +43,7 @@ Use a test workspace and a separate test database for writes. Keep inbox, provid
 | Owner | Confirm the account email, sign in, set up a restaurant and branch, add a menu item with a photo, and save suggestions. Verify the guide can be skipped, reopened and dismissed. Confirm no QR downloads are available. Check subscription and backups. |
 | Manager | Sign in, open an assigned branch, preview a table QR and print a branch sheet, manage kitchen tickets, check feedback, and verify other branches remain inaccessible. |
 | Waiter | Sign in, open a table visit, show its QR, claim or receive an assigned ticket, deliver it, and close the check after service. |
-| Guest | Scan the printed QR, place an order without entering a code, check the bill from the same tab after kitchen acceptance, and leave order or waiter feedback. |
+| Guest | Scan the printed QR at a table with no open visit. Place an order without entering a code, check the bill from the same tab after kitchen acceptance, and leave order or waiter feedback. |
 | Platform admin | Use the separate sign-in, review a test workspace, inspect a sandbox payment and audit activity, and verify guest feedback stays private. |
 
 - Verify that two clients on different networks stay in separate rate-limit buckets through Vercel and Railway. Keep repeated-request and load testing on staging.

@@ -65,7 +65,7 @@ export const helpTopics = [
     keywords:
       "visit table code expired out invalid guest waiter wrong qr scan order ordering paused kaj kore na",
     roles: ["OWNER", "MANAGER", "WAITER", "GUEST"],
-    text: "Scan the QR at your table. If ordering is paused or the visit hasn’t started, ask staff to open the table for orders. No PIN is needed.",
+    text: "Scan the QR at your table. If QR ordering is paused or the table is unavailable, ask your waiter. No PIN is needed.",
   },
   {
     title: "Confirmation or recovery email is missing",
@@ -101,7 +101,8 @@ export const glossary = [
   },
   {
     term: "Table visit",
-    meaning: "One seating at a table. Staff open the visit to group orders into a shared check.",
+    meaning:
+      "One seating at a table. Orders share a check. A guest’s first order can open the visit.",
   },
   { term: "Ticket", meaning: "One order and its item, price, choice, and status history." },
   {
