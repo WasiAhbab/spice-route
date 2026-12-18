@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ShieldCheck } from "lucide-react";
-import { useRef } from "react";
+import { Check, FlaskConical, ShieldCheck } from "lucide-react";
+import { useRef, useState } from "react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
-import { request } from "@/lib/api";
+import { ApiError, request } from "@/lib/api";
 import { hostedCheckoutUrl } from "../checkout";
 import { formatPrice, planBenefits, planRank, plans, type PlanName } from "../plan-catalog";
 import { formatSubscriptionDate, type Subscription } from "../types";
@@ -17,6 +17,8 @@ type Props = {
 };
 
 export function CheckoutConfirmation({ selected, current, configured, close }: Props) {
+  const [gatewayUnavailable, setGatewayUnavailable] = useState(false);
+  const [preview, setPreview] = useState<"review" | "complete">();
   const freeConfirmed = useRef(false);
   const redirecting = useRef(false);
   const plan = plans.find((entry) => entry.id === selected)!;
@@ -59,12 +61,16 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
       return;
     }
 
-    const result = await request<{ url: string; channel?: string }>(
-      "/billing/checkout",
-      undefined,
-      "POST",
-      { plan: selected },
-    );
+    setGatewayUnavailable(false);
+    let result: { url: string; channel?: string };
+    try {
+      result = await request("/billing/checkout", undefined, "POST", { plan: selected });
+    } catch (failure) {
+      if (failure instanceof ApiError && [502, 503, 504].includes(failure.status)) {
+        setGatewayUnavailable(true);
+      }
+      throw failure;
+    }
     const destination = result.channel === "LOCAL" ? undefined : hostedCheckoutUrl(result.url);
 
     if (!destination)
@@ -72,6 +78,45 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
 
     redirecting.current = true;
     window.location.assign(destination);
+  }
+
+  if (preview) {
+    const complete = preview === "complete";
+    return (
+      <ResourceDialog
+        key="demo-preview"
+        close={() => close()}
+        spec={{
+          title: complete ? "Demo preview complete" : "Demo checkout preview",
+          description: complete
+            ? "You have finished the preview. No payment was made and your subscription has not changed."
+            : "Explore the checkout summary while the gateway is unavailable. This preview cannot make a payment or activate a plan.",
+          dismissLabel: "Close preview",
+          fields: (
+            <div className="checkout-plan-details">
+              <div className="checkout-plan-price">
+                <div>
+                  <small>Selected plan</small>
+                  <strong>{plan.name}</strong>
+                </div>
+                <div className="plan-price">
+                  ৳{formatPrice(plan.price)} <small>/ month</small>
+                </div>
+              </div>
+              <p className="checkout-sandbox-note">
+                <FlaskConical size={18} aria-hidden="true" />
+                Preview only · No payment details required
+              </p>
+              {!complete && (
+                <button type="button" onClick={() => setPreview("complete")}>
+                  Finish preview
+                </button>
+              )}
+            </div>
+          ),
+        }}
+      />
+    );
   }
 
   const spec: DialogSpec = {
@@ -103,6 +148,14 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
             </li>
           ))}
         </ul>
+        {gatewayUnavailable && (
+          <div className="checkout-plan-details" role="status">
+            <p>Checkout could not start. You can retry or explore a preview.</p>
+            <button type="button" className="secondary" onClick={() => setPreview("review")}>
+              <FlaskConical size={16} aria-hidden="true" /> Preview demo checkout
+            </button>
+          </div>
+        )}
         {canPay && (
           <p className="checkout-sandbox-note">
             <ShieldCheck size={18} aria-hidden="true" />
