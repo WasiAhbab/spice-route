@@ -9,6 +9,13 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/spice}
     username: ${DATABASE_USER:spice}
     password: ${DATABASE_PASSWORD:spice_local}
+    hikari:
+      # Release idle connections so serverless PostgreSQL can suspend.
+      minimum-idle: 0
+      idle-timeout: 30000
+      connection-timeout: 5000
+      data-source-properties:
+        connectTimeout: 5
   jpa:
     open-in-view: false
     hibernate:
