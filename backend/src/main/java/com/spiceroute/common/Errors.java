@@ -4,10 +4,12 @@ import java.net.http.HttpTimeoutException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -69,6 +71,19 @@ public class Errors {
   ResponseEntity<?> timeout() {
     return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
         .body(Map.of("message", "AI analysis timed out. Please try again."));
+  }
+
+  @ExceptionHandler({
+    CannotCreateTransactionException.class,
+    DataAccessResourceFailureException.class
+  })
+  ResponseEntity<?> databaseUnavailable() {
+    log.warn("Database connection unavailable");
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(
+            Map.of(
+                "message",
+                "The workspace database is temporarily unavailable. Please try again later."));
   }
 
   @ExceptionHandler(Exception.class)
