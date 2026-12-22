@@ -47,15 +47,15 @@ async function mockBilling(page: Page, configured: boolean) {
 test("offers a clearly labeled preview when the sandbox times out", async ({ page }) => {
   const checkoutRequests = await mockBilling(page, true);
   await page.goto("/dashboard/billing?plan=PRO");
+  await page.getByRole("button", { name: "View sandbox payment options" }).click();
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("did not respond");
   await page.getByRole("button", { name: "Preview demo checkout" }).click();
-  await expect(page.getByRole("heading", { name: "Demo checkout preview" })).toBeVisible();
-  await page.getByRole("button", { name: "Finish preview" }).click();
-  await expect(
-    page.getByText("No payment was made and your subscription has not changed.", { exact: false }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Close preview" }).click();
+  await expect(page.getByRole("heading", { name: "Activate Pro demo" })).toBeVisible();
+  await page.getByRole("button", { name: "Activate Pro demo" }).click();
+  await expect(page.getByRole("heading", { name: "Pro demo is active" })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Pro demo active", { exact: true })).toBeVisible();
   expect(checkoutRequests()).toBe(1);
 });
 
@@ -63,10 +63,15 @@ test("previews a plan without a configured gateway or checkout request", async (
   const checkoutRequests = await mockBilling(page, false);
   await page.goto("/dashboard/billing?plan=PRO");
   await expect(page.getByRole("button", { name: "Continue to payment" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Preview demo checkout" }).click();
-  await expect(page.getByRole("heading", { name: "Demo checkout preview" })).toBeVisible();
-  await page.getByRole("button", { name: "Finish preview" }).click();
-  await expect(page.getByRole("heading", { name: "Demo preview complete" })).toBeVisible();
-  await page.getByRole("button", { name: "Close preview" }).click();
+  await expect(page.getByRole("heading", { name: "Activate Pro demo" })).toBeVisible();
+  await page.getByRole("button", { name: "Activate Pro demo" }).click();
+  await expect(page.getByRole("heading", { name: "Pro demo is active" })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("Pro demo active", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/billing$/);
+  await page.reload();
+  await expect(page.getByText("Pro demo active", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "End demo" }).click();
+  await expect(page.getByText("Pro demo active", { exact: true })).toHaveCount(0);
   expect(checkoutRequests()).toBe(0);
 });

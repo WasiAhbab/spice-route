@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUpRight,
   CircleHelp,
+  CheckCircle2,
   FlaskConical,
   MessageSquareWarning,
   ReceiptText,
@@ -34,6 +35,40 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
   const [manualPlan, setManualPlan] = useState<PlanName>();
   const [dismissedPlan, setDismissedPlan] = useState<PlanName>();
   const [openedPlan, setOpenedPlan] = useState<PlanName>();
+  const [demoPlan, setDemoPlan] = useState<PlanName>();
+  const demoKey = session?.id ? `spice-demo-plan:${session.id}` : undefined;
+
+  useEffect(() => {
+    if (!demoKey) return;
+    try {
+      const saved = window.sessionStorage.getItem(demoKey);
+      setDemoPlan(saved === "PRO" || saved === "ENTERPRISE" ? saved : undefined);
+    } catch {
+      setDemoPlan(undefined);
+    }
+  }, [demoKey]);
+
+  function activateDemo(plan: PlanName) {
+    setDemoPlan(plan);
+    if (demoKey) {
+      try {
+        window.sessionStorage.setItem(demoKey, plan);
+      } catch {
+        // The preview still works when browser storage is unavailable.
+      }
+    }
+  }
+
+  function clearDemo() {
+    setDemoPlan(undefined);
+    if (demoKey) {
+      try {
+        window.sessionStorage.removeItem(demoKey);
+      } catch {
+        // No stored preview to remove.
+      }
+    }
+  }
 
   const subscription = current.data;
   const configured = Boolean(billing.data?.configured && billing.data.mode !== "LOCAL");
@@ -149,6 +184,19 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
         loading={current.loading}
         onRefresh={() => refresh.current()}
       />
+
+      {demoPlan && (
+        <section className="billing-banner" role="status">
+          <CheckCircle2 aria-hidden="true" />
+          <div>
+            <strong>{plans.find((plan) => plan.id === demoPlan)?.name} demo active</strong>
+            <p>Preview status for this browser session. Your actual subscription is unchanged.</p>
+          </div>
+          <button type="button" className="secondary" onClick={clearDemo}>
+            End demo
+          </button>
+        </section>
+      )}
 
       {subscription &&
         subscription.lockedRestaurants + subscription.lockedBranches + subscription.lockedTables >
@@ -275,6 +323,7 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
           selected={selected}
           current={subscription}
           configured={configured}
+          onDemoActivate={activateDemo}
           close={closeConfirmation}
         />
       )}

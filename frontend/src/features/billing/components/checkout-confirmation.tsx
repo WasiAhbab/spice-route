@@ -13,12 +13,18 @@ type Props = {
   selected: PlanName;
   current: Subscription;
   configured: boolean;
+  onDemoActivate: (plan: PlanName) => void;
   close: (destination?: "/dashboard") => void;
 };
 
-export function CheckoutConfirmation({ selected, current, configured, close }: Props) {
+export function CheckoutConfirmation({
+  selected,
+  current,
+  configured,
+  close,
+  onDemoActivate,
+}: Props) {
   const [gatewayUnavailable, setGatewayUnavailable] = useState(false);
-  const [preview, setPreview] = useState<"review" | "complete">();
   const freeConfirmed = useRef(false);
   const redirecting = useRef(false);
   const plan = plans.find((entry) => entry.id === selected)!;
@@ -28,6 +34,9 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
   const free = selected === "FREE" && current.plan === "FREE";
   const canPreview = selected !== "FREE" && !downgrade && !locked;
   const canPay = selected !== "FREE" && !downgrade && !locked && configured;
+  const [preview, setPreview] = useState<"review" | "complete" | undefined>(
+    canPreview ? "review" : undefined,
+  );
 
   let description: string;
   let title = `Choose ${plan.name}`;
@@ -88,11 +97,11 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
         key="demo-preview"
         close={() => close()}
         spec={{
-          title: complete ? "Demo preview complete" : "Demo checkout preview",
+          title: complete ? `${plan.name} demo is active` : `Activate ${plan.name} demo`,
           description: complete
-            ? "You have finished the preview. No payment was made and your subscription has not changed."
-            : "Explore the checkout summary while the gateway is unavailable. This preview cannot make a payment or activate a plan.",
-          dismissLabel: "Close preview",
+            ? "Your demo status is ready for this browser session. No payment was made and your real subscription is unchanged."
+            : "Confirm the demo plan to preview its active status. No payment or card is required.",
+          dismissLabel: complete ? "Done" : "Cancel",
           fields: (
             <div className="checkout-plan-details">
               <div className="checkout-plan-price">
@@ -106,7 +115,7 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
               </div>
               <p className="checkout-sandbox-note">
                 <FlaskConical size={18} aria-hidden="true" />
-                Preview only · No payment details required
+                Demo only · No payment details required
               </p>
               <ul className="checkout-feature-list">
                 {planBenefits(plan).map((feature) => (
@@ -117,8 +126,19 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
                 ))}
               </ul>
               {!complete && (
-                <button type="button" onClick={() => setPreview("complete")}>
-                  Finish preview
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDemoActivate(selected);
+                    setPreview("complete");
+                  }}
+                >
+                  Activate {plan.name} demo
+                </button>
+              )}
+              {!complete && configured && (
+                <button type="button" className="secondary" onClick={() => setPreview(undefined)}>
+                  View sandbox payment options
                 </button>
               )}
             </div>
