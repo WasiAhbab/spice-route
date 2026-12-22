@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("offers a clearly labeled preview when the sandbox is unavailable", async ({ page }) => {
+async function mockBilling(page: Page, configured: boolean) {
   let checkoutRequests = 0;
   await page.route("**/api/spice/**", (route) => {
     const request = route.request();
@@ -20,7 +20,12 @@ test("offers a clearly labeled preview when the sandbox is unavailable", async (
         : path === "/manage"
           ? { restaurants: [], branches: [] }
           : path === "/billing"
-            ? { sandbox: true, configured: true, mode: "SSLCOMMERZ", transactions: [] }
+            ? {
+                sandbox: true,
+                configured,
+                mode: configured ? "SSLCOMMERZ" : "UNAVAILABLE",
+                transactions: [],
+              }
             : path === "/manage/subscription"
               ? {
                   plan: "FREE",
@@ -36,6 +41,11 @@ test("offers a clearly labeled preview when the sandbox is unavailable", async (
     return route.fulfill({ json: data });
   });
 
+  return () => checkoutRequests;
+}
+
+test("offers a clearly labeled preview when the sandbox times out", async ({ page }) => {
+  const checkoutRequests = await mockBilling(page, true);
   await page.goto("/dashboard/billing?plan=PRO");
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("did not respond");
@@ -46,5 +56,17 @@ test("offers a clearly labeled preview when the sandbox is unavailable", async (
     page.getByText("No payment was made and your subscription has not changed.", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close preview" }).click();
-  expect(checkoutRequests).toBe(1);
+  expect(checkoutRequests()).toBe(1);
+});
+
+test("previews a plan without a configured gateway or checkout request", async ({ page }) => {
+  const checkoutRequests = await mockBilling(page, false);
+  await page.goto("/dashboard/billing?plan=PRO");
+  await expect(page.getByRole("button", { name: "Continue to payment" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Preview demo checkout" }).click();
+  await expect(page.getByRole("heading", { name: "Demo checkout preview" })).toBeVisible();
+  await page.getByRole("button", { name: "Finish preview" }).click();
+  await expect(page.getByRole("heading", { name: "Demo preview complete" })).toBeVisible();
+  await page.getByRole("button", { name: "Close preview" }).click();
+  expect(checkoutRequests()).toBe(0);
 });
