@@ -1,0 +1,131 @@
+.demo-workspace {
+  max-width: 1040px;
+  min-height: 100vh;
+  margin: auto;
+  padding: clamp(18px, 4vw, 48px);
+  color: #263c31;
+}
+
+.demo-header,
+.demo-intro,
+.demo-nav,
+.demo-footer,
+.demo-location-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.demo-header,
+.demo-intro {
+  justify-content: space-between;
+}
+.demo-header {
+  margin-bottom: 22px;
+}
+.demo-back,
+.demo-footer a {
+  color: #315b44;
+  text-decoration: none;
+  font-weight: 650;
+}
+.demo-back,
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.demo-badge,
+.demo-active {
+  border-radius: 999px;
+  padding: 8px 13px;
+  background: #e5eddb;
+  color: #38543c;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.demo-intro {
+  gap: 18px;
+  padding: clamp(22px, 5vw, 44px);
+  border-radius: 24px;
+  background: linear-gradient(120deg, #213e30, #405e46);
+  color: #fff8e9;
+}
+
+.demo-intro h1 {
+  margin: 6px 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+.demo-intro p {
+  margin: 0;
+  line-height: 1.5;
+}
+.demo-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.demo-nav {
+  margin: 22px 0;
+}
+.demo-nav button,
+.demo-location-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #d5dbca;
+  border-radius: 12px;
+  background: #faf8f0;
+  color: #31503e;
+}
+
+.demo-nav button[aria-current="page"],
+.demo-location-list button[aria-pressed="true"] {
+  background: #315540;
+  color: white;
+}
+
+.demo-panel {
+  padding: clamp(20px, 4vw, 34px);
+  border: 1px solid #ded9c9;
+  border-radius: 20px;
+  background: #faf8f1;
+}
+
+.demo-panel h2 {
+  margin: 0;
+}
+.demo-panel p {
+  line-height: 1.5;
+}
+.demo-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+}
+.demo-stats article,
+.demo-example {
+  padding: 16px;
+  border: 1px solid #dce0d1;
+  border-radius: 14px;
+  background: #eef1e6;
+}
+.demo-stats strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.8rem;
+}
+.demo-example {
+  margin-top: 12px;
+}
+.demo-example p {
+  margin-bottom: 0;
+}
+.demo-footer {
+  margin-top: 24px;
+}

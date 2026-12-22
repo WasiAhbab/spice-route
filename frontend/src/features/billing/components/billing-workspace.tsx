@@ -192,6 +192,9 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
             <strong>{plans.find((plan) => plan.id === demoPlan)?.name} demo active</strong>
             <p>Preview status for this browser session. Your actual subscription is unchanged.</p>
           </div>
+          <Link className="marketing-button" href={`/demo-workspace?plan=${demoPlan}`}>
+            Open demo workspace <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
           <button type="button" className="secondary" onClick={clearDemo}>
             End demo
           </button>
