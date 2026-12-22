@@ -26,6 +26,7 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
   const renewal = selected === current.plan && selected !== "FREE";
   const locked = renewal && !current.renewalAvailable;
   const free = selected === "FREE" && current.plan === "FREE";
+  const canPreview = selected !== "FREE" && !downgrade && !locked;
   const canPay = selected !== "FREE" && !downgrade && !locked && configured;
 
   let description: string;
@@ -107,6 +108,14 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
                 <FlaskConical size={18} aria-hidden="true" />
                 Preview only · No payment details required
               </p>
+              <ul className="checkout-feature-list">
+                {planBenefits(plan).map((feature) => (
+                  <li key={feature}>
+                    <Check size={15} aria-hidden="true" />
+                    {feature}
+                  </li>
+                ))}
+              </ul>
               {!complete && (
                 <button type="button" onClick={() => setPreview("complete")}>
                   Finish preview
@@ -149,11 +158,16 @@ export function CheckoutConfirmation({ selected, current, configured, close }: P
           ))}
         </ul>
         {gatewayUnavailable && (
-          <div className="checkout-plan-details" role="status">
-            <p>Checkout could not start. You can retry or explore a preview.</p>
+          <p role="status">Checkout could not start. You can retry or explore a preview.</p>
+        )}
+        {canPreview && (
+          <div className="checkout-plan-details">
             <button type="button" className="secondary" onClick={() => setPreview("review")}>
               <FlaskConical size={16} aria-hidden="true" /> Preview demo checkout
             </button>
+            <small className="muted">
+              Explore the plan without a payment or subscription change.
+            </small>
           </div>
         )}
         {canPay && (
