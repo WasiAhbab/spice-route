@@ -20,6 +20,7 @@ import { RetentionPanel } from "./retention-panel";
 import { PaymentResult } from "./payment-result";
 import { PlanCards } from "./plan-cards";
 import { CheckoutConfirmation } from "./checkout-confirmation";
+import { DemoWorkspace } from "./demo-workspace";
 import { SubscriptionSummary } from "./subscription-summary";
 import { formatPrice, plans, type PlanName } from "../plan-catalog";
 import { formatSubscriptionDate, type Billing, type Subscription } from "../types";
@@ -192,13 +193,24 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
             <strong>{plans.find((plan) => plan.id === demoPlan)?.name} demo active</strong>
             <p>Preview status for this browser session. Your actual subscription is unchanged.</p>
           </div>
-          <Link className="marketing-button" href={`/demo-workspace?plan=${demoPlan}`}>
-            Open demo workspace <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() =>
+              document
+                .getElementById("subscription-demo")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          >
+            View demo below
+          </button>
           <button type="button" className="secondary" onClick={clearDemo}>
             End demo
           </button>
         </section>
+      )}
+      {(demoPlan === "PRO" || demoPlan === "ENTERPRISE") && (
+        <DemoWorkspace key={`demo-${demoPlan}`} plan={demoPlan} onPlanChange={activateDemo} />
       )}
 
       {subscription &&
@@ -268,6 +280,7 @@ export function BillingWorkspace({ initialPlan, transaction }: Props) {
         </div>
         <PlanCards
           current={subscription?.plan}
+          demoPlan={demoPlan}
           renewalAvailable={subscription?.renewalAvailable}
           inGrace={subscription?.lifecycle === "GRACE"}
           onChoose={setManualPlan}

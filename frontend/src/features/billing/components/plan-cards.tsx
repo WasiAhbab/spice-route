@@ -18,6 +18,7 @@ type PlanCardsProps = {
   disabled?: boolean;
   renewalAvailable?: boolean;
   inGrace?: boolean;
+  demoPlan?: PlanName;
 };
 
 const planIcons = { FREE: Leaf, PRO: Store, ENTERPRISE: Building2 };
@@ -39,6 +40,7 @@ export function PlanCards({
   disabled = false,
   renewalAvailable = false,
   inGrace = false,
+  demoPlan,
 }: PlanCardsProps) {
   return (
     <div className="plan-grid">
@@ -76,6 +78,10 @@ export function PlanCards({
               {active ? (
                 <span className="tag subscription-active">
                   <Check size={13} /> {inGrace ? "Grace access" : "Active plan"}
+                </span>
+              ) : demoPlan === plan.id ? (
+                <span className="tag subscription-active">
+                  <Check size={13} /> Demo active
                 </span>
               ) : plan.id === "PRO" ? (
                 <span className="tag">Recommended</span>

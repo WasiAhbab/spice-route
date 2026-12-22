@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Building2,
   ChartNoAxesCombined,
   FlaskConical,
@@ -22,18 +20,21 @@ const sections = [
 
 const locations = ["Gulshan", "Banani", "Dhanmondi", "Uttara", "Bashundhara", "Mirpur"];
 
-export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
+export function DemoWorkspace({
+  plan,
+  onPlanChange,
+}: {
+  plan: "PRO" | "ENTERPRISE";
+  onPlanChange: (plan: PlanName) => void;
+}) {
   const [section, setSection] = useState<(typeof sections)[number]["id"]>("overview");
   const [location, setLocation] = useState(locations[0]);
   const selected = plans.find((entry) => entry.id === plan)!;
   const visibleLocations = locations.slice(0, plan === "ENTERPRISE" ? 6 : 3);
 
   return (
-    <main className="demo-workspace">
+    <section className="demo-workspace" id="subscription-demo" aria-label="Subscription demo">
       <header className="demo-header">
-        <Link href="/dashboard/billing" className="demo-back">
-          <ArrowLeft size={16} /> Back to billing
-        </Link>
         <span className="demo-badge">
           <FlaskConical size={16} /> Demo workspace
         </span>
@@ -41,7 +42,7 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       <section className="demo-intro">
         <div>
           <p className="demo-eyebrow">Spice Route · Sample workspace</p>
-          <h1>{selected.name} workspace</h1>
+          <h2>{selected.name} workspace preview</h2>
           <p>
             Explore a sample restaurant operation. Changes here do not affect your real workspace.
           </p>
@@ -62,7 +63,7 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       </nav>
       {section === "overview" && (
         <section className="demo-panel">
-          <h2>Workspace overview</h2>
+          <h3>Workspace overview</h3>
           <p>Sample activity across your restaurant group.</p>
           <div className="demo-stats">
             <article>
@@ -82,7 +83,7 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       )}
       {section === "locations" && (
         <section className="demo-panel">
-          <h2>Sample locations</h2>
+          <h3>Sample locations</h3>
           <p>Choose a location to explore its example activity.</p>
           <div className="demo-location-list">
             {visibleLocations.map((name, index) => (
@@ -103,7 +104,7 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       )}
       {section === "feedback" && (
         <section className="demo-panel">
-          <h2>Guest feedback</h2>
+          <h3>Guest feedback</h3>
           <p>Example feedback from your sample restaurants.</p>
           <article className="demo-example">
             <strong>★★★★★ · Gulshan</strong>
@@ -117,7 +118,7 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       )}
       {section === "insights" && (
         <section className="demo-panel">
-          <h2>Sample AI insights</h2>
+          <h3>Sample AI insights</h3>
           <p>Illustrative report for the selected plan. No AI request is made.</p>
           <article className="demo-example">
             <strong>Service timing</strong>
@@ -131,15 +132,20 @@ export function DemoWorkspace({ plan }: { plan: "PRO" | "ENTERPRISE" }) {
       <footer className="demo-footer">
         <span>Explore another plan</span>
         {(["PRO", "ENTERPRISE"] as PlanName[]).map((id) => (
-          <Link
+          <button
             key={id}
-            href={`/demo-workspace?plan=${id}`}
-            aria-current={plan === id ? "true" : undefined}
+            type="button"
+            aria-pressed={plan === id}
+            onClick={() => {
+              onPlanChange(id);
+              setSection("overview");
+              setLocation(locations[0]);
+            }}
           >
             {id === "PRO" ? "Pro" : "Enterprise"}
-          </Link>
+          </button>
         ))}
       </footer>
-    </main>
+    </section>
   );
 }

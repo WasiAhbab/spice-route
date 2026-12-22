@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, FlaskConical, ShieldCheck } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { ResourceDialog, type DialogSpec } from "@/features/dashboard/components/resource-dialog";
 import { ApiError, request } from "@/lib/api";
@@ -141,11 +140,6 @@ export function CheckoutConfirmation({
                 <button type="button" className="secondary" onClick={() => setPreview(undefined)}>
                   View sandbox payment options
                 </button>
-              )}
-              {complete && (
-                <Link className="marketing-button" href={`/demo-workspace?plan=${selected}`}>
-                  Open demo workspace
-                </Link>
               )}
             </div>
           ),

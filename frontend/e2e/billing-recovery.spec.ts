@@ -68,10 +68,18 @@ test("previews a plan without a configured gateway or checkout request", async (
   await expect(page.getByRole("heading", { name: "Pro demo is active" })).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Pro demo active", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pro workspace preview" })).toBeVisible();
+  await page.getByRole("button", { name: "Locations" }).click();
+  await page.getByRole("button", { name: /Banani/ }).click();
+  await expect(page.getByText("Showing sample activity for", { exact: false })).toContainText(
+    "Banani",
+  );
+  await page.getByRole("button", { name: "Enterprise", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Enterprise workspace preview" })).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard\/billing$/);
   await page.reload();
-  await expect(page.getByText("Pro demo active", { exact: true })).toBeVisible();
+  await expect(page.getByText("Enterprise demo active", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "End demo" }).click();
-  await expect(page.getByText("Pro demo active", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Enterprise demo active", { exact: true })).toHaveCount(0);
   expect(checkoutRequests()).toBe(0);
 });
