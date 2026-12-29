@@ -20,7 +20,12 @@ public class ResendSender {
   private final ObjectMapper json;
   private final HttpClient http;
 
-  public record Email(String from, String to, String subject, String text, String idempotencyKey) {}
+  public record Email(
+      String from, String to, String subject, String text, String idempotencyKey, String html) {
+    public Email(String from, String to, String subject, String text, String idempotencyKey) {
+      this(from, to, subject, text, idempotencyKey, null);
+    }
+  }
 
   @org.springframework.beans.factory.annotation.Autowired
   public ResendSender(ObjectMapper json) {
@@ -34,17 +39,13 @@ public class ResendSender {
 
   public boolean send(String apiKey, Email email) {
     try {
-      String payload =
-          json.writeValueAsString(
-              Map.of(
-                  "from",
-                  email.from(),
-                  "to",
-                  List.of(email.to()),
-                  "subject",
-                  email.subject(),
-                  "text",
-                  email.text()));
+      var fields = new java.util.LinkedHashMap<String, Object>();
+      fields.put("from", email.from());
+      fields.put("to", List.of(email.to()));
+      fields.put("subject", email.subject());
+      fields.put("text", email.text());
+      if (email.html() != null) fields.put("html", email.html());
+      String payload = json.writeValueAsString(fields);
       var request =
           HttpRequest.newBuilder(ENDPOINT)
               .timeout(Duration.ofSeconds(8))

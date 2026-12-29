@@ -60,3 +60,7 @@ If the secret is missing, mismatched, or the signed identity is unavailable, the
 ## Release gates
 
 Use the verification checklist, run dependency vulnerability scans, assess CSP and browser security headers, validate authorization with distinct tenants, review privacy/retention obligations and verify production resource limits. Test backup/restore and rollback. Record staging and live smoke results for the exact release in [Verification](verification.md).
+
+### Updated confirmation email appearance
+
+The registration email includes a branded HTML layout and a plain-text fallback. If you use the Gmail Apps Script sender, copy the updated `scripts/password-recovery-gmail.gs` into the existing Apps Script project and deploy a new version of the existing web app. Keep the existing deployment URL and settings. A Git push alone does not update the Apps Script deployment. Check a new registration message in an inbox you control after deployment.
