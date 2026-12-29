@@ -87,7 +87,12 @@ class AccountMailer {
         This single-use link expires in 24 hours. If you did not request it, you can ignore this email.
         """
             .formatted(link);
-    return send(email, link, "Confirm your Spice Route email", text, "registration",
+    return send(
+        email,
+        link,
+        "Confirm your Spice Route email",
+        text,
+        "registration",
         com.spiceroute.common.RegistrationEmailLayout.render(link));
   }
 
@@ -101,7 +106,8 @@ class AccountMailer {
     if (localInbox) return inbox.send(email, subject, text);
     return resend.send(
         key,
-        new ResendSender.Email(sender, email, subject, text, purpose + "/" + UUID.randomUUID(), html));
+        new ResendSender.Email(
+            sender, email, subject, text, purpose + "/" + UUID.randomUUID(), html));
   }
 
   private static String validatedOrigin(String value) {

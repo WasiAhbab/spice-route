@@ -12,7 +12,8 @@ class RegistrationEmailLayoutTest {
     assertTrue(html.contains("Confirm email address"));
     assertTrue(html.contains("Open the confirmation link"));
     assertTrue(html.contains("width=\"100%\""));
-    assertEquals(2, html.split("href=\"https://example.test/confirm-email#sample\"", -1).length - 1);
+    assertEquals(
+        2, html.split("href=\"https://example.test/confirm-email#sample\"", -1).length - 1);
   }
 
   @Test
